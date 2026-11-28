@@ -107,119 +107,9 @@
         <div id="sap-toast-container" class="fixed top-5 right-5 z-[99999] max-w-sm sm:max-w-md w-full pointer-events-none space-y-3"></div>
 
         <!-- Modal Konfirmasi Universal (Tailwind + Alpine.js Sesuai Psikologi Warna & AJAX Seamless) -->
+        <!-- Modal Konfirmasi Universal (Tailwind + Alpine.js Sesuai Psikologi Warna & AJAX Seamless) -->
         <div
-            x-data="{
-                open: false,
-                loading: false,
-                judul: 'Konfirmasi Hapus Data',
-                pesan: 'Apakah Anda yakin ingin melanjutkan tindakan ini?',
-                tombolTeks: 'Ya, Hapus',
-                tipe: 'danger',
-                formTarget: null,
-                actionCallback: null,
-                triggerElement: null,
-                init() {
-                    window.bukaKonfirmasi = (options) => {
-                        this.judul = options.judul || 'Konfirmasi Hapus Data';
-                        this.pesan = options.pesan || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
-                        this.tombolTeks = options.tombolTeks || 'Ya, Hapus';
-                        this.tipe = options.tipe || 'danger';
-                        this.formTarget = options.form || null;
-                        this.actionCallback = options.onConfirm || null;
-                        this.triggerElement = options.triggerElement || (options.form ? options.form.querySelector('button[type=submit], button') : null);
-                        this.loading = false;
-                        this.open = true;
-                    };
-                },
-                eksekusi() {
-                    if (this.loading) return;
-                    this.loading = true;
-
-                    if (this.formTarget) {
-                        const form = this.formTarget;
-                        const methodInput = form.querySelector('input[name=_method]');
-                        const isDelete = (methodInput && methodInput.value.toUpperCase() === 'DELETE') || (form.method && form.method.toUpperCase() === 'DELETE');
-
-                        // Jika form DELETE, lakukan penghapusan mulus via AJAX tanpa reload browser
-                        if (isDelete) {
-                            const formData = new FormData(form);
-                            if (!formData.has('_method')) formData.append('_method', 'DELETE');
-
-                            fetch(form.action, {
-                                method: 'POST',
-                                headers: {
-                                    'X-Requested-With': 'XMLHttpRequest',
-                                    'Accept': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: formData
-                            })
-                            .then(res => {
-                                if (res.ok) {
-                                    return res.json().catch(() => ({ success: true, message: 'Data berhasil dihapus.' }));
-                                }
-                                throw new Error('Gagal menghapus data di server.');
-                            })
-                            .then(data => {
-                                this.open = false;
-                                this.loading = false;
-
-                                // Cari elemen baris (tr atau card) terdekat dari form yang dihapus
-                                const row = form.closest('tr') || form.closest('[data-item-card]') || form.closest('.divide-y > div');
-                                if (row) {
-                                    const tbody = row.closest('tbody');
-                                    row.classList.add('opacity-0', 'scale-95', 'transition-all', 'duration-300');
-                                    setTimeout(() => {
-                                        row.remove();
-                                        if (tbody) {
-                                            const remaining = tbody.querySelectorAll('tr:not(.empty-state-row)');
-                                            if (remaining.length === 0) {
-                                                const cols = tbody.closest('table')?.querySelectorAll('thead th')?.length || 9;
-                                                tbody.innerHTML = `
-                                                    <tr class="empty-state-row">
-                                                        <td colspan="${cols}" class="py-12 text-center text-slate-400 text-xs">
-                                                            Belum ada data yang tersedia.
-                                                        </td>
-                                                    </tr>
-                                                `;
-                                            }
-                                        }
-                                    }, 320);
-                                }
-
-                                // Tampilkan notifikasi toast solid jelas
-                                if (window.sapToast) {
-                                    window.sapToast('success', 'Berhasil Dihapus', data.message || 'Data berhasil dihapus secara permanen.');
-                                }
-
-                                // Trigger event global agar halaman (seperti Surat UKS) dapat memperbarui statistik/metrik secara realtime
-                                window.dispatchEvent(new CustomEvent('item-deleted', { detail: { form, data } }));
-                            })
-                            .catch(err => {
-                                console.warn('Fallback submit biasa:', err);
-                                this.open = false;
-                                this.loading = false;
-                                form.__sudahDikonfirmasi = true;
-                                form.submit();
-                            });
-                            return;
-                        }
-
-                        // Form biasa non-delete
-                        this.open = false;
-                        this.loading = false;
-                        form.__sudahDikonfirmasi = true;
-                        form.submit();
-                    } else if (typeof this.actionCallback === 'function') {
-                        this.actionCallback();
-                        this.open = false;
-                        this.loading = false;
-                    } else {
-                        this.open = false;
-                        this.loading = false;
-                    }
-                }
-            }"
+            x-data="modalKonfirmasiUniversal()"
             x-show="open"
             x-cloak
             class="fixed inset-0 z-50 overflow-y-auto"
@@ -299,22 +189,7 @@
 
         <!-- Modal Peringatan / Alert Interaktif (Tailwind + Alpine.js) -->
         <div
-            x-data="{
-                open: false,
-                judul: 'Peringatan',
-                pesan: '',
-                tombolTeks: 'Saya Mengerti',
-                tipe: 'warning',
-                init() {
-                    window.bukaPeringatan = (options) => {
-                        this.judul = options.judul || 'Peringatan Sistem';
-                        this.pesan = options.pesan || '';
-                        this.tombolTeks = options.tombolTeks || 'Saya Mengerti';
-                        this.tipe = options.tipe || 'warning';
-                        this.open = true;
-                    };
-                }
-            }"
+            x-data="modalAlertUniversal()"
             x-show="open"
             x-cloak
             class="fixed inset-0 z-50 overflow-y-auto"
@@ -373,6 +248,135 @@
         </div>
 
         <script>
+            // MODAL KONFIRMASI UNIVERSAL (ALPINE.JS DATA FACTORY)
+            function modalKonfirmasiUniversal() {
+                return {
+                    open: false,
+                    loading: false,
+                    judul: 'Konfirmasi Hapus Data',
+                    pesan: 'Apakah Anda yakin ingin melanjutkan tindakan ini?',
+                    tombolTeks: 'Ya, Hapus',
+                    tipe: 'danger',
+                    formTarget: null,
+                    actionCallback: null,
+                    triggerElement: null,
+                    init() {
+                        window.bukaKonfirmasi = (options) => {
+                            this.judul = options.judul || 'Konfirmasi Hapus Data';
+                            this.pesan = options.pesan || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+                            this.tombolTeks = options.tombolTeks || 'Ya, Hapus';
+                            this.tipe = options.tipe || 'danger';
+                            this.formTarget = options.form || null;
+                            this.actionCallback = options.onConfirm || null;
+                            this.triggerElement = options.triggerElement || (options.form ? options.form.querySelector('button[type=submit], button') : null);
+                            this.loading = false;
+                            this.open = true;
+                        };
+                    },
+                    eksekusi() {
+                        if (this.loading) return;
+                        this.loading = true;
+
+                        if (this.formTarget) {
+                            const form = this.formTarget;
+                            const methodInput = form.querySelector('input[name=_method]');
+                            const isDelete = (methodInput && methodInput.value.toUpperCase() === 'DELETE') || (form.method && form.method.toUpperCase() === 'DELETE');
+
+                            // Jika form DELETE, lakukan penghapusan mulus via AJAX tanpa reload browser
+                            if (isDelete) {
+                                const formData = new FormData(form);
+                                if (!formData.has('_method')) formData.append('_method', 'DELETE');
+
+                                fetch(form.action, {
+                                    method: 'POST',
+                                    headers: {
+                                        'X-Requested-With': 'XMLHttpRequest',
+                                        'Accept': 'application/json',
+                                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                                    },
+                                    body: formData
+                                })
+                                .then(res => {
+                                    if (res.ok) {
+                                        return res.json().catch(() => ({ success: true, message: 'Data berhasil dihapus.' }));
+                                    }
+                                    throw new Error('Gagal menghapus data di server.');
+                                })
+                                .then(data => {
+                                    this.open = false;
+                                    this.loading = false;
+
+                                    const row = form.closest('tr') || form.closest('[data-item-card]') || form.closest('.divide-y > div');
+                                    if (row) {
+                                        const tbody = row.closest('tbody');
+                                        row.classList.add('opacity-0', 'scale-95', 'transition-all', 'duration-300');
+                                        setTimeout(() => {
+                                            row.remove();
+                                            if (tbody) {
+                                                const remaining = tbody.querySelectorAll('tr:not(.empty-state-row)');
+                                                if (remaining.length === 0) {
+                                                    const cols = tbody.closest('table')?.querySelectorAll('thead th')?.length || 9;
+                                                    const tr = document.createElement('tr');
+                                                    tr.className = 'empty-state-row';
+                                                    tr.innerHTML = '<td colspan="' + cols + '" class="py-12 text-center text-slate-400 text-xs">Belum ada data yang tersedia.</td>';
+                                                    tbody.appendChild(tr);
+                                                }
+                                            }
+                                        }, 320);
+                                    }
+
+                                    if (window.sapToast) {
+                                        window.sapToast('success', 'Berhasil Dihapus', data.message || 'Data berhasil dihapus secara permanen.');
+                                    }
+
+                                    window.dispatchEvent(new CustomEvent('item-deleted', { detail: { form, data } }));
+                                })
+                                .catch(err => {
+                                    console.warn('Fallback submit biasa:', err);
+                                    this.open = false;
+                                    this.loading = false;
+                                    form.__sudahDikonfirmasi = true;
+                                    form.submit();
+                                });
+                                return;
+                            }
+
+                            this.open = false;
+                            this.loading = false;
+                            form.__sudahDikonfirmasi = true;
+                            form.submit();
+                        } else if (typeof this.actionCallback === 'function') {
+                            this.actionCallback();
+                            this.open = false;
+                            this.loading = false;
+                        } else {
+                            this.open = false;
+                            this.loading = false;
+                        }
+                    }
+                };
+            }
+
+            // MODAL ALERT UNIVERSAL (ALPINE.JS DATA FACTORY)
+            function modalAlertUniversal() {
+                return {
+                    open: false,
+                    judul: 'Peringatan',
+                    pesan: '',
+                    tombolTeks: 'Saya Mengerti',
+                    tipe: 'warning',
+                    init() {
+                        window.bukaPeringatan = (options) => {
+                            this.judul = options.judul || 'Peringatan Sistem';
+                            this.pesan = options.pesan || '';
+                            this.tombolTeks = options.tombolTeks || 'Saya Mengerti';
+                            this.tipe = options.tipe || 'warning';
+                            this.open = true;
+                        };
+                    }
+                };
+            }
+
             // SISTEM TOAST NOTIFIKASI SOLID KONTRAST TINGGI (DI ATAS LAYAR)
             window.sapToast = function(type, title, message) {
                 if (window.tampilNotifikasi) {
