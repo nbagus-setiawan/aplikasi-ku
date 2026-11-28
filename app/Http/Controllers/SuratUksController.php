@@ -176,6 +176,9 @@ class SuratUksController extends Controller
     public function stats(): JsonResponse
     {
         $totalTercetak = SuratUks::count();
+        $totalSuratTerjual = SuratUks::where('status', '!=', 'tersedia')->count();
+        $totalSurat = ($totalSuratTerjual > 0) ? $totalSuratTerjual : $totalTercetak;
+
         $totalCetakPulang = SuratUks::pulang()->count();
         $totalCetakSakit = SuratUks::sakit()->count();
 
@@ -189,6 +192,8 @@ class SuratUksController extends Controller
             : 0;
         $jumlahTerjual = SuratUks::whereIn('status', ['terjual', 'kembali'])->count();
         $totalKasMasuk = $totalLunas * 5000;
+        $totalKasBon = $totalBon * 5000;
+
         $kasMasukPulang = ($hasStatusPembayaran
             ? SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count()
             : SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->count()) * 5000;
@@ -199,13 +204,17 @@ class SuratUksController extends Controller
         $totalSisaStok = SuratUks::tersedia()->count();
         $stokPulang = SuratUks::pulang()->tersedia()->count();
         $stokSakit = SuratUks::sakit()->tersedia()->count();
+        $badgeAktif = SuratUks::where('status', 'terjual')->count();
 
         return response()->json([
+            'total_surat' => $totalSurat,
             'total_tercetak' => $totalTercetak,
             'total_cetak_pulang' => $totalCetakPulang,
             'total_cetak_sakit' => $totalCetakSakit,
             'total_lunas' => $totalLunas,
             'total_bon' => $totalBon,
+            'total_kas_lunas' => $totalKasMasuk,
+            'total_kas_bon' => $totalKasBon,
             'jumlah_terjual' => $jumlahTerjual,
             'total_kas_masuk' => $totalKasMasuk,
             'kas_masuk_pulang' => $kasMasukPulang,
@@ -213,6 +222,7 @@ class SuratUksController extends Controller
             'total_sisa_stok' => $totalSisaStok,
             'stok_pulang' => $stokPulang,
             'stok_sakit' => $stokSakit,
+            'badge_aktif' => $badgeAktif,
         ]);
     }
 

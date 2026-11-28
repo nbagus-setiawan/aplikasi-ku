@@ -205,11 +205,11 @@
                     </a>
                     <a href="{{ route('admin.surat-uks.index', array_merge(request()->except('page'), ['status_pembayaran' => 'lunas'])) }}"
                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ request('status_pembayaran') === 'lunas' ? 'bg-emerald-700 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-                        Lunas ({{ $totalLunas }})
+                        Lunas (<span id="tab-count-lunas">{{ $totalLunas }}</span>)
                     </a>
                     <a href="{{ route('admin.surat-uks.index', array_merge(request()->except('page'), ['status_pembayaran' => 'bon'])) }}"
                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ request('status_pembayaran') === 'bon' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
-                        Bon di UKS ({{ $totalBon }})
+                        Bon di UKS (<span id="tab-count-bon">{{ $totalBon }}</span>)
                     </a>
                     <a href="{{ route('admin.surat-uks.index', array_merge(request()->except('page'), ['jenis' => 'pulang'])) }}"
                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ request('jenis') === 'pulang' ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
@@ -393,7 +393,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
+                            <tr class="empty-state-row">
                                 <td colspan="9" class="py-12 text-center text-slate-400 text-xs">
                                     Belum ada catatan pengeluaran surat UKS. Silakan klik tombol <strong>"+ Catat Manual"</strong> atau <strong>"Upload Berkas"</strong>.
                                 </td>
@@ -884,6 +884,72 @@
         function closeModalEdit() {
             document.getElementById('modal-edit').classList.add('hidden');
         }
+
+        // Realtime Stats Synchronizer
+        function refreshSuratUksStats() {
+            fetch('{{ route('admin.surat-uks.stats') }}', {
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(res => res.json())
+            .then(d => {
+                // 1. Total Surat Keluar
+                const elTotal = document.getElementById('stat-total-tercetak');
+                if (elTotal) elTotal.textContent = Number(d.total_surat ?? d.total_tercetak ?? 0).toLocaleString('id-ID');
+
+                const elPulang = document.getElementById('stat-cetak-pulang');
+                if (elPulang) elPulang.textContent = Number(d.total_cetak_pulang || 0).toLocaleString('id-ID');
+
+                const elSakit = document.getElementById('stat-cetak-sakit');
+                if (elSakit) elSakit.textContent = Number(d.total_cetak_sakit || 0).toLocaleString('id-ID');
+
+                // 2. Kas Masuk (Lunas)
+                const elKas = document.getElementById('stat-total-kas');
+                if (elKas) elKas.textContent = 'Rp ' + Number(d.total_kas_masuk || 0).toLocaleString('id-ID');
+
+                const elJmlTerjual = document.getElementById('stat-jumlah-terjual');
+                if (elJmlTerjual) elJmlTerjual.textContent = '(' + Number(d.total_lunas || 0).toLocaleString('id-ID') + ' lbr)';
+
+                const elKasPulang = document.getElementById('stat-kas-pulang');
+                if (elKasPulang) elKasPulang.textContent = 'Rp ' + Number(d.kas_masuk_pulang || 0).toLocaleString('id-ID');
+
+                const elKasSakit = document.getElementById('stat-kas-sakit');
+                if (elKasSakit) elKasSakit.textContent = 'Rp ' + Number(d.kas_masuk_sakit || 0).toLocaleString('id-ID');
+
+                // 3. Bon UKS
+                const elBon = document.getElementById('stat-total-bon');
+                if (elBon) elBon.textContent = 'Rp ' + Number(d.total_kas_bon || 0).toLocaleString('id-ID');
+
+                const elJmlBon = document.getElementById('stat-jumlah-bon');
+                if (elJmlBon) elJmlBon.textContent = '(' + Number(d.total_bon || 0).toLocaleString('id-ID') + ' lbr)';
+
+                // Tab counts
+                const tabLunas = document.getElementById('tab-count-lunas');
+                if (tabLunas) tabLunas.textContent = d.total_lunas || 0;
+
+                const tabBon = document.getElementById('tab-count-bon');
+                if (tabBon) tabBon.textContent = d.total_bon || 0;
+
+                // Sidebar badge
+                const badge = document.getElementById('sidebar-badge-surat-uks');
+                if (badge) {
+                    const count = d.badge_aktif ?? d.jumlah_terjual ?? 0;
+                    if (count > 0) {
+                        badge.textContent = count;
+                        badge.classList.remove('hidden');
+                        badge.style.display = '';
+                    } else {
+                        badge.textContent = '0';
+                        badge.classList.add('hidden');
+                        badge.style.display = 'none';
+                    }
+                }
+            })
+            .catch(err => console.warn('Gagal memuat statistik realtime:', err));
+        }
+
+        window.addEventListener('item-deleted', function(e) {
+            refreshSuratUksStats();
+        });
     </script>
     @endpush
 </x-app-layout>

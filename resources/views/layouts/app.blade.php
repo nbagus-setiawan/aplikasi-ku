@@ -167,14 +167,33 @@
                                 // Cari elemen baris (tr atau card) terdekat dari form yang dihapus
                                 const row = form.closest('tr') || form.closest('[data-item-card]') || form.closest('.divide-y > div');
                                 if (row) {
+                                    const tbody = row.closest('tbody');
                                     row.classList.add('opacity-0', 'scale-95', 'transition-all', 'duration-300');
-                                    setTimeout(() => row.remove(), 320);
+                                    setTimeout(() => {
+                                        row.remove();
+                                        if (tbody) {
+                                            const remaining = tbody.querySelectorAll('tr:not(.empty-state-row)');
+                                            if (remaining.length === 0) {
+                                                const cols = tbody.closest('table')?.querySelectorAll('thead th')?.length || 9;
+                                                tbody.innerHTML = `
+                                                    <tr class="empty-state-row">
+                                                        <td colspan="${cols}" class="py-12 text-center text-slate-400 text-xs">
+                                                            Belum ada data yang tersedia.
+                                                        </td>
+                                                    </tr>
+                                                `;
+                                            }
+                                        }
+                                    }, 320);
                                 }
 
                                 // Tampilkan notifikasi toast solid jelas
                                 if (window.sapToast) {
                                     window.sapToast('success', 'Berhasil Dihapus', data.message || 'Data berhasil dihapus secara permanen.');
                                 }
+
+                                // Trigger event global agar halaman (seperti Surat UKS) dapat memperbarui statistik/metrik secara realtime
+                                window.dispatchEvent(new CustomEvent('item-deleted', { detail: { form, data } }));
                             })
                             .catch(err => {
                                 console.warn('Fallback submit biasa:', err);

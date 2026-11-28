@@ -114,11 +114,12 @@
             @php
                 $badgeUksAktif = \App\Models\SuratUks::where('status', 'terjual')->count();
             @endphp
-            @if ($badgeUksAktif > 0)
-                <span class="ml-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-emerald-900 tabular-nums" title="{{ $badgeUksAktif }} santri sedang izin">
-                    {{ $badgeUksAktif }}
-                </span>
-            @endif
+            <span id="sidebar-badge-surat-uks"
+                  class="ml-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-emerald-900 tabular-nums {{ $badgeUksAktif > 0 ? '' : 'hidden' }}"
+                  style="{{ $badgeUksAktif > 0 ? '' : 'display: none;' }}"
+                  title="{{ $badgeUksAktif }} santri sedang izin">
+                {{ $badgeUksAktif }}
+            </span>
         </a>
 
         <!-- SECTION 4: AGENDA & ARSIP -->
