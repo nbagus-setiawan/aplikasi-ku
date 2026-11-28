@@ -439,7 +439,16 @@ class SuratUksController extends Controller
             }
         }
 
-        if ($headerIndex === -1) {
+        if ($headerIndex !== -1) {
+            $startIndex = $headerIndex + 1;
+            $nCol = $colMap['nama'];
+            if ($colMap['tanggal'] === -1) $colMap['tanggal'] = max(0, $nCol - 1);
+            if ($colMap['kelas'] === -1) $colMap['kelas'] = $nCol + 1;
+            if ($colMap['kamar'] === -1) $colMap['kamar'] = $nCol + 2;
+            if ($colMap['jenis'] === -1) $colMap['jenis'] = $nCol + 3;
+            if ($colMap['batas'] === -1) $colMap['batas'] = $nCol + 4;
+            if ($colMap['status'] === -1) $colMap['status'] = $nCol + 5;
+        } else {
             $firstCount = count($rows[0] ?? []);
             if ($firstCount >= 8) {
                 $colMap = ['tanggal' => 1, 'nama' => 2, 'kelas' => 3, 'kamar' => 4, 'jenis' => 5, 'batas' => 6, 'status' => 7];
@@ -447,11 +456,12 @@ class SuratUksController extends Controller
             } elseif ($firstCount >= 7) {
                 $colMap = ['tanggal' => 0, 'nama' => 1, 'kelas' => 2, 'kamar' => 3, 'jenis' => 4, 'batas' => 5, 'status' => 6];
                 $startIndex = 0;
+            } elseif ($firstCount >= 2) {
+                $colMap = ['tanggal' => 0, 'nama' => 1, 'kelas' => 2, 'kamar' => 3, 'jenis' => 4, 'batas' => 5, 'status' => 6];
+                $startIndex = 0;
             } else {
                 return back()->with('error', 'Format kolom template tidak sesuai. Pastikan memiliki kolom Nama Santri, Jenis Surat, dan Status Pembayaran.');
             }
-        } else {
-            $startIndex = $headerIndex + 1;
         }
 
         $importedCount = 0;
@@ -471,7 +481,15 @@ class SuratUksController extends Controller
 
                 $tglRaw = trim((string)($row[$colMap['tanggal']] ?? ''));
                 try {
-                    $tanggal = !empty($tglRaw) ? Carbon::parse($tglRaw) : Carbon::today();
+                    if (is_numeric($tglRaw) && (int)$tglRaw > 20000 && (int)$tglRaw < 80000) {
+                        $excelEpoch = new \DateTime('1899-12-30');
+                        $excelEpoch->modify("+{$tglRaw} days");
+                        $tanggal = Carbon::instance($excelEpoch);
+                    } elseif (!empty($tglRaw)) {
+                        $tanggal = Carbon::parse($tglRaw);
+                    } else {
+                        $tanggal = Carbon::today();
+                    }
                 } catch (\Throwable) {
                     $tanggal = Carbon::today();
                 }
@@ -486,7 +504,13 @@ class SuratUksController extends Controller
                 $batasSurat = null;
                 if (!empty($batasRaw)) {
                     try {
-                        $batasSurat = Carbon::parse($batasRaw);
+                        if (is_numeric($batasRaw) && (int)$batasRaw > 20000 && (int)$batasRaw < 80000) {
+                            $excelEpoch = new \DateTime('1899-12-30');
+                            $excelEpoch->modify("+{$batasRaw} days");
+                            $batasSurat = Carbon::instance($excelEpoch);
+                        } else {
+                            $batasSurat = Carbon::parse($batasRaw);
+                        }
                     } catch (\Throwable) {
                         $batasSurat = null;
                     }
@@ -691,10 +715,23 @@ class SuratUksController extends Controller
     protected function parseUploadedRows(UploadedFile $file): array
     {
         $path = $file->getRealPath();
-        $content = file_get_contents($path);
         $rows = [];
 
-        // 1. Cek apakah SpreadsheetML (XML Excel) atau HTML
+        // 1. Cek apakah berkas merupakan XLSX (Format ZIP binary PK\x03\x04)
+        $fh = @fopen($path, 'rb');
+        $header4 = $fh ? fread($fh, 4) : '';
+        if ($fh) fclose($fh);
+
+        if ($header4 === "PK\x03\x04") {
+            $rows = $this->parseXlsxRows($path);
+            if (! empty($rows)) {
+                return $rows;
+            }
+        }
+
+        $content = file_get_contents($path);
+
+        // 2. Cek apakah SpreadsheetML (XML Excel)
         if (str_contains($content, '<Workbook') || str_contains($content, '<ss:Workbook') || str_contains($content, '<?xml')) {
             try {
                 $xml = @simplexml_load_string($content);
@@ -722,48 +759,242 @@ class SuratUksController extends Controller
                     }
                 }
             } catch (\Throwable) {}
-        }
 
-        // 2. Jika bukan XML atau parsing XML tidak menghasilkan data, baca sebagai CSV
-        if (empty($rows)) {
-            $handle = fopen($path, 'r');
-            if ($handle) {
-                $bom = fread($handle, 3);
-                if ($bom !== "\xEF\xBB\xBF") {
-                    rewind($handle);
-                }
-
-                $firstLine = fgets($handle);
-                rewind($handle);
-                if ($bom === "\xEF\xBB\xBF") {
-                    fread($handle, 3);
-                }
-
-                $delimiter = ',';
-                if ($firstLine !== false) {
-                    if (str_starts_with(trim($firstLine), 'sep=')) {
-                        $sepChar = trim(substr(trim($firstLine), 4));
-                        if (!empty($sepChar)) {
-                            $delimiter = $sepChar;
-                        }
-                        fgets($handle);
-                    } elseif (substr_count($firstLine, ';') > substr_count($firstLine, ',')) {
-                        $delimiter = ';';
-                    } elseif (substr_count($firstLine, "\t") > substr_count($firstLine, ',')) {
-                        $delimiter = "\t";
-                    }
-                }
-
-                while (($line = fgetcsv($handle, 0, $delimiter)) !== false) {
-                    if (!empty(array_filter($line, fn($v) => trim((string)$v) !== ''))) {
-                        $rows[] = array_map(fn($v) => trim((string)$v), $line);
-                    }
-                }
-                fclose($handle);
+            if (! empty($rows)) {
+                return $rows;
             }
         }
 
+        // 3. Cek apakah HTML Table (<table...)
+        if (str_contains($content, '<table') || str_contains($content, '<Table')) {
+            if (preg_match_all('/<tr[^>]*>(.*?)<\/tr>/is', $content, $trMatches)) {
+                foreach ($trMatches[1] as $trContent) {
+                    if (preg_match_all('/<t[dh][^>]*>(.*?)<\/t[dh]>/is', $trContent, $tdMatches)) {
+                        $cells = array_map(fn($c) => trim(html_entity_decode(strip_tags($c))), $tdMatches[1]);
+                        if (!empty(array_filter($cells, fn($v) => $v !== ''))) {
+                            $rows[] = $cells;
+                        }
+                    }
+                }
+            }
+            if (! empty($rows)) {
+                return $rows;
+            }
+        }
+
+        // 4. Baca sebagai CSV (Deteksi pemisah otomatis)
+        $handle = fopen($path, 'r');
+        if ($handle) {
+            $bom = fread($handle, 3);
+            if ($bom !== "\xEF\xBB\xBF") {
+                rewind($handle);
+            }
+
+            $firstLine = fgets($handle);
+            rewind($handle);
+            if ($bom === "\xEF\xBB\xBF") {
+                fread($handle, 3);
+            }
+
+            $delimiter = ',';
+            if ($firstLine !== false) {
+                if (str_starts_with(trim($firstLine), 'sep=')) {
+                    $sepChar = trim(substr(trim($firstLine), 4));
+                    if (!empty($sepChar)) {
+                        $delimiter = $sepChar;
+                    }
+                    fgets($handle);
+                } elseif (substr_count($firstLine, ';') > substr_count($firstLine, ',')) {
+                    $delimiter = ';';
+                } elseif (substr_count($firstLine, "\t") > substr_count($firstLine, ',')) {
+                    $delimiter = "\t";
+                }
+            }
+
+            while (($line = fgetcsv($handle, 0, $delimiter)) !== false) {
+                if (!empty(array_filter($line, fn($v) => trim((string)$v) !== ''))) {
+                    $rows[] = array_map(fn($v) => trim((string)$v), $line);
+                }
+            }
+            fclose($handle);
+        }
+
         return $rows;
+    }
+
+    /**
+     * Parser berkas XLSX (OpenXML format).
+     */
+    protected function parseXlsxRows(string $path): array
+    {
+        $sharedStringsXml = $this->extractZipEntryContent($path, 'xl/sharedStrings.xml');
+        $sheetXml = $this->extractZipEntryContent($path, 'xl/worksheets/sheet1.xml');
+
+        if (! $sheetXml) {
+            for ($i = 1; $i <= 5; $i++) {
+                $sheetXml = $this->extractZipEntryContent($path, "xl/worksheets/sheet{$i}.xml");
+                if ($sheetXml) break;
+            }
+        }
+
+        if (! $sheetXml) {
+            return [];
+        }
+
+        $sharedStrings = [];
+        if ($sharedStringsXml) {
+            try {
+                $sst = @simplexml_load_string($sharedStringsXml);
+                if ($sst && isset($sst->si)) {
+                    foreach ($sst->si as $si) {
+                        $text = '';
+                        if (isset($si->t)) {
+                            $text = (string) $si->t;
+                        } elseif (isset($si->r)) {
+                            foreach ($si->r as $r) {
+                                $text .= (string) $r->t;
+                            }
+                        }
+                        $sharedStrings[] = $text;
+                    }
+                }
+            } catch (\Throwable) {}
+        }
+
+        $rows = [];
+        try {
+            $ws = @simplexml_load_string($sheetXml);
+            if ($ws && isset($ws->sheetData) && isset($ws->sheetData->row)) {
+                foreach ($ws->sheetData->row as $row) {
+                    $rowCells = [];
+                    foreach ($row->c as $c) {
+                        $val = '';
+                        $type = (string) ($c['t'] ?? '');
+                        if ($type === 's') {
+                            $idx = (int) $c->v;
+                            $val = $sharedStrings[$idx] ?? '';
+                        } elseif ($type === 'inlineStr') {
+                            $val = (string) ($c->is->t ?? '');
+                        } else {
+                            $val = (string) ($c->v ?? '');
+                        }
+
+                        $cRef = (string) ($c['r'] ?? '');
+                        $colIdx = $this->cellRefToColIndex($cRef);
+                        $rowCells[$colIdx] = trim($val);
+                    }
+
+                    if (! empty($rowCells)) {
+                        $maxCol = max(array_keys($rowCells));
+                        $padded = [];
+                        for ($k = 0; $k <= $maxCol; $k++) {
+                            $padded[$k] = $rowCells[$k] ?? '';
+                        }
+                        if (! empty(array_filter($padded, fn($v) => $v !== ''))) {
+                            $rows[] = $padded;
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable) {}
+
+        return $rows;
+    }
+
+    /**
+     * Konversi referensi sel Excel seperti 'A1' ke 0, 'C3' ke 2, 'AA1' ke 26.
+     */
+    protected function cellRefToColIndex(string $cellRef): int
+    {
+        preg_match('/^([A-Z]+)/', strtoupper(trim($cellRef)), $matches);
+        if (empty($matches[1])) {
+            return 0;
+        }
+
+        $letters = $matches[1];
+        $num = 0;
+        $len = strlen($letters);
+        for ($i = 0; $i < $len; $i++) {
+            $num = $num * 26 + (ord($letters[$i]) - 64);
+        }
+
+        return max(0, $num - 1);
+    }
+
+    /**
+     * Ekstrak isi file di dalam arsip ZIP tanpa ketergantungan library luar.
+     */
+    protected function extractZipEntryContent(string $zipPath, string $entryName): ?string
+    {
+        // 1. Coba ekstensi ZipArchive bawaan jika ada
+        if (class_exists(\ZipArchive::class)) {
+            $zip = new \ZipArchive();
+            if ($zip->open($zipPath) === true) {
+                $content = $zip->getFromName($entryName);
+                $zip->close();
+                if ($content !== false && $content !== null) {
+                    return $content;
+                }
+            }
+        }
+
+        // 2. Coba shell command unzip jika di Linux/Unix
+        if (function_exists('shell_exec')) {
+            $out = @shell_exec('unzip -p ' . escapeshellarg($zipPath) . ' ' . escapeshellarg($entryName) . ' 2>/dev/null');
+            if (!empty($out)) {
+                return $out;
+            }
+        }
+
+        // 3. Parser murni PHP (Pure PHP ZIP reader) menggunakan gzinflate
+        $f = @fopen($zipPath, 'rb');
+        if (! $f) {
+            return null;
+        }
+
+        while (! feof($f)) {
+            $sig = fread($f, 4);
+            if ($sig !== "PK\x03\x04") {
+                break;
+            }
+            fseek($f, 4, SEEK_CUR);
+            $methodBytes = fread($f, 2);
+            if (strlen($methodBytes) < 2) break;
+            $method = unpack('v', $methodBytes)[1];
+            fseek($f, 8, SEEK_CUR);
+
+            $compSizeBytes = fread($f, 4);
+            $uncompSizeBytes = fread($f, 4);
+            $nameLenBytes = fread($f, 2);
+            $extraLenBytes = fread($f, 2);
+            if (strlen($extraLenBytes) < 2) break;
+
+            $compSize = unpack('V', $compSizeBytes)[1];
+            $nameLen = unpack('v', $nameLenBytes)[1];
+            $extraLen = unpack('v', $extraLenBytes)[1];
+
+            $filename = fread($f, $nameLen);
+            if ($extraLen > 0) {
+                fseek($f, $extraLen, SEEK_CUR);
+            }
+
+            $data = ($compSize > 0) ? fread($f, $compSize) : '';
+
+            if ($filename === $entryName) {
+                fclose($f);
+                if ($method === 0) {
+                    return $data;
+                }
+                if ($method === 8 && function_exists('gzinflate')) {
+                    $inflated = @gzinflate($data);
+                    return ($inflated !== false) ? $inflated : null;
+                }
+                return null;
+            }
+        }
+
+        fclose($f);
+        return null;
     }
 
     /**

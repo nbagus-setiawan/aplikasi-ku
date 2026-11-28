@@ -991,6 +991,54 @@ class SuratUksTest extends TestCase
         $this->assertNotNull($kasSis);
         $this->assertEquals(5000, $kasSis->nominal);
     }
+
+    public function test_secretary_can_upload_template_spreadsheetml_xls(): void
+    {
+        $today = Carbon::today()->toDateString();
+        $xmlContent = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Worksheet ss:Name="Pencatatan Surat Santri">
+  <Table>
+   <Row>
+    <Cell><Data ss:Type="String">No</Data></Cell>
+    <Cell><Data ss:Type="String">Tanggal</Data></Cell>
+    <Cell><Data ss:Type="String">Nama Santri</Data></Cell>
+    <Cell><Data ss:Type="String">Kelas</Data></Cell>
+    <Cell><Data ss:Type="String">Kamar</Data></Cell>
+    <Cell><Data ss:Type="String">Jenis Surat</Data></Cell>
+    <Cell><Data ss:Type="String">Batas Surat</Data></Cell>
+    <Cell><Data ss:Type="String">Status Pembayaran</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="Number">1</Data></Cell>
+    <Cell><Data ss:Type="String">{$today}</Data></Cell>
+    <Cell><Data ss:Type="String">Santri XML Pulang</Data></Cell>
+    <Cell><Data ss:Type="String">1 Tsanawiyah</Data></Cell>
+    <Cell><Data ss:Type="String">Kamar Ali</Data></Cell>
+    <Cell><Data ss:Type="String">Pulang</Data></Cell>
+    <Cell><Data ss:Type="String">{$today}</Data></Cell>
+    <Cell><Data ss:Type="String">Lunas</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+</Workbook>
+XML;
+
+        $tempFile = UploadedFile::fake()->createWithContent('template-uks.xls', $xmlContent);
+
+        $response = $this->actingAs($this->user)->post('/admin/surat-uks/upload-template', [
+            'file_template' => $tempFile,
+        ]);
+
+        $response->assertRedirect('/admin/surat-uks');
+        $response->assertSessionHas('success');
+
+        $surat = SuratUks::where('nama_santri', 'Santri XML Pulang')->first();
+        $this->assertNotNull($surat);
+        $this->assertEquals('lunas', $surat->status_pembayaran);
+        $this->assertEquals('pulang', $surat->jenis);
+    }
 }
 
 
