@@ -24,6 +24,7 @@ class SuratUks extends Model
         'jenis',
         'tanggal_cetak',
         'tanggal_pembelian',
+        'batas_surat',
         'santri_id',
         'nama_santri',
         'kelas',
@@ -32,6 +33,7 @@ class SuratUks extends Model
         'diagnosa',
         'harga',
         'status',
+        'status_pembayaran',
         'tanggal_kembali_riil',
         'kas_transaksi_id',
         'user_id',
@@ -40,6 +42,7 @@ class SuratUks extends Model
     protected $casts = [
         'tanggal_cetak' => 'date',
         'tanggal_pembelian' => 'date',
+        'batas_surat' => 'date',
         'tanggal_kembali_riil' => 'datetime',
         'harga' => 'decimal:2',
     ];
@@ -136,6 +139,22 @@ class SuratUks extends Model
     public function scopeKembali(Builder $query): Builder
     {
         return $query->where('status', 'kembali');
+    }
+
+    /**
+     * Scope pembayaran Lunas.
+     */
+    public function scopeLunas(Builder $query): Builder
+    {
+        return $query->where('status_pembayaran', 'lunas');
+    }
+
+    /**
+     * Scope pembayaran Bon.
+     */
+    public function scopeBon(Builder $query): Builder
+    {
+        return $query->where('status_pembayaran', 'bon');
     }
 
     /**

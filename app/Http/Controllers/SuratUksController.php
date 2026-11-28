@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -29,7 +30,10 @@ class SuratUksController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = SuratUks::with(['santri', 'user', 'kasTransaksi'])->latest('tanggal_cetak')->latest('id');
+        $query = SuratUks::with(['santri', 'user', 'kasTransaksi'])
+            ->latest('tanggal_pembelian')
+            ->latest('tanggal_cetak')
+            ->latest('id');
 
         if ($search = trim($request->input('search', ''))) {
             $query->where(function ($q) use ($search) {
@@ -49,20 +53,43 @@ class SuratUksController extends Controller
             $query->where('status', $status);
         }
 
+        if ($statusPembayaran = $request->input('status_pembayaran')) {
+            $query->where('status_pembayaran', $statusPembayaran);
+        }
+
+        if ($bulan = $request->input('bulan')) {
+            $parts = explode('-', $bulan);
+            if (count($parts) === 2) {
+                $y = (int) $parts[0];
+                $m = (int) $parts[1];
+                $start = Carbon::createFromDate($y, $m, 1)->startOfMonth()->toDateString();
+                $end = Carbon::createFromDate($y, $m, 1)->endOfMonth()->toDateString();
+                $query->whereBetween('tanggal_pembelian', [$start, $end]);
+            }
+        }
+
         $suratUks = $query->paginate(20)->withQueryString();
 
-        // 1. Metrik Surat Tercetak (Total, Izin Pulang, Izin Sakit)
+        // Metrik Pengeluaran Surat UKS
+        $totalSurat = SuratUks::where('status', '!=', 'tersedia')->count();
+        if ($totalSurat === 0) {
+            $totalSurat = SuratUks::count();
+        }
+        $totalLunas = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count();
+        $totalBon = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'bon')->count();
+        $totalKasLunas = $totalLunas * 5000;
+        $totalKasBon = $totalBon * 5000;
+
+        // Metrik Kompatibilitas
         $totalTercetak = SuratUks::count();
         $totalCetakPulang = SuratUks::pulang()->count();
         $totalCetakSakit = SuratUks::sakit()->count();
 
-        // 2. Metrik Kas Masuk (Terjual Rp 5.000 x jumlah terjual bulanan terakumulasi)
         $jumlahTerjual = SuratUks::whereIn('status', ['terjual', 'kembali'])->count();
-        $totalKasMasuk = $jumlahTerjual * 5000;
-        $kasMasukPulang = SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->count() * 5000;
-        $kasMasukSakit = SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->count() * 5000;
+        $totalKasMasuk = $totalKasLunas;
+        $kasMasukPulang = SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
+        $kasMasukSakit = SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
 
-        // 3. Metrik Sisa Stok Blangko (Tersedia)
         $totalSisaStok = SuratUks::tersedia()->count();
         $stokPulang = SuratUks::pulang()->tersedia()->count();
         $stokSakit = SuratUks::sakit()->tersedia()->count();
@@ -85,6 +112,11 @@ class SuratUksController extends Controller
             'suratUks',
             'santris',
             'santriJson',
+            'totalSurat',
+            'totalLunas',
+            'totalBon',
+            'totalKasLunas',
+            'totalKasBon',
             'totalTercetak',
             'totalCetakPulang',
             'totalCetakSakit',
@@ -108,10 +140,12 @@ class SuratUksController extends Controller
         $totalCetakPulang = SuratUks::pulang()->count();
         $totalCetakSakit = SuratUks::sakit()->count();
 
+        $totalLunas = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count();
+        $totalBon = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'bon')->count();
         $jumlahTerjual = SuratUks::whereIn('status', ['terjual', 'kembali'])->count();
-        $totalKasMasuk = $jumlahTerjual * 5000;
-        $kasMasukPulang = SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->count() * 5000;
-        $kasMasukSakit = SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->count() * 5000;
+        $totalKasMasuk = $totalLunas * 5000;
+        $kasMasukPulang = SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
+        $kasMasukSakit = SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
 
         $totalSisaStok = SuratUks::tersedia()->count();
         $stokPulang = SuratUks::pulang()->tersedia()->count();
@@ -121,6 +155,8 @@ class SuratUksController extends Controller
             'total_tercetak' => $totalTercetak,
             'total_cetak_pulang' => $totalCetakPulang,
             'total_cetak_sakit' => $totalCetakSakit,
+            'total_lunas' => $totalLunas,
+            'total_bon' => $totalBon,
             'jumlah_terjual' => $jumlahTerjual,
             'total_kas_masuk' => $totalKasMasuk,
             'kas_masuk_pulang' => $kasMasukPulang,
@@ -132,11 +168,539 @@ class SuratUksController extends Controller
     }
 
     /**
-     * Cetak / Buat Blangko Baru secara Masal (Batch)
+     * Unduh berkas Template Spreadsheet (.xls 2 Lembar) atau CSV (.csv).
+     * Lembar 1: Pencatatan Surat Santri (Tanggal, Nama Santri, Kelas, Kamar, Jenis Surat, Batas Surat, Status Pembayaran).
+     * Lembar 2: Rekapitulasi Bulanan (Bulan Tahun, Jenis Surat, Jumlah Surat Terjual, Total Pendapatan dengan formula otomatis).
      */
+    public function unduhTemplate(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $format = strtolower($request->query('format', 'xls'));
+
+        if ($format === 'csv') {
+            $filename = "template-pencatatan-surat-uks-" . date('Ymd-His') . ".csv";
+
+            return response()->streamDownload(function () {
+                $output = fopen('php://output', 'w');
+                fputs($output, "\xEF\xBB\xBF");
+                fputs($output, "sep=,\r\n");
+                fputs($output, "Tanggal,Nama Santri,Kelas,Kamar,Jenis Surat,Batas Surat,Status Pembayaran\r\n");
+                fputs($output, date('Y-m-d') . ",Ahmad Fauzi,3 Tsanawiyah,Kamar A-01,Pulang," . date('Y-m-d', strtotime('+3 days')) . ",Lunas\r\n");
+                fputs($output, date('Y-m-d') . ",Muhammad Ridho,2 Aliyah,Kamar B-05,Sakit," . date('Y-m-d', strtotime('+2 days')) . ",Bon\r\n");
+                fclose($output);
+            }, $filename, [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            ]);
+        }
+
+        $filename = "template-pencatatan-surat-uks-" . date('Ymd-His') . ".xls";
+
+        return response()->streamDownload(function () {
+            $output = fopen('php://output', 'w');
+            fputs($output, "\xEF\xBB\xBF");
+            fputs($output, '<?xml version="1.0" encoding="UTF-8"?>' . "\n");
+            fputs($output, '<?mso-application progid="Excel.Sheet"?>' . "\n");
+            fputs($output, '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"' . "\n");
+            fputs($output, ' xmlns:o="urn:schemas-microsoft-com:office:office"' . "\n");
+            fputs($output, ' xmlns:x="urn:schemas-microsoft-com:office:excel"' . "\n");
+            fputs($output, ' xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"' . "\n");
+            fputs($output, ' xmlns:html="http://www.w3.org/TR/REC-html40">' . "\n");
+            fputs($output, ' <DocumentProperties xmlns="urn:schemas-microsoft-com:office:office">' . "\n");
+            fputs($output, '  <Author>SAP Al-Falah Putra</Author>' . "\n");
+            fputs($output, '  <Company>Pondok Pesantren Al-Falah Putra</Company>' . "\n");
+            fputs($output, ' </DocumentProperties>' . "\n");
+            fputs($output, ' <Styles>' . "\n");
+            fputs($output, '  <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="11"/></Style>' . "\n");
+            fputs($output, '  <Style ss:ID="HeaderStyle"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1"/></Borders><Font ss:FontName="Calibri" ss:Size="11" ss:Color="#FFFFFF" ss:Bold="1"/><Interior ss:Color="#047857" ss:Pattern="Solid"/></Style>' . "\n");
+            fputs($output, '  <Style ss:ID="DataStyle"><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/></Borders></Style>' . "\n");
+            fputs($output, '  <Style ss:ID="CenterStyle"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/></Borders></Style>' . "\n");
+            fputs($output, '  <Style ss:ID="CurrencyStyle"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#D1D5DB"/></Borders><NumberFormat ss:Format="&quot;Rp &quot;#,##0"/></Style>' . "\n");
+            fputs($output, ' </Styles>' . "\n");
+
+            // Lembar 1: Pencatatan Surat Santri
+            $tgl1 = date('Y-m-d');
+            $tglBatas1 = date('Y-m-d', strtotime('+3 days'));
+            $tglBatas2 = date('Y-m-d', strtotime('+2 days'));
+
+            fputs($output, ' <Worksheet ss:Name="Pencatatan Surat Santri">' . "\n");
+            fputs($output, '  <Table>' . "\n");
+            fputs($output, '   <Column ss:Width="40"/>' . "\n");
+            fputs($output, '   <Column ss:Width="90"/>' . "\n");
+            fputs($output, '   <Column ss:Width="160"/>' . "\n");
+            fputs($output, '   <Column ss:Width="110"/>' . "\n");
+            fputs($output, '   <Column ss:Width="110"/>' . "\n");
+            fputs($output, '   <Column ss:Width="100"/>' . "\n");
+            fputs($output, '   <Column ss:Width="90"/>' . "\n");
+            fputs($output, '   <Column ss:Width="120"/>' . "\n");
+            fputs($output, '   <Row ss:Height="26">' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">No</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Tanggal</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Nama Santri</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Kelas</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Kamar</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Jenis Surat</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Batas Surat</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Status Pembayaran</Data></Cell>' . "\n");
+            fputs($output, '   </Row>' . "\n");
+
+            // Row contoh 1
+            fputs($output, '   <Row ss:Height="20">' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="Number">1</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">' . $tgl1 . '</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">Ahmad Fauzi</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">3 Tsanawiyah</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">Kamar A-01</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">Pulang</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">' . $tglBatas1 . '</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">Lunas</Data></Cell>' . "\n");
+            fputs($output, '   </Row>' . "\n");
+
+            // Row contoh 2
+            fputs($output, '   <Row ss:Height="20">' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="Number">2</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">' . $tgl1 . '</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">Muhammad Ridho</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">2 Aliyah</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">Kamar B-05</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">Sakit</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">' . $tglBatas2 . '</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">Bon</Data></Cell>' . "\n");
+            fputs($output, '   </Row>' . "\n");
+
+            fputs($output, '  </Table>' . "\n");
+            fputs($output, '  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><Selected/><DisplayGridlines/></WorksheetOptions>' . "\n");
+            fputs($output, ' </Worksheet>' . "\n");
+
+            // Lembar 2: Rekapitulasi Bulanan (Dengan Formula Otomatis `=RC[-1]*5000`)
+            $currentBulanTahun = date('Y-m');
+            fputs($output, ' <Worksheet ss:Name="Rekapitulasi Bulanan">' . "\n");
+            fputs($output, '  <Table>' . "\n");
+            fputs($output, '   <Column ss:Width="40"/>' . "\n");
+            fputs($output, '   <Column ss:Width="110"/>' . "\n");
+            fputs($output, '   <Column ss:Width="120"/>' . "\n");
+            fputs($output, '   <Column ss:Width="160"/>' . "\n");
+            fputs($output, '   <Column ss:Width="160"/>' . "\n");
+            fputs($output, '   <Row ss:Height="26">' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">No</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Bulan Tahun</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Jenis Surat</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Jumlah Surat yang Terjual</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="HeaderStyle"><Data ss:Type="String">Total Pendapatan</Data></Cell>' . "\n");
+            fputs($output, '   </Row>' . "\n");
+
+            // Row 1 Lembar 2: Pulang
+            fputs($output, '   <Row ss:Height="20">' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="Number">1</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">' . $currentBulanTahun . '</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">Pulang</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="Number">10</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CurrencyStyle" ss:Formula="=RC[-1]*5000"><Data ss:Type="Number">50000</Data></Cell>' . "\n");
+            fputs($output, '   </Row>' . "\n");
+
+            // Row 2 Lembar 2: Sakit
+            fputs($output, '   <Row ss:Height="20">' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="Number">2</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="String">' . $currentBulanTahun . '</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="DataStyle"><Data ss:Type="String">Sakit</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CenterStyle"><Data ss:Type="Number">5</Data></Cell>' . "\n");
+            fputs($output, '    <Cell ss:StyleID="CurrencyStyle" ss:Formula="=RC[-1]*5000"><Data ss:Type="Number">25000</Data></Cell>' . "\n");
+            fputs($output, '   </Row>' . "\n");
+
+            fputs($output, '  </Table>' . "\n");
+            fputs($output, '  <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayGridlines/></WorksheetOptions>' . "\n");
+            fputs($output, ' </Worksheet>' . "\n");
+
+            fputs($output, '</Workbook>' . "\n");
+            fclose($output);
+        }, $filename, [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ]);
+    }
+
     /**
-     * Cetak / Buat Blangko Baru secara Masal (Bisa Upload Berkas Banyak Sekaligus: PDF, Word, atau Gambar).
-     * Setiap berkas otomatis diterbitkan Kode 4-Digit unik resmi.
+     * Upload dan impor template pengeluaran surat UKS secara massal.
+     * Mendukung format .xls (SpreadsheetML) dan .csv.
+     */
+    public function uploadTemplate(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file_template' => ['required', 'file', 'max:15360'],
+        ], [
+            'file_template.required' => 'Pilih berkas template yang telah diisi untuk diunggah.',
+            'file_template.file' => 'Berkas yang diunggah tidak valid.',
+            'file_template.max' => 'Ukuran berkas template maksimal 15 MB.',
+        ]);
+
+        $file = $request->file('file_template');
+        $rows = $this->parseUploadedRows($file);
+
+        if (empty($rows)) {
+            return back()->with('error', 'Berkas template kosong atau formatnya tidak dikenali.');
+        }
+
+        // Cari baris header
+        $headerIndex = -1;
+        $colMap = [
+            'tanggal' => -1,
+            'nama' => -1,
+            'kelas' => -1,
+            'kamar' => -1,
+            'jenis' => -1,
+            'batas' => -1,
+            'status' => -1,
+        ];
+
+        foreach ($rows as $idx => $row) {
+            $hasNama = false;
+            foreach ($row as $cIdx => $val) {
+                $v = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string)$val));
+                if (str_contains($v, 'nama') || str_contains($v, 'santri')) {
+                    $colMap['nama'] = $cIdx;
+                    $hasNama = true;
+                } elseif (str_contains($v, 'tanggal') || str_contains($v, 'tgl')) {
+                    $colMap['tanggal'] = $cIdx;
+                } elseif (str_contains($v, 'kelas')) {
+                    $colMap['kelas'] = $cIdx;
+                } elseif (str_contains($v, 'kamar') || str_contains($v, 'asrama')) {
+                    $colMap['kamar'] = $cIdx;
+                } elseif (str_contains($v, 'jenis')) {
+                    $colMap['jenis'] = $cIdx;
+                } elseif (str_contains($v, 'batas')) {
+                    $colMap['batas'] = $cIdx;
+                } elseif (str_contains($v, 'status') || str_contains($v, 'bayar') || str_contains($v, 'lunas') || str_contains($v, 'bon')) {
+                    $colMap['status'] = $cIdx;
+                }
+            }
+            if ($hasNama) {
+                $headerIndex = $idx;
+                break;
+            }
+        }
+
+        if ($headerIndex === -1) {
+            $firstCount = count($rows[0] ?? []);
+            if ($firstCount >= 8) {
+                $colMap = ['tanggal' => 1, 'nama' => 2, 'kelas' => 3, 'kamar' => 4, 'jenis' => 5, 'batas' => 6, 'status' => 7];
+                $startIndex = 0;
+            } elseif ($firstCount >= 7) {
+                $colMap = ['tanggal' => 0, 'nama' => 1, 'kelas' => 2, 'kamar' => 3, 'jenis' => 4, 'batas' => 5, 'status' => 6];
+                $startIndex = 0;
+            } else {
+                return back()->with('error', 'Format kolom template tidak sesuai. Pastikan memiliki kolom Nama Santri, Jenis Surat, dan Status Pembayaran.');
+            }
+        } else {
+            $startIndex = $headerIndex + 1;
+        }
+
+        $importedCount = 0;
+        $lunasCount = 0;
+        $bonCount = 0;
+        $affectedPeriods = [];
+
+        DB::transaction(function () use ($rows, $startIndex, $colMap, &$importedCount, &$lunasCount, &$bonCount, &$affectedPeriods) {
+            $totalRows = count($rows);
+            for ($i = $startIndex; $i < $totalRows; $i++) {
+                $row = $rows[$i];
+
+                $namaSantri = trim((string)($row[$colMap['nama']] ?? ''));
+                if ($namaSantri === '' || strtolower($namaSantri) === 'nama santri') {
+                    continue;
+                }
+
+                $tglRaw = trim((string)($row[$colMap['tanggal']] ?? ''));
+                try {
+                    $tanggal = !empty($tglRaw) ? Carbon::parse($tglRaw) : Carbon::today();
+                } catch (\Throwable) {
+                    $tanggal = Carbon::today();
+                }
+
+                $kelas = trim((string)($row[$colMap['kelas']] ?? '-'));
+                $kamar = trim((string)($row[$colMap['kamar']] ?? '-'));
+
+                $jenisRaw = strtolower(trim((string)($row[$colMap['jenis']] ?? 'pulang')));
+                $jenis = (str_contains($jenisRaw, 'sakit') || str_contains($jenisRaw, 'sis')) ? 'sakit' : 'pulang';
+
+                $batasRaw = trim((string)($row[$colMap['batas']] ?? ''));
+                $batasSurat = null;
+                if (!empty($batasRaw)) {
+                    try {
+                        $batasSurat = Carbon::parse($batasRaw);
+                    } catch (\Throwable) {
+                        $batasSurat = null;
+                    }
+                }
+
+                $statusRaw = strtolower(trim((string)($row[$colMap['status']] ?? 'lunas')));
+                $statusPembayaran = (str_contains($statusRaw, 'bon') || str_contains($statusRaw, 'hutang')) ? 'bon' : 'lunas';
+
+                $kode = SuratUks::generateKodeVerifikasi();
+
+                SuratUks::create([
+                    'nomor_surat' => $kode,
+                    'kode_verifikasi' => $kode,
+                    'jenis' => $jenis,
+                    'status' => 'terjual',
+                    'status_pembayaran' => $statusPembayaran,
+                    'tanggal_cetak' => $tanggal,
+                    'tanggal_pembelian' => $tanggal,
+                    'batas_surat' => $batasSurat,
+                    'nama_santri' => $namaSantri,
+                    'kelas' => $kelas ?: '-',
+                    'asrama' => $kamar ?: '-',
+                    'harga' => 5000,
+                    'user_id' => Auth::id(),
+                ]);
+
+                $importedCount++;
+                if ($statusPembayaran === 'lunas') {
+                    $lunasCount++;
+                } else {
+                    $bonCount++;
+                }
+
+                $y = (int) $tanggal->format('Y');
+                $m = (int) $tanggal->format('m');
+                $key = "{$jenis}_{$y}_{$m}";
+                $affectedPeriods[$key] = [$jenis, $y, $m];
+            }
+
+            foreach ($affectedPeriods as [$j, $y, $m]) {
+                self::syncKasBulanan($j, $y, $m);
+            }
+        });
+
+        if ($importedCount === 0) {
+            return back()->with('error', 'Tidak ada baris data santri yang valid untuk diimpor.');
+        }
+
+        $pendapatanFormatted = number_format($lunasCount * 5000, 0, ',', '.');
+
+        return redirect()
+            ->route('admin.surat-uks.index')
+            ->with('success', "Alhamdulillah, berhasil mengimpor {$importedCount} pengeluaran surat UKS ({$lunasCount} Lunas, {$bonCount} Bon). Total kas masuk (+Rp {$pendapatanFormatted}) otomatis tersinkronisasi ke Buku Kas Bendahara.");
+    }
+
+    /**
+     * Catat Manual Langsung dari Sistem (Tambah Surat Keluar).
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'tanggal_pembelian' => ['nullable', 'date'],
+            'nama_santri' => ['required', 'string', 'max:255'],
+            'kelas' => ['required', 'string', 'max:100'],
+            'asrama' => ['required', 'string', 'max:100'],
+            'jenis' => ['required', 'in:pulang,sakit'],
+            'batas_surat' => ['nullable', 'date'],
+            'status_pembayaran' => ['required', 'in:lunas,bon'],
+            'file_surat' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:15360'],
+        ], [
+            'nama_santri.required' => 'Nama santri wajib diisi.',
+            'kelas.required' => 'Kelas santri wajib diisi.',
+            'asrama.required' => 'Kamar / asrama santri wajib diisi.',
+            'jenis.required' => 'Pilih jenis surat izin (pulang atau sakit).',
+            'status_pembayaran.required' => 'Pilih status pembayaran (Lunas atau Bon).',
+        ]);
+
+        $tanggal = !empty($validated['tanggal_pembelian']) ? Carbon::parse($validated['tanggal_pembelian']) : Carbon::today();
+        $batasSurat = !empty($validated['batas_surat']) ? Carbon::parse($validated['batas_surat']) : null;
+        $filePath = null;
+
+        if ($request->hasFile('file_surat') && $request->file('file_surat')->isValid()) {
+            $filePath = $request->file('file_surat')->store('surat-uks', 'public');
+        }
+
+        $kode = SuratUks::generateKodeVerifikasi();
+
+        DB::transaction(function () use ($validated, $tanggal, $batasSurat, $filePath, $kode) {
+            SuratUks::create([
+                'nomor_surat' => $kode,
+                'kode_verifikasi' => $kode,
+                'jenis' => $validated['jenis'],
+                'tanggal_cetak' => $tanggal,
+                'tanggal_pembelian' => $tanggal,
+                'batas_surat' => $batasSurat,
+                'nama_santri' => $validated['nama_santri'],
+                'kelas' => $validated['kelas'],
+                'asrama' => $validated['asrama'],
+                'status' => 'terjual',
+                'status_pembayaran' => $validated['status_pembayaran'],
+                'harga' => 5000,
+                'file_surat' => $filePath,
+                'user_id' => Auth::id(),
+            ]);
+
+            self::syncKasBulanan($validated['jenis'], (int) $tanggal->format('Y'), (int) $tanggal->format('m'));
+        });
+
+        $pesanKas = ($validated['status_pembayaran'] === 'lunas')
+            ? ' Kas masuk (+Rp 5.000) otomatis tercatat di Bendahara.'
+            : ' Berstatus BON (belum menambah kas Bendahara).';
+
+        return redirect()
+            ->route('admin.surat-uks.index')
+            ->with('success', "Surat izin a.n {$validated['nama_santri']} berhasil dicatat.{$pesanKas}");
+    }
+
+    /**
+     * Perbarui data surat UKS (Edit).
+     */
+    public function update(Request $request, mixed $suratUk): RedirectResponse
+    {
+        $suratUk = $this->resolveSuratUks($suratUk);
+
+        $validated = $request->validate([
+            'tanggal_pembelian' => ['nullable', 'date'],
+            'nama_santri' => ['required', 'string', 'max:255'],
+            'kelas' => ['required', 'string', 'max:100'],
+            'asrama' => ['required', 'string', 'max:100'],
+            'jenis' => ['required', 'in:pulang,sakit'],
+            'batas_surat' => ['nullable', 'date'],
+            'status_pembayaran' => ['required', 'in:lunas,bon'],
+            'file_surat' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:15360'],
+        ]);
+
+        $tanggalLama = $suratUk->tanggal_pembelian;
+        $jenisLama = $suratUk->jenis;
+
+        $tanggalBaru = !empty($validated['tanggal_pembelian']) ? Carbon::parse($validated['tanggal_pembelian']) : ($tanggalLama ?? Carbon::today());
+        $batasSurat = !empty($validated['batas_surat']) ? Carbon::parse($validated['batas_surat']) : null;
+
+        $dataUpdate = [
+            'nama_santri' => $validated['nama_santri'],
+            'kelas' => $validated['kelas'],
+            'asrama' => $validated['asrama'],
+            'jenis' => $validated['jenis'],
+            'tanggal_pembelian' => $tanggalBaru,
+            'batas_surat' => $batasSurat,
+            'status_pembayaran' => $validated['status_pembayaran'],
+            'status' => 'terjual',
+        ];
+
+        if ($request->hasFile('file_surat') && $request->file('file_surat')->isValid()) {
+            $dataUpdate['file_surat'] = $request->file('file_surat')->store('surat-uks', 'public');
+        }
+
+        DB::transaction(function () use ($suratUk, $dataUpdate, $jenisLama, $tanggalLama, $validated, $tanggalBaru) {
+            $suratUk->update($dataUpdate);
+
+            if ($tanggalLama) {
+                self::syncKasBulanan($jenisLama, (int) $tanggalLama->format('Y'), (int) $tanggalLama->format('m'));
+            }
+            self::syncKasBulanan($validated['jenis'], (int) $tanggalBaru->format('Y'), (int) $tanggalBaru->format('m'));
+        });
+
+        return redirect()
+            ->route('admin.surat-uks.index')
+            ->with('success', "Data surat UKS {$suratUk->nomor_surat} a.n {$suratUk->nama_santri} berhasil diperbarui.");
+    }
+
+    /**
+     * Lunasi surat UKS yang berstatus Bon.
+     * Mengubah status menjadi lunas dan otomatis mengalirkan kas (+Rp 5.000) ke Bendahara.
+     */
+    public function lunasi(Request $request, mixed $suratUk): RedirectResponse
+    {
+        $suratUk = $this->resolveSuratUks($suratUk);
+
+        if ($suratUk->status_pembayaran === 'lunas') {
+            return back()->with('info', "Surat a.n {$suratUk->nama_santri} sudah berstatus Lunas.");
+        }
+
+        DB::transaction(function () use ($suratUk) {
+            $suratUk->update(['status_pembayaran' => 'lunas']);
+
+            $tgl = $suratUk->tanggal_pembelian ?? Carbon::today();
+            self::syncKasBulanan($suratUk->jenis, (int) $tgl->format('Y'), (int) $tgl->format('m'));
+        });
+
+        return back()->with('success', "Alhamdulillah, pembayaran surat a.n {$suratUk->nama_santri} berhasil dilunasi. Kas Bendahara bertambah (+Rp 5.000).");
+    }
+
+    /**
+     * Helper parser berkas template (XML SpreadsheetML atau CSV).
+     */
+    protected function parseUploadedRows(UploadedFile $file): array
+    {
+        $path = $file->getRealPath();
+        $content = file_get_contents($path);
+        $rows = [];
+
+        // 1. Cek apakah SpreadsheetML (XML Excel) atau HTML
+        if (str_contains($content, '<Workbook') || str_contains($content, '<ss:Workbook') || str_contains($content, '<?xml')) {
+            try {
+                $xml = @simplexml_load_string($content);
+                if ($xml) {
+                    $ns = $xml->getNamespaces(true);
+                    $ssNs = $ns['ss'] ?? 'urn:schemas-microsoft-com:office:spreadsheet';
+                    $worksheets = $xml->children($ssNs)->Worksheet ?? $xml->Worksheet ?? [];
+                    $firstSheet = $worksheets[0] ?? null;
+                    if ($firstSheet) {
+                        $table = $firstSheet->children($ssNs)->Table ?? $firstSheet->Table ?? null;
+                        if ($table) {
+                            $xmlRows = $table->children($ssNs)->Row ?? $table->Row ?? [];
+                            foreach ($xmlRows as $xmlRow) {
+                                $cells = $xmlRow->children($ssNs)->Cell ?? $xmlRow->Cell ?? [];
+                                $rowValues = [];
+                                foreach ($cells as $cell) {
+                                    $data = $cell->children($ssNs)->Data ?? $cell->Data ?? (string) $cell;
+                                    $rowValues[] = trim((string) $data);
+                                }
+                                if (!empty(array_filter($rowValues, fn($v) => $v !== ''))) {
+                                    $rows[] = $rowValues;
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (\Throwable) {}
+        }
+
+        // 2. Jika bukan XML atau parsing XML tidak menghasilkan data, baca sebagai CSV
+        if (empty($rows)) {
+            $handle = fopen($path, 'r');
+            if ($handle) {
+                $bom = fread($handle, 3);
+                if ($bom !== "\xEF\xBB\xBF") {
+                    rewind($handle);
+                }
+
+                $firstLine = fgets($handle);
+                rewind($handle);
+                if ($bom === "\xEF\xBB\xBF") {
+                    fread($handle, 3);
+                }
+
+                $delimiter = ',';
+                if ($firstLine !== false) {
+                    if (str_starts_with(trim($firstLine), 'sep=')) {
+                        $sepChar = trim(substr(trim($firstLine), 4));
+                        if (!empty($sepChar)) {
+                            $delimiter = $sepChar;
+                        }
+                        fgets($handle);
+                    } elseif (substr_count($firstLine, ';') > substr_count($firstLine, ',')) {
+                        $delimiter = ';';
+                    } elseif (substr_count($firstLine, "\t") > substr_count($firstLine, ',')) {
+                        $delimiter = "\t";
+                    }
+                }
+
+                while (($line = fgetcsv($handle, 0, $delimiter)) !== false) {
+                    if (!empty(array_filter($line, fn($v) => trim((string)$v) !== ''))) {
+                        $rows[] = array_map(fn($v) => trim((string)$v), $line);
+                    }
+                }
+                fclose($handle);
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Cetak / Buat Blangko Baru secara Masal (Batch)
      */
     public function generateBlangko(Request $request): RedirectResponse
     {
@@ -146,15 +710,6 @@ class SuratUksController extends Controller
             'jumlah' => ['nullable', 'integer', 'min:0', 'max:100'],
             'berkas_surat' => ['nullable', 'array'],
             'berkas_surat.*' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:15360'],
-        ], [
-            'jenis.required' => 'Pilih jenis surat izin (pulang atau sakit).',
-            'jenis.in' => 'Pilihan jenis surat tidak valid.',
-            'jumlah.integer' => 'Jumlah lembar harus berupa angka bulat.',
-            'jumlah.min' => 'Jumlah minimal 0 jika mengunggah berkas, atau minimal 1 jika tanpa berkas.',
-            'jumlah.max' => 'Jumlah lembar maksimal 100.',
-            'berkas_surat.*.file' => 'Berkas surat yang diunggah tidak valid.',
-            'berkas_surat.*.mimes' => 'Format berkas harus PDF, Word (.doc/.docx), atau Gambar (.jpg, .jpeg, .png, .webp).',
-            'berkas_surat.*.max' => 'Ukuran berkas maksimal 15 MB per file.',
         ]);
 
         $jenis = $validated['jenis'];
@@ -165,7 +720,7 @@ class SuratUksController extends Controller
 
         if (!$hasFiles && $jumlah <= 0) {
             return back()->withErrors([
-                'jumlah' => 'Silakan pilih berkas surat untuk diunggah, atau masukkan jumlah minimal 1 lembar jika ingin membuat kode stok tanpa berkas.',
+                'jumlah' => 'Silakan pilih berkas surat untuk diunggah, atau masukkan jumlah minimal 1 lembar.',
             ])->withInput();
         }
 
@@ -247,26 +802,21 @@ class SuratUksController extends Controller
             'id' => $surat->id,
             'kode' => $surat->kode_verifikasi,
             'status' => $surat->status,
+            'status_pembayaran' => $surat->status_pembayaran ?? 'lunas',
             'jenis' => $surat->jenis,
-            'jenis_label' => $label,
-            'nama_santri' => $surat->nama_santri,
-            'kelas' => $surat->kelas,
-            'asrama' => $surat->asrama,
-            'file_url' => $surat->file_url,
-            'is_image' => $surat->is_image,
-            'is_pdf' => $surat->is_pdf,
-            'is_word' => $surat->is_word,
-            'pesan' => $isTersedia 
-                ? "Kode Terdaftar ({$label})" 
-                : ($surat->status === 'terjual' ? "Kode Sudah Terjual a.n {$surat->nama_santri}" : "Kode Berstatus Telah Kembali"),
+            'label' => $label,
+            'nama_santri' => $surat->nama_santri ?? '',
+            'kelas' => $surat->kelas ?? '',
+            'asrama' => $surat->asrama ?? '',
+            'harga' => $surat->harga ?? 5000,
+            'is_tersedia' => $isTersedia,
+            'pesan' => $isTersedia ? "Tersedia ({$label})" : "Terpakai a.n {$surat->nama_santri}",
         ]);
     }
 
     /**
-     * Sinkronkan Kas Bulanan ke Buku Kas Bendahara secara Terakumulasi:
-     * Menghitung total lembar terjual pada bulan & tahun tersebut,
-     * lalu mencatat 1 transaksi kas masuk (Debit) di Bendahara dengan keterangan:
-     * "Penjualan [X] lbr [Jenis] Bulan [Bulan Tahun] ([X] lbr x Rp 5.000)".
+     * Sinkronkan akumulasi kas bulanan UKS ke Buku Kas Bendahara.
+     * Khusus menghitung surat dengan status_pembayaran 'lunas'.
      */
     public static function syncKasBulanan(string $jenis, int $year, int $month): ?KasTransaksi
     {
@@ -276,9 +826,10 @@ class SuratUksController extends Controller
         $startOfMonth = Carbon::createFromDate($year, $month, 1)->startOfMonth()->toDateString();
         $endOfMonth = Carbon::createFromDate($year, $month, 1)->endOfMonth()->toDateString();
 
-        // Ambil semua surat yang terjual/kembali di bulan & tahun bersangkutan
+        // Ambil semua surat yang terjual/kembali di bulan & tahun bersangkutan KHUSUS yang LUNAS
         $suratList = SuratUks::where('jenis', $jenis)
             ->whereIn('status', ['terjual', 'kembali'])
+            ->where('status_pembayaran', 'lunas')
             ->whereBetween('tanggal_pembelian', [$startOfMonth, $endOfMonth])
             ->get();
 
@@ -286,14 +837,14 @@ class SuratUksController extends Controller
         $carbonBulan = Carbon::createFromDate($year, $month, 1)->locale('id');
         $namaBulan = $carbonBulan->translatedFormat('F Y');
 
-        // Cari transaksi kas bulanan yang sudah ada di modul Bendahara
         $kas = KasTransaksi::where('kategori', $akunKategori)
             ->whereBetween('tanggal', [$startOfMonth, $endOfMonth])
             ->first();
 
-        // Jika tidak ada lembar terjual di bulan ini, hapus transaksi kas jika pernah ada
+        // Jika tidak ada lembar lunas terjual di bulan ini, hapus transaksi kas jika pernah ada
         if ($totalLembar === 0) {
             if ($kas) {
+                SuratUks::where('kas_transaksi_id', $kas->id)->update(['kas_transaksi_id' => null]);
                 $kas->delete();
             }
             return null;
@@ -323,9 +874,15 @@ class SuratUksController extends Controller
             ]);
         }
 
-        // Tautkan kas_transaksi_id di seluruh surat pada bulan tersebut
+        // Tautkan kas_transaksi_id di seluruh surat lunas pada bulan tersebut
         SuratUks::whereIn('id', $suratList->pluck('id'))
             ->update(['kas_transaksi_id' => $kas->id]);
+
+        // Pastikan surat bon di bulan tersebut tidak tertaut kas_transaksi_id
+        SuratUks::where('jenis', $jenis)
+            ->where('status_pembayaran', 'bon')
+            ->whereBetween('tanggal_pembelian', [$startOfMonth, $endOfMonth])
+            ->update(['kas_transaksi_id' => null]);
 
         return $kas;
     }
@@ -364,87 +921,78 @@ class SuratUksController extends Controller
 
     /**
      * Catat Surat Terjual / Terpakai berdasarkan ID surat.
-     * Cukup input: nama_santri, kelas, asrama.
-     * Otomatis mengupdate kas masuk bulanan di modul Bendahara.
      */
     public function catatTerjual(Request $request, mixed $suratUk): RedirectResponse
     {
         $suratUk = $this->resolveSuratUks($suratUk);
 
-        if ($suratUk->status !== 'tersedia') {
-            return back()->with('error', "Surat Kode {$suratUk->kode_verifikasi} sudah berstatus {$suratUk->status}.");
-        }
-
         $validated = $request->validate([
             'nama_santri' => ['required', 'string', 'max:255'],
             'kelas' => ['required', 'string', 'max:100'],
             'asrama' => ['required', 'string', 'max:100'],
             'tanggal_pembelian' => ['nullable', 'date'],
+            'batas_surat' => ['nullable', 'date'],
+            'status_pembayaran' => ['nullable', 'in:lunas,bon'],
             'file_bukti' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:15360'],
         ], [
-            'nama_santri.required' => 'Nama santri wajib diisi.',
-            'kelas.required' => 'Kelas wajib diisi.',
-            'asrama.required' => 'Asrama / kamar wajib diisi.',
+            'nama_santri.required' => 'Nama santri pembeli surat wajib diisi.',
+            'kelas.required' => 'Kelas santri wajib diisi.',
+            'asrama.required' => 'Kamar / asrama santri wajib diisi.',
         ]);
 
-        $tanggal = !empty($validated['tanggal_pembelian']) ? Carbon::parse($validated['tanggal_pembelian']) : Carbon::today();
+        $tanggalPembelian = !empty($validated['tanggal_pembelian']) ? Carbon::parse($validated['tanggal_pembelian']) : Carbon::today();
+        $statusPembayaran = $validated['status_pembayaran'] ?? 'lunas';
+        $batasSurat = !empty($validated['batas_surat']) ? Carbon::parse($validated['batas_surat']) : null;
 
-        $buktiPath = null;
+        $dataUpdate = [
+            'status' => 'terjual',
+            'status_pembayaran' => $statusPembayaran,
+            'nama_santri' => $validated['nama_santri'],
+            'kelas' => $validated['kelas'],
+            'asrama' => $validated['asrama'],
+            'tanggal_pembelian' => $tanggalPembelian,
+            'batas_surat' => $batasSurat,
+        ];
+
         if ($request->hasFile('file_bukti') && $request->file('file_bukti')->isValid()) {
-            $buktiPath = $request->file('file_bukti')->store('surat-uks/bukti', 'public');
+            $dataUpdate['file_bukti_terjual'] = $request->file('file_bukti')->store('surat-uks/bukti', 'public');
         }
 
-        DB::transaction(function () use ($suratUk, $validated, $tanggal, $buktiPath) {
-            $dataUpdate = [
-                'nama_santri' => $validated['nama_santri'],
-                'kelas' => $validated['kelas'],
-                'asrama' => $validated['asrama'],
-                'tanggal_pembelian' => $tanggal,
-                'status' => 'terjual',
-            ];
-            if ($buktiPath) {
-                $dataUpdate['file_bukti_terjual'] = $buktiPath;
-            }
-
+        DB::transaction(function () use ($suratUk, $dataUpdate, $tanggalPembelian) {
             $suratUk->update($dataUpdate);
-
-            self::syncKasBulanan($suratUk->jenis, (int) $tanggal->format('Y'), (int) $tanggal->format('m'));
+            self::syncKasBulanan($suratUk->jenis, (int) $tanggalPembelian->format('Y'), (int) $tanggalPembelian->format('m'));
         });
+
+        $pesanKas = ($statusPembayaran === 'lunas')
+            ? ' Kas masuk (+Rp 5.000) otomatis tercatat di Bendahara.'
+            : ' Berstatus BON (belum menambah kas Bendahara).';
 
         return redirect()
             ->route('admin.surat-uks.index')
-            ->with('success', "Surat Kode {$suratUk->kode_verifikasi} berhasil dicatat Terjual untuk {$validated['nama_santri']}. Kas penjualan bulan ini otomatis terakumulasi di Buku Kas Bendahara.");
+            ->with('success', "Surat {$suratUk->kode_verifikasi} a.n {$validated['nama_santri']} berhasil dicatat terjual.{$pesanKas}");
     }
 
     /**
-     * Catat Surat Terjual via 4-Digit Kode Verifikasi.
+     * Catat Penjualan Surat Langsung Menggunakan Kode 4-Digit dari Modal / Scan.
      */
     public function catatTerjualKode(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $request->validate([
             'kode_verifikasi' => ['required', 'string', 'size:4'],
-            'nama_santri' => ['required', 'string', 'max:255'],
-            'kelas' => ['required', 'string', 'max:100'],
-            'asrama' => ['required', 'string', 'max:100'],
-            'tanggal_pembelian' => ['nullable', 'date'],
-            'file_bukti' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,jpeg,png,webp', 'max:15360'],
         ], [
             'kode_verifikasi.required' => 'Kode verifikasi 4-digit wajib diisi.',
             'kode_verifikasi.size' => 'Kode verifikasi harus tepat 4 karakter.',
-            'nama_santri.required' => 'Nama santri wajib diisi.',
-            'kelas.required' => 'Kelas wajib diisi.',
-            'asrama.required' => 'Asrama / kamar wajib diisi.',
         ]);
 
-        $kode = strtoupper(trim($validated['kode_verifikasi']));
+        $kode = strtoupper(trim((string) $request->input('kode_verifikasi')));
         $suratUk = SuratUks::where('kode_verifikasi', $kode)->first();
 
         if (! $suratUk) {
-            return back()->withInput()->with('error', "Kode verifikasi {$kode} Tidak Terdaftar.");
+            return back()->withInput()->with('error', "Kode {$kode} tidak ditemukan dalam daftar berkas surat UKS.");
         }
 
         if ($suratUk->status !== 'tersedia') {
-            return back()->withInput()->with('error', "Surat Kode {$kode} sudah berstatus {$suratUk->status} a.n {$suratUk->nama_santri}.");
+            return back()->withInput()->with('error', "Surat dengan kode {$kode} sudah pernah dicatat terjual kepada santri {$suratUk->nama_santri}.");
         }
 
         return $this->catatTerjual($request, $suratUk);
@@ -478,7 +1026,6 @@ class SuratUksController extends Controller
             $jenis = $suratUk->jenis;
             $kasId = $suratUk->kas_transaksi_id;
 
-            // Lepaskan nomor surat dengan suffix -BATAL agar nomor aslinya langsung bebas dipakai ulang
             $suratUk->nomor_surat = $nomor . '-BATAL-' . $suratUk->id;
             $suratUk->saveQuietly();
             $suratUk->delete();
@@ -506,7 +1053,7 @@ class SuratUksController extends Controller
     }
 
     /**
-     * Cetak surat UKS tunggal ke PDF ukuran A4 dibagi 3 (Lebar: 70mm, Tinggi: 297mm).
+     * Cetak surat UKS tunggal ke PDF.
      */
     public function cetakPdf(Request $request, mixed $suratUk): Response|RedirectResponse|View
     {
@@ -516,7 +1063,6 @@ class SuratUksController extends Controller
             $suratList = collect([$suratUk]);
 
             if (class_exists(\DOMImplementation::class)) {
-                // Ukuran A4 bagi 3: Lebar 70mm (198.43 pt), Tinggi 297mm (841.89 pt)
                 $pdf = Pdf::loadView('surat-uks.pdf', compact('suratList', 'pengaturans'))
                     ->setPaper([0, 0, 198.43, 841.89], 'portrait');
 
@@ -526,13 +1072,10 @@ class SuratUksController extends Controller
                 return $pdf->stream($filename);
             }
 
-            // Fallback pratinjau cetak browser jika server hosting belum mengaktifkan ekstensi DOM
             $isHtmlPrint = true;
             return response()->view('surat-uks.pdf', compact('suratList', 'pengaturans', 'isHtmlPrint'));
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Fallback cetak web Surat UKS karena kendala PDF: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString(),
-            ]);
+            \Illuminate\Support\Facades\Log::warning('Fallback cetak web Surat UKS: ' . $e->getMessage());
 
             if (isset($suratList) && isset($pengaturans)) {
                 $isHtmlPrint = true;
@@ -544,7 +1087,7 @@ class SuratUksController extends Controller
     }
 
     /**
-     * Cetak surat UKS massal (batch) ke satu berkas PDF ukuran 70mm x 297mm.
+     * Cetak surat UKS massal (batch) ke PDF.
      */
     public function cetakBatch(Request $request): Response|RedirectResponse|View
     {
@@ -569,15 +1112,14 @@ class SuratUksController extends Controller
             $suratList = $query->get();
 
             if ($suratList->isEmpty()) {
-                return back()->with('error', 'Tidak ada surat blangko yang ditemukan untuk dicetak.');
+                return back()->with('error', 'Tidak ada surat yang ditemukan untuk dicetak.');
             }
 
             if (class_exists(\DOMImplementation::class)) {
-                // Ukuran A4 bagi 3: Lebar 70mm (198.43 pt), Tinggi 297mm (841.89 pt)
                 $pdf = Pdf::loadView('surat-uks.pdf', compact('suratList', 'pengaturans'))
                     ->setPaper([0, 0, 198.43, 841.89], 'portrait');
 
-                $filename = "blangko-surat-uks-batch-" . date('Ymd-His') . ".pdf";
+                $filename = "surat-uks-batch-" . date('Ymd-His') . ".pdf";
 
                 return $pdf->stream($filename);
             }
@@ -585,7 +1127,7 @@ class SuratUksController extends Controller
             $isHtmlPrint = true;
             return response()->view('surat-uks.pdf', compact('suratList', 'pengaturans', 'isHtmlPrint'));
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Fallback cetak batch web Surat UKS karena kendala PDF: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning('Fallback cetak batch web Surat UKS: ' . $e->getMessage());
 
             if (isset($suratList) && isset($pengaturans)) {
                 $isHtmlPrint = true;
@@ -597,7 +1139,7 @@ class SuratUksController extends Controller
     }
 
     /**
-     * Ekspor dokumen Word blangko surat.
+     * Ekspor dokumen Word surat.
      */
     public function exportWord(Request $request, mixed $suratUk): Response
     {
@@ -616,10 +1158,7 @@ class SuratUksController extends Controller
     }
 
     /**
-     * Unduh berkas Excel (.xls) atau CSV (.csv) berisi Kode Surat & Jenis Surat
-     * khusus yang berstatus TERSEDIA saja (stok blangko).
-     * Format .xls menggunakan tabel spreadsheet resmi sehingga langsung terbuka rapi di Excel
-     * dengan kolom NO, KODE SURAT, dan JENIS SURAT yang terpisah sempurna tanpa tanda kutip.
+     * Unduh berkas Excel (.xls) atau CSV (.csv) data stok/surat.
      */
     public function exportExcel(Request $request): \Symfony\Component\HttpFoundation\StreamedResponse
     {
@@ -640,11 +1179,8 @@ class SuratUksController extends Controller
 
             return response()->streamDownload(function () use ($query) {
                 $output = fopen('php://output', 'w');
-                // UTF-8 BOM agar terbaca karakter khusus
                 fputs($output, "\xEF\xBB\xBF");
-                // Penentu separator koma untuk Excel Windows agar otomatis terbagi menjadi kolom A, B, C
                 fputs($output, "sep=,\r\n");
-                // Header murni tanpa tanda kutip ganda
                 fputs($output, "NO,KODE SURAT,JENIS SURAT\r\n");
 
                 $no = 1;
@@ -664,7 +1200,6 @@ class SuratUksController extends Controller
             ]);
         }
 
-        // Format Asli Excel (.xls) dengan tabel bergaris dan kolom terpisah rapi
         $filename = "stok-kode-surat-uks-{$suffix}-" . date('Ymd-His') . ".xls";
 
         return response()->streamDownload(function () use ($query) {

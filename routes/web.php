@@ -104,6 +104,9 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::resource('surat-keluar', SuratKeluarController::class)->names('admin.surat-keluar');
 
     // Modul Surat UKS (Izin Pulang & Izin Sakit)
+    Route::get('/surat-uks/unduh-template', [SuratUksController::class, 'unduhTemplate'])->name('admin.surat-uks.unduh-template');
+    Route::post('/surat-uks/upload-template', [SuratUksController::class, 'uploadTemplate'])->name('admin.surat-uks.upload-template');
+    Route::post('/surat-uks/{suratUk}/lunasi', [SuratUksController::class, 'lunasi'])->name('admin.surat-uks.lunasi');
     Route::get('/surat-uks/stats', [SuratUksController::class, 'stats'])->name('admin.surat-uks.stats');
     Route::get('/surat-uks/export-excel', [SuratUksController::class, 'exportExcel'])->name('admin.surat-uks.export-excel');
     Route::get('/surat-uks/cek-kode', [SuratUksController::class, 'cekKode'])->name('admin.surat-uks.cek-kode');

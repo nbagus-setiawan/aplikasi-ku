@@ -45,9 +45,8 @@ class SuratUksTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Surat Izin UKS');
         $response->assertSee('7F2B');
-        $response->assertSee('Surat Terdaftar');
+        $response->assertSee('Total Surat Keluar');
         $response->assertSee('Kas Masuk');
-        $response->assertSee('Sisa Stok Tersedia');
         $response->assertViewHas('santris');
         $response->assertViewHas('santriJson');
     }
@@ -669,6 +668,328 @@ class SuratUksTest extends TestCase
         $contentSakit = $resSakit->streamedContent();
         $this->assertStringContainsString('SK01', $contentSakit);
         $this->assertStringNotContainsString('PL01', $contentSakit);
+    }
+
+    public function test_secretary_can_download_excel_template_with_two_worksheets(): void
+    {
+        $response = $this->actingAs($this->user)->get('/admin/surat-uks/unduh-template?format=xls');
+        $response->assertStatus(200);
+        $content = $response->streamedContent();
+
+        $this->assertStringContainsString('Pencatatan Surat Santri', $content);
+        $this->assertStringContainsString('Rekapitulasi Bulanan', $content);
+        $this->assertStringContainsString('Status Pembayaran', $content);
+        $this->assertStringContainsString('Jumlah Surat yang Terjual', $content);
+        $this->assertStringContainsString('Total Pendapatan', $content);
+        $this->assertStringContainsString('Formula="=RC[-1]*5000"', $content);
+        $this->assertStringContainsString('Ahmad Fauzi', $content);
+    }
+
+    public function test_secretary_can_download_csv_template(): void
+    {
+        $response = $this->actingAs($this->user)->get('/admin/surat-uks/unduh-template?format=csv');
+        $response->assertStatus(200);
+        $content = $response->streamedContent();
+
+        $this->assertStringContainsString('Tanggal,Nama Santri,Kelas,Kamar,Jenis Surat,Batas Surat,Status Pembayaran', $content);
+        $this->assertStringContainsString('Ahmad Fauzi', $content);
+        $this->assertStringContainsString('Muhammad Ridho', $content);
+    }
+
+    public function test_secretary_can_upload_template_csv_and_sync_lunas_to_kas(): void
+    {
+        $csvContent = "\xEF\xBB\xBF"
+            . "sep=,\r\n"
+            . "Tanggal,Nama Santri,Kelas,Kamar,Jenis Surat,Batas Surat,Status Pembayaran\r\n"
+            . "2026-11-20,Santri Lunas Satu,1 Tsanawiyah,A-01,Pulang,2026-11-23,Lunas\r\n"
+            . "2026-11-20,Santri Lunas Dua,2 Tsanawiyah,A-02,Pulang,2026-11-23,Lunas\r\n"
+            . "2026-11-20,Santri Bon,3 Tsanawiyah,A-03,Pulang,2026-11-23,Bon\r\n";
+
+        $file = UploadedFile::fake()->createWithContent('template.csv', $csvContent);
+
+        $response = $this->actingAs($this->user)->post('/admin/surat-uks/upload-template', [
+            'file_template' => $file,
+        ]);
+
+        $response->assertRedirect('/admin/surat-uks');
+        $response->assertSessionHas('success');
+
+        // Pastikan 3 surat tersimpan
+        $this->assertEquals(3, SuratUks::where('jenis', 'pulang')->count());
+        $this->assertEquals(2, SuratUks::where('status_pembayaran', 'lunas')->count());
+        $this->assertEquals(1, SuratUks::where('status_pembayaran', 'bon')->count());
+
+        // Verifikasi kas masuk bendahara hanya untuk yang Lunas (2 * 5000 = Rp 10.000)
+        $kas = KasTransaksi::where('kategori', 'Pendapatan SIP')->first();
+        $this->assertNotNull($kas);
+        $this->assertEquals(10000, $kas->nominal);
+
+        // Bon tidak tertaut kas
+        $suratBon = SuratUks::where('status_pembayaran', 'bon')->first();
+        $this->assertNull($suratBon->kas_transaksi_id);
+    }
+
+    public function test_secretary_can_store_manual_letter_lunas_and_bon(): void
+    {
+        // 1. Catat Lunas
+        $response1 = $this->actingAs($this->user)->post('/admin/surat-uks', [
+            'tanggal_pembelian' => '2026-11-25',
+            'nama_santri' => 'Fulan Manual Lunas',
+            'kelas' => '1 Aliyah',
+            'asrama' => 'Kamar Abu Bakar',
+            'jenis' => 'sakit',
+            'batas_surat' => '2026-11-27',
+            'status_pembayaran' => 'lunas',
+        ]);
+        $response1->assertRedirect('/admin/surat-uks');
+
+        $kas = KasTransaksi::where('kategori', 'Pendapatan SIS')->first();
+        $this->assertNotNull($kas);
+        $this->assertEquals(5000, $kas->nominal);
+
+        // 2. Catat Bon
+        $response2 = $this->actingAs($this->user)->post('/admin/surat-uks', [
+            'tanggal_pembelian' => '2026-11-25',
+            'nama_santri' => 'Fulan Manual Bon',
+            'kelas' => '1 Aliyah',
+            'asrama' => 'Kamar Umar',
+            'jenis' => 'sakit',
+            'batas_surat' => '2026-11-27',
+            'status_pembayaran' => 'bon',
+        ]);
+        $response2->assertRedirect('/admin/surat-uks');
+
+        // Kas tetap Rp 5.000 (tidak bertambah dari bon)
+        $kas->refresh();
+        $this->assertEquals(5000, $kas->nominal);
+    }
+
+    public function test_secretary_can_lunasi_bon_and_automatically_update_kas(): void
+    {
+        $surat = SuratUks::create([
+            'nomor_surat' => 'BON01',
+            'kode_verifikasi' => 'BN01',
+            'jenis' => 'pulang',
+            'tanggal_cetak' => Carbon::parse('2026-11-28'),
+            'tanggal_pembelian' => Carbon::parse('2026-11-28'),
+            'status' => 'terjual',
+            'status_pembayaran' => 'bon',
+            'nama_santri' => 'Santri Penghutang',
+            'kelas' => '3 Tsanawiyah',
+            'asrama' => 'Kamar C-01',
+            'harga' => 5000,
+        ]);
+
+        // Kas awal belum ada
+        $this->assertNull(KasTransaksi::where('kategori', 'Pendapatan SIP')->first());
+
+        // Lunasi
+        $response = $this->actingAs($this->user)->post("/admin/surat-uks/{$surat->id}/lunasi");
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $surat->refresh();
+        $this->assertEquals('lunas', $surat->status_pembayaran);
+
+        // Kas bendahara otomatis tercipta Rp 5.000
+        $kas = KasTransaksi::where('kategori', 'Pendapatan SIP')->first();
+        $this->assertNotNull($kas);
+        $this->assertEquals(5000, $kas->nominal);
+        $this->assertEquals($kas->id, $surat->kas_transaksi_id);
+    }
+
+    public function test_secretary_can_update_letter(): void
+    {
+        $surat = SuratUks::create([
+            'nomor_surat' => 'ED01',
+            'kode_verifikasi' => 'ED01',
+            'jenis' => 'pulang',
+            'tanggal_cetak' => Carbon::parse('2026-11-28'),
+            'tanggal_pembelian' => Carbon::parse('2026-11-28'),
+            'status' => 'terjual',
+            'status_pembayaran' => 'lunas',
+            'nama_santri' => 'Nama Awal',
+            'kelas' => '1 A',
+            'asrama' => 'Kamar 1',
+            'harga' => 5000,
+        ]);
+
+        $response = $this->actingAs($this->user)->put("/admin/surat-uks/{$surat->id}", [
+            'tanggal_pembelian' => '2026-11-28',
+            'nama_santri' => 'Nama Direvisi',
+            'kelas' => '1 B',
+            'asrama' => 'Kamar 2',
+            'jenis' => 'pulang',
+            'status_pembayaran' => 'lunas',
+        ]);
+
+        $response->assertRedirect('/admin/surat-uks');
+        $surat->refresh();
+        $this->assertEquals('Nama Direvisi', $surat->nama_santri);
+        $this->assertEquals('1 B', $surat->kelas);
+    }
+
+    public function test_secretary_can_unduh_template_multi_sheet_excel(): void
+    {
+        $response = $this->actingAs($this->user)->get('/admin/surat-uks/unduh-template?format=xls');
+        $response->assertStatus(200);
+        $this->assertStringContainsString('application/vnd.ms-excel', $response->headers->get('Content-Type'));
+
+        $content = $response->streamedContent();
+        $this->assertStringContainsString('Pencatatan Surat Santri', $content);
+        $this->assertStringContainsString('Rekapitulasi Bulanan', $content);
+        $this->assertStringContainsString('Status Pembayaran', $content);
+        $this->assertStringContainsString('Batas Surat', $content);
+        $this->assertStringContainsString('Total Pendapatan', $content);
+        $this->assertStringContainsString('=RC[-1]*5000', $content);
+    }
+
+    public function test_secretary_can_unduh_template_csv(): void
+    {
+        $response = $this->actingAs($this->user)->get('/admin/surat-uks/unduh-template?format=csv');
+        $response->assertStatus(200);
+        $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
+
+        $content = $response->streamedContent();
+        $this->assertStringContainsString('Tanggal,Nama Santri,Kelas,Kamar,Jenis Surat,Batas Surat,Status Pembayaran', $content);
+        $this->assertStringContainsString('Ahmad Fauzi', $content);
+        $this->assertStringContainsString('Lunas', $content);
+        $this->assertStringContainsString('Bon', $content);
+    }
+
+    public function test_secretary_can_store_manual_lunas_and_it_adds_to_kas_bendahara(): void
+    {
+        $today = Carbon::today()->toDateString();
+        $batas = Carbon::today()->addDays(3)->toDateString();
+
+        $response = $this->actingAs($this->user)->post('/admin/surat-uks', [
+            'tanggal_pembelian' => $today,
+            'nama_santri' => 'Fulan bin Fulan',
+            'kelas' => '1 Tsanawiyah A',
+            'asrama' => 'Kamar Bilal 01',
+            'jenis' => 'pulang',
+            'batas_surat' => $batas,
+            'status_pembayaran' => 'lunas',
+        ]);
+
+        $response->assertRedirect('/admin/surat-uks');
+
+        $surat = SuratUks::where('nama_santri', 'Fulan bin Fulan')->first();
+        $this->assertNotNull($surat);
+        $this->assertEquals('terjual', $surat->status);
+        $this->assertEquals('lunas', $surat->status_pembayaran);
+        $this->assertEquals('1 Tsanawiyah A', $surat->kelas);
+        $this->assertEquals('Kamar Bilal 01', $surat->asrama);
+        $this->assertNotNull($surat->kas_transaksi_id);
+
+        $kas = KasTransaksi::find($surat->kas_transaksi_id);
+        $this->assertNotNull($kas);
+        $this->assertEquals(5000, $kas->nominal);
+    }
+
+    public function test_secretary_can_store_manual_bon_and_it_does_not_add_to_kas_bendahara(): void
+    {
+        $today = Carbon::today()->toDateString();
+
+        $response = $this->actingAs($this->user)->post('/admin/surat-uks', [
+            'tanggal_pembelian' => $today,
+            'nama_santri' => 'Santri Berhutang',
+            'kelas' => '2 Aliyah C',
+            'asrama' => 'Kamar Ali 04',
+            'jenis' => 'sakit',
+            'batas_surat' => $today,
+            'status_pembayaran' => 'bon',
+        ]);
+
+        $response->assertRedirect('/admin/surat-uks');
+
+        $surat = SuratUks::where('nama_santri', 'Santri Berhutang')->first();
+        $this->assertNotNull($surat);
+        $this->assertEquals('terjual', $surat->status);
+        $this->assertEquals('bon', $surat->status_pembayaran);
+        $this->assertNull($surat->kas_transaksi_id);
+
+        $kasSakit = KasTransaksi::where('kategori', 'Pendapatan SIS')->first();
+        $this->assertNull($kasSakit);
+    }
+
+    public function test_secretary_can_lunasi_bon_and_it_triggers_kas_bendahara(): void
+    {
+        $today = Carbon::today()->toDateString();
+
+        $surat = SuratUks::create([
+            'nomor_surat' => 'BN01',
+            'kode_verifikasi' => 'BN01',
+            'jenis' => 'pulang',
+            'status' => 'terjual',
+            'status_pembayaran' => 'bon',
+            'tanggal_cetak' => $today,
+            'tanggal_pembelian' => $today,
+            'nama_santri' => 'Santri Lunasi Nanti',
+            'kelas' => '3 Tsanawiyah',
+            'asrama' => 'Kamar Umar 01',
+            'harga' => 5000,
+            'user_id' => $this->user->id,
+        ]);
+
+        $this->assertNull($surat->kas_transaksi_id);
+
+        $response = $this->actingAs($this->user)->post("/admin/surat-uks/{$surat->id}/lunasi");
+        $response->assertSessionHas('success');
+
+        $surat->refresh();
+        $this->assertEquals('lunas', $surat->status_pembayaran);
+        $this->assertNotNull($surat->kas_transaksi_id);
+
+        $kas = KasTransaksi::find($surat->kas_transaksi_id);
+        $this->assertNotNull($kas);
+        $this->assertEquals(5000, $kas->nominal);
+    }
+
+    public function test_secretary_can_upload_template_csv_and_sync_kas(): void
+    {
+        $today = Carbon::today()->toDateString();
+        $csvContent = "\xEF\xBB\xBFsep=,\r\n";
+        $csvContent .= "Tanggal,Nama Santri,Kelas,Kamar,Jenis Surat,Batas Surat,Status Pembayaran\r\n";
+        $csvContent .= "{$today},Santri Impor Satu,1 Aliyah,Kamar A,Pulang,{$today},Lunas\r\n";
+        $csvContent .= "{$today},Santri Impor Dua,2 Aliyah,Kamar B,Pulang,{$today},Bon\r\n";
+        $csvContent .= "{$today},Santri Impor Tiga,3 Aliyah,Kamar C,Sakit,{$today},Lunas\r\n";
+
+        $tempFile = UploadedFile::fake()->createWithContent('template-uks.csv', $csvContent);
+
+        $response = $this->actingAs($this->user)->post('/admin/surat-uks/upload-template', [
+            'file_template' => $tempFile,
+        ]);
+
+        $response->assertRedirect('/admin/surat-uks');
+        $response->assertSessionHas('success');
+
+        $this->assertEquals(3, SuratUks::count());
+
+        $s1 = SuratUks::where('nama_santri', 'Santri Impor Satu')->first();
+        $this->assertNotNull($s1);
+        $this->assertEquals('lunas', $s1->status_pembayaran);
+        $this->assertNotNull($s1->kas_transaksi_id);
+
+        $s2 = SuratUks::where('nama_santri', 'Santri Impor Dua')->first();
+        $this->assertNotNull($s2);
+        $this->assertEquals('bon', $s2->status_pembayaran);
+        $this->assertNull($s2->kas_transaksi_id);
+
+        $s3 = SuratUks::where('nama_santri', 'Santri Impor Tiga')->first();
+        $this->assertNotNull($s3);
+        $this->assertEquals('lunas', $s3->status_pembayaran);
+        $this->assertNotNull($s3->kas_transaksi_id);
+
+        // Kas SIP hanya untuk Santri Impor Satu (1 x Rp 5.000)
+        $kasSip = KasTransaksi::where('kategori', 'Pendapatan SIP')->first();
+        $this->assertNotNull($kasSip);
+        $this->assertEquals(5000, $kasSip->nominal);
+
+        // Kas SIS untuk Santri Impor Tiga (1 x Rp 5.000)
+        $kasSis = KasTransaksi::where('kategori', 'Pendapatan SIS')->first();
+        $this->assertNotNull($kasSis);
+        $this->assertEquals(5000, $kasSis->nominal);
     }
 }
 
