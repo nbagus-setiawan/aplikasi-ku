@@ -457,7 +457,7 @@
             clearTimeout(safetyTimeout);
             safetyTimeout = setTimeout(() => {
                 hideTransition();
-            }, 6000);
+            }, 3500);
         }
 
         function hideTransition() {
@@ -524,11 +524,9 @@
             showTransition('Menyimpan Data...');
         });
 
-        window.addEventListener('pageshow', function (event) {
-            if (event.persisted) {
-                hideTransition();
-                dismissSkeleton();
-            }
+        window.addEventListener('pageshow', function () {
+            hideTransition();
+            dismissSkeleton();
         });
     })();
 </script>

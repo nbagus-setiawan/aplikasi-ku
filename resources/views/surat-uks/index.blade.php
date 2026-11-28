@@ -529,7 +529,9 @@
     </div>
 
     <!-- MODAL 1: UPLOAD BERKAS TEMPLATE -->
-    <div id="modal-upload" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div id="modal-upload"
+         onclick="if (event.target === this) closeModalUpload()"
+         class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -585,7 +587,9 @@
     </div>
 
     <!-- MODAL 2: CATAT MANUAL LANGSUNG DARI SISTEM -->
-    <div id="modal-tambah-manual" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div id="modal-tambah-manual"
+         onclick="if (event.target === this) closeModalTambahManual()"
+         class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -677,7 +681,9 @@
     </div>
 
     <!-- MODAL 3: EDIT DATA SURAT KELUAR UKS -->
-    <div id="modal-edit" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div id="modal-edit"
+         onclick="if (event.target === this) closeModalEdit()"
+         class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -884,6 +890,15 @@
         function closeModalEdit() {
             document.getElementById('modal-edit').classList.add('hidden');
         }
+
+        // Tutup semua modal dengan tombol Escape pada keyboard
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModalUpload();
+                closeModalTambahManual();
+                closeModalEdit();
+            }
+        });
 
         // Realtime Stats Synchronizer
         function refreshSuratUksStats() {
