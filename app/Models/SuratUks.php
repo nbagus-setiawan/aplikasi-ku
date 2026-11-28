@@ -146,7 +146,9 @@ class SuratUks extends Model
      */
     public function scopeLunas(Builder $query): Builder
     {
-        return $query->where('status_pembayaran', 'lunas');
+        return \Illuminate\Support\Facades\Schema::hasColumn('surat_uks', 'status_pembayaran')
+            ? $query->where('status_pembayaran', 'lunas')
+            : $query;
     }
 
     /**
@@ -154,7 +156,9 @@ class SuratUks extends Model
      */
     public function scopeBon(Builder $query): Builder
     {
-        return $query->where('status_pembayaran', 'bon');
+        return \Illuminate\Support\Facades\Schema::hasColumn('surat_uks', 'status_pembayaran')
+            ? $query->where('status_pembayaran', 'bon')
+            : $query->whereRaw('0 = 1');
     }
 
     /**

@@ -14,8 +14,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -24,6 +27,30 @@ class SuratUksController extends Controller
     public function __construct(
         protected NomorSuratService $nomorSuratService
     ) {}
+
+    /**
+     * Memastikan kolom migrasi terbaru ('batas_surat' dan 'status_pembayaran') sudah ada di database.
+     * Jika belum (misal setelah git pull di server produksi), jalankan migrasi otomatis secara aman.
+     */
+    public static function ensureMigrated(): bool
+    {
+        static $checked = null;
+        if ($checked !== null) {
+            return $checked;
+        }
+
+        try {
+            if (! Schema::hasColumn('surat_uks', 'status_pembayaran')) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
+            $checked = Schema::hasColumn('surat_uks', 'status_pembayaran');
+        } catch (\Throwable $e) {
+            Log::warning('Auto migrate check surat_uks failed: ' . $e->getMessage());
+            $checked = false;
+        }
+
+        return $checked;
+    }
 
     /**
      * Tampilkan daftar seluruh surat UKS (Izin Pulang & Izin Sakit), metrik laporan, dan filter.
@@ -53,8 +80,12 @@ class SuratUksController extends Controller
             $query->where('status', $status);
         }
 
+        $hasStatusPembayaran = self::ensureMigrated();
+
         if ($statusPembayaran = $request->input('status_pembayaran')) {
-            $query->where('status_pembayaran', $statusPembayaran);
+            if ($hasStatusPembayaran) {
+                $query->where('status_pembayaran', $statusPembayaran);
+            }
         }
 
         if ($bulan = $request->input('bulan')) {
@@ -75,8 +106,12 @@ class SuratUksController extends Controller
         if ($totalSurat === 0) {
             $totalSurat = SuratUks::count();
         }
-        $totalLunas = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count();
-        $totalBon = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'bon')->count();
+        $totalLunas = $hasStatusPembayaran
+            ? SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count()
+            : SuratUks::whereIn('status', ['terjual', 'kembali'])->count();
+        $totalBon = $hasStatusPembayaran
+            ? SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'bon')->count()
+            : 0;
         $totalKasLunas = $totalLunas * 5000;
         $totalKasBon = $totalBon * 5000;
 
@@ -87,8 +122,12 @@ class SuratUksController extends Controller
 
         $jumlahTerjual = SuratUks::whereIn('status', ['terjual', 'kembali'])->count();
         $totalKasMasuk = $totalKasLunas;
-        $kasMasukPulang = SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
-        $kasMasukSakit = SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
+        $kasMasukPulang = ($hasStatusPembayaran
+            ? SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count()
+            : SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->count()) * 5000;
+        $kasMasukSakit = ($hasStatusPembayaran
+            ? SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count()
+            : SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->count()) * 5000;
 
         $totalSisaStok = SuratUks::tersedia()->count();
         $stokPulang = SuratUks::pulang()->tersedia()->count();
@@ -140,12 +179,22 @@ class SuratUksController extends Controller
         $totalCetakPulang = SuratUks::pulang()->count();
         $totalCetakSakit = SuratUks::sakit()->count();
 
-        $totalLunas = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count();
-        $totalBon = SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'bon')->count();
+        $hasStatusPembayaran = self::ensureMigrated();
+
+        $totalLunas = $hasStatusPembayaran
+            ? SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count()
+            : SuratUks::whereIn('status', ['terjual', 'kembali'])->count();
+        $totalBon = $hasStatusPembayaran
+            ? SuratUks::whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'bon')->count()
+            : 0;
         $jumlahTerjual = SuratUks::whereIn('status', ['terjual', 'kembali'])->count();
         $totalKasMasuk = $totalLunas * 5000;
-        $kasMasukPulang = SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
-        $kasMasukSakit = SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count() * 5000;
+        $kasMasukPulang = ($hasStatusPembayaran
+            ? SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count()
+            : SuratUks::pulang()->whereIn('status', ['terjual', 'kembali'])->count()) * 5000;
+        $kasMasukSakit = ($hasStatusPembayaran
+            ? SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->where('status_pembayaran', 'lunas')->count()
+            : SuratUks::sakit()->whereIn('status', ['terjual', 'kembali'])->count()) * 5000;
 
         $totalSisaStok = SuratUks::tersedia()->count();
         $stokPulang = SuratUks::pulang()->tersedia()->count();
@@ -324,6 +373,8 @@ class SuratUksController extends Controller
      */
     public function uploadTemplate(Request $request): RedirectResponse
     {
+        self::ensureMigrated();
+
         $request->validate([
             'file_template' => ['required', 'file', 'max:15360'],
         ], [
@@ -486,6 +537,8 @@ class SuratUksController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        self::ensureMigrated();
+
         $validated = $request->validate([
             'tanggal_pembelian' => ['nullable', 'date'],
             'nama_santri' => ['required', 'string', 'max:255'],
@@ -548,6 +601,8 @@ class SuratUksController extends Controller
      */
     public function update(Request $request, mixed $suratUk): RedirectResponse
     {
+        self::ensureMigrated();
+
         $suratUk = $this->resolveSuratUks($suratUk);
 
         $validated = $request->validate([
@@ -602,6 +657,8 @@ class SuratUksController extends Controller
      */
     public function lunasi(Request $request, mixed $suratUk): RedirectResponse
     {
+        self::ensureMigrated();
+
         $suratUk = $this->resolveSuratUks($suratUk);
 
         if ($suratUk->status_pembayaran === 'lunas') {
@@ -826,12 +883,18 @@ class SuratUksController extends Controller
         $startOfMonth = Carbon::createFromDate($year, $month, 1)->startOfMonth()->toDateString();
         $endOfMonth = Carbon::createFromDate($year, $month, 1)->endOfMonth()->toDateString();
 
+        $hasStatusPembayaran = self::ensureMigrated();
+
         // Ambil semua surat yang terjual/kembali di bulan & tahun bersangkutan KHUSUS yang LUNAS
-        $suratList = SuratUks::where('jenis', $jenis)
+        $suratQuery = SuratUks::where('jenis', $jenis)
             ->whereIn('status', ['terjual', 'kembali'])
-            ->where('status_pembayaran', 'lunas')
-            ->whereBetween('tanggal_pembelian', [$startOfMonth, $endOfMonth])
-            ->get();
+            ->whereBetween('tanggal_pembelian', [$startOfMonth, $endOfMonth]);
+
+        if ($hasStatusPembayaran) {
+            $suratQuery->where('status_pembayaran', 'lunas');
+        }
+
+        $suratList = $suratQuery->get();
 
         $totalLembar = $suratList->count();
         $carbonBulan = Carbon::createFromDate($year, $month, 1)->locale('id');
@@ -879,10 +942,12 @@ class SuratUksController extends Controller
             ->update(['kas_transaksi_id' => $kas->id]);
 
         // Pastikan surat bon di bulan tersebut tidak tertaut kas_transaksi_id
-        SuratUks::where('jenis', $jenis)
-            ->where('status_pembayaran', 'bon')
-            ->whereBetween('tanggal_pembelian', [$startOfMonth, $endOfMonth])
-            ->update(['kas_transaksi_id' => null]);
+        if ($hasStatusPembayaran) {
+            SuratUks::where('jenis', $jenis)
+                ->where('status_pembayaran', 'bon')
+                ->whereBetween('tanggal_pembelian', [$startOfMonth, $endOfMonth])
+                ->update(['kas_transaksi_id' => null]);
+        }
 
         return $kas;
     }
