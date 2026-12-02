@@ -53,17 +53,17 @@
 
 ## Fase C — Modul Surat Masuk, Surat Keluar, Tanda Tangan Digital & Surat UKS
 ### Backend Laravel (`/api/v1`)
-- [ ] Buat `Api\SuratMasukController`: list, detail, tambah, ubah, hapus, update disposisi, unduh/unggah berkas.
-- [ ] Buat `Api\SuratKeluarController`: list, detail, tambah, ubah (terkunci jika final), hapus, list kategori & template surat, unduh PDF, buat tautan TTD 30 menit, finalisasi TTD digital (data kanvas), finalisasi TTD basah (unggah pindaian), update status.
-- [ ] Buat `Api\SuratUksController`: list, detail, tambah, ubah, hapus, stats, cek kode, generate blangko, catat terjual, tandai kembali, lunasi, sync kas, unduh PDF/Word.
-- [ ] Buat Feature Test API Surat Masuk, Surat Keluar (termasuk kunci surat final & nomor tidak ganda), dan Surat UKS.
-- [ ] Jalankan `php artisan test` dan pastikan semua lulus.
+- [x] Buat `Api\SuratMasukController`: list, detail, tambah, ubah, hapus, update disposisi, unduh/unggah berkas.
+- [x] Buat `Api\SuratKeluarController`: list, detail, tambah, ubah (terkunci jika final), hapus, list kategori & template surat, unduh PDF, buat tautan TTD 30 menit, finalisasi TTD digital (data kanvas), finalisasi TTD basah (unggah pindaian), update status.
+- [x] Buat `Api\SuratUksController`: list, detail, tambah, ubah, hapus, stats, cek kode, generate blangko, catat terjual, tandai kembali, lunasi, sync kas, unduh PDF/Word.
+- [x] Buat Feature Test API Surat Masuk, Surat Keluar (termasuk kunci surat final & nomor tidak ganda), dan Surat UKS.
+- [x] Jalankan `php artisan test` dan pastikan semua lulus.
 
 ### Aplikasi Android React Native (`mobile/`)
-- [ ] Layar **Surat Masuk** (daftar, filter, detail, form disposisi, unggah lampiran foto/PDF).
-- [ ] Layar **Surat Keluar** (daftar, detail, form buat/edit, bagikan tautan TTD 30 menit, unduh PDF).
-- [ ] Komponen/layar **Kanvas Tanda Tangan Digital** (gambar tanda tangan langsung dengan jari di layar HP) + unggah pindaian untuk TTD basah.
-- [ ] Layar **Surat UKS** (daftar, statistik, cek/catat blangko, tandai kembali, lunasi, cetak/buka PDF).
+- [x] Layar **Surat Masuk** (daftar, filter, detail, form disposisi, unggah lampiran foto/PDF).
+- [x] Layar **Surat Keluar** (daftar, detail, form buat/edit, bagikan tautan TTD 30 menit, unduh PDF).
+- [x] Komponen/layar **Kanvas Tanda Tangan Digital** (gambar tanda tangan langsung dengan jari di layar HP) + unggah pindaian untuk TTD basah.
+- [x] Layar **Surat UKS** (daftar, statistik, cek/catat blangko, tandai kembali, lunasi, cetak/buka PDF).
 
 ---
 

@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\NotifikasiController;
 use App\Http\Controllers\Api\PengurusController;
 use App\Http\Controllers\Api\SantriController;
+use App\Http\Controllers\Api\SuratKeluarController;
+use App\Http\Controllers\Api\SuratMasukController;
+use App\Http\Controllers\Api\SuratUksController;
 use App\Models\Pengaturan;
 use Illuminate\Support\Facades\Route;
 
@@ -59,5 +62,41 @@ Route::prefix('v1')->group(function () {
         Route::get('/pengurus/{pengurus}', [PengurusController::class, 'show'])->name('api.v1.pengurus.show');
         Route::match(['put', 'patch', 'post'], '/pengurus/{pengurus}', [PengurusController::class, 'update'])->name('api.v1.pengurus.update');
         Route::delete('/pengurus/{pengurus}', [PengurusController::class, 'destroy'])->name('api.v1.pengurus.destroy');
+
+        // Modul Surat Masuk (Fase C)
+        Route::get('/surat-masuk', [SuratMasukController::class, 'index'])->name('api.v1.surat-masuk.index');
+        Route::post('/surat-masuk', [SuratMasukController::class, 'store'])->name('api.v1.surat-masuk.store');
+        Route::get('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'show'])->name('api.v1.surat-masuk.show');
+        Route::match(['put', 'patch', 'post'], '/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'update'])->name('api.v1.surat-masuk.update');
+        Route::patch('/surat-masuk/{suratMasuk}/disposisi', [SuratMasukController::class, 'updateDisposisi'])->name('api.v1.surat-masuk.disposisi');
+        Route::delete('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'destroy'])->name('api.v1.surat-masuk.destroy');
+
+        // Modul Surat Keluar & TTD (Fase C)
+        Route::get('/surat-keluar/options', [SuratKeluarController::class, 'options'])->name('api.v1.surat-keluar.options');
+        Route::get('/surat-keluar', [SuratKeluarController::class, 'index'])->name('api.v1.surat-keluar.index');
+        Route::post('/surat-keluar', [SuratKeluarController::class, 'store'])->name('api.v1.surat-keluar.store');
+        Route::get('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'show'])->name('api.v1.surat-keluar.show');
+        Route::match(['put', 'patch', 'post'], '/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'update'])->name('api.v1.surat-keluar.update');
+        Route::get('/surat-keluar/{suratKeluar}/cetak', [SuratKeluarController::class, 'cetak'])->name('api.v1.surat-keluar.cetak');
+        Route::post('/surat-keluar/{suratKeluar}/tautan-ttd', [SuratKeluarController::class, 'buatTautanTtd'])->name('api.v1.surat-keluar.tautan-ttd');
+        Route::post('/surat-keluar/{suratKeluar}/ttd-digital', [SuratKeluarController::class, 'finalisasiDigital'])->name('api.v1.surat-keluar.ttd-digital');
+        Route::post('/surat-keluar/{suratKeluar}/ttd-basah', [SuratKeluarController::class, 'finalisasiBasah'])->name('api.v1.surat-keluar.ttd-basah');
+        Route::patch('/surat-keluar/{suratKeluar}/status', [SuratKeluarController::class, 'updateStatus'])->name('api.v1.surat-keluar.status');
+        Route::delete('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'destroy'])->name('api.v1.surat-keluar.destroy');
+
+        // Modul Surat UKS (Fase C)
+        Route::get('/surat-uks/stats', [SuratUksController::class, 'stats'])->name('api.v1.surat-uks.stats');
+        Route::get('/surat-uks/cek-kode', [SuratUksController::class, 'cekKode'])->name('api.v1.surat-uks.cek-kode');
+        Route::post('/surat-uks/generate-blangko', [SuratUksController::class, 'generateBlangko'])->name('api.v1.surat-uks.generate-blangko');
+        Route::post('/surat-uks/catat-terjual-kode', [SuratUksController::class, 'catatTerjualKode'])->name('api.v1.surat-uks.catat-terjual-kode');
+        Route::post('/surat-uks/sync-kas', [SuratUksController::class, 'syncKas'])->name('api.v1.surat-uks.sync-kas');
+        Route::get('/surat-uks', [SuratUksController::class, 'index'])->name('api.v1.surat-uks.index');
+        Route::post('/surat-uks', [SuratUksController::class, 'store'])->name('api.v1.surat-uks.store');
+        Route::get('/surat-uks/{suratUk}', [SuratUksController::class, 'show'])->name('api.v1.surat-uks.show');
+        Route::match(['put', 'patch', 'post'], '/surat-uks/{suratUk}', [SuratUksController::class, 'update'])->name('api.v1.surat-uks.update');
+        Route::post('/surat-uks/{suratUk}/kembali', [SuratUksController::class, 'tandaiKembali'])->name('api.v1.surat-uks.kembali');
+        Route::post('/surat-uks/{suratUk}/lunasi', [SuratUksController::class, 'lunasi'])->name('api.v1.surat-uks.lunasi');
+        Route::get('/surat-uks/{suratUk}/cetak', [SuratUksController::class, 'cetakPdf'])->name('api.v1.surat-uks.cetak');
+        Route::delete('/surat-uks/{suratUk}', [SuratUksController::class, 'destroy'])->name('api.v1.surat-uks.destroy');
     });
 });
