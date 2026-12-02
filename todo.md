@@ -84,18 +84,18 @@
 
 ## Fase E — Modul Bendahara (Buku Kas) & Absensi Sholat Jamaah
 ### Backend Laravel (`/api/v1`)
-- [ ] Buat `Api\BendaharaController`: list transaksi (filter periode/jenis), tambah/ubah/hapus transaksi, tutup buku, buka kunci, data Laba-Rugi & Neraca (JSON + unduh PDF).
-- [ ] Buat `Api\AbsensiSholatController`:
+- [x] Buat `Api\BendaharaController`: list transaksi (filter periode/jenis), tambah/ubah/hapus transaksi, tutup buku, buka kunci, data Laba-Rugi & Neraca (JSON + unduh PDF).
+- [x] Buat `Api\AbsensiSholatController`:
   - Admin: ringkasan/log harian, ubah jadwal, CRUD petugas, ubah status log, unduh rekap/harian PDF.
   - Publik/Korlap: ambil form jadwal & santri aktif, kirim presensi korlap.
-- [ ] Buat Feature Test API Bendahara & Absensi Sholat.
-- [ ] Jalankan `php artisan test` dan pastikan semua lulus.
+- [x] Buat Feature Test API Bendahara & Absensi Sholat.
+- [x] Jalankan `php artisan test` dan pastikan semua lulus.
 
 ### Aplikasi Android React Native (`mobile/`)
-- [ ] Layar **Bendahara / Buku Kas** (ringkasan saldo, daftar transaksi debit/kredit, tambah/edit, tutup buku).
-- [ ] Layar **Laporan Keuangan** (Laba-Rugi, Neraca, unduh PDF).
-- [ ] Layar **Absensi Sholat (Admin)** (kelola jadwal, petugas, log harian, unduh PDF).
-- [ ] Layar **Presensi Korlap Sholat** (input cepat langsung dari HP).
+- [x] Layar **Bendahara / Buku Kas** (ringkasan saldo, daftar transaksi debit/kredit, tambah/edit, tutup buku).
+- [x] Layar **Laporan Keuangan** (Laba-Rugi, Neraca, unduh PDF).
+- [x] Layar **Absensi Sholat (Admin)** (kelola jadwal, petugas, log harian, unduh PDF).
+- [x] Layar **Presensi Korlap Sholat** (input cepat langsung dari HP).
 
 ---
 

@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\AbsensiSholatController;
 use App\Http\Controllers\Api\AgendaController;
 use App\Http\Controllers\Api\ArsipController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BendaharaController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DokumenLampiranController;
 use App\Http\Controllers\Api\NotifikasiController;
@@ -31,6 +33,10 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:15,1')
         ->name('api.v1.auth.login');
+
+    // Presensi Korlap Sholat (akses cepat koordinator)
+    Route::get('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapForm'])->name('api.v1.absensi-sholat.korlap.form');
+    Route::post('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapStore'])->name('api.v1.absensi-sholat.korlap.store');
 
     // Rute terproteksi Laravel Sanctum
     Route::middleware('auth:sanctum')->group(function () {
@@ -123,5 +129,30 @@ Route::prefix('v1')->group(function () {
         Route::delete('/dokumen-lampiran/{lampiran}', [DokumenLampiranController::class, 'destroy'])->name('api.v1.dokumen-lampiran.destroy');
         Route::get('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'index'])->name('api.v1.dokumen-lampiran.index');
         Route::post('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'store'])->name('api.v1.dokumen-lampiran.store');
+
+        // Modul Bendahara / Buku Kas & Laporan Keuangan (Fase E)
+        Route::get('/bendahara/cetak', [BendaharaController::class, 'cetak'])->name('api.v1.bendahara.cetak');
+        Route::get('/bendahara/laba-rugi', [BendaharaController::class, 'labaRugi'])->name('api.v1.bendahara.laba-rugi');
+        Route::get('/bendahara/laba-rugi/cetak', [BendaharaController::class, 'cetakLabaRugi'])->name('api.v1.bendahara.laba-rugi.cetak');
+        Route::get('/bendahara/neraca', [BendaharaController::class, 'neraca'])->name('api.v1.bendahara.neraca');
+        Route::get('/bendahara/neraca/cetak', [BendaharaController::class, 'cetakNeraca'])->name('api.v1.bendahara.neraca.cetak');
+        Route::post('/bendahara/tutup-buku', [BendaharaController::class, 'tutupBuku'])->name('api.v1.bendahara.tutup-buku');
+        Route::post('/bendahara/buka-kunci', [BendaharaController::class, 'bukaKunci'])->name('api.v1.bendahara.buka-kunci');
+        Route::get('/bendahara', [BendaharaController::class, 'index'])->name('api.v1.bendahara.index');
+        Route::post('/bendahara', [BendaharaController::class, 'store'])->name('api.v1.bendahara.store');
+        Route::get('/bendahara/{bendahara}', [BendaharaController::class, 'show'])->name('api.v1.bendahara.show');
+        Route::get('/bendahara/{bendahara}/lampiran', [BendaharaController::class, 'unduhLampiran'])->name('api.v1.bendahara.lampiran');
+        Route::match(['put', 'patch', 'post'], '/bendahara/{bendahara}', [BendaharaController::class, 'update'])->name('api.v1.bendahara.update');
+        Route::delete('/bendahara/{bendahara}', [BendaharaController::class, 'destroy'])->name('api.v1.bendahara.destroy');
+
+        // Modul Absensi Korlap Sholat Admin (Fase E)
+        Route::get('/absensi-sholat', [AbsensiSholatController::class, 'index'])->name('api.v1.absensi-sholat.index');
+        Route::put('/absensi-sholat/jadwal', [AbsensiSholatController::class, 'updateJadwal'])->name('api.v1.absensi-sholat.jadwal');
+        Route::post('/absensi-sholat/petugas', [AbsensiSholatController::class, 'storePetugas'])->name('api.v1.absensi-sholat.petugas.store');
+        Route::put('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'updatePetugas'])->name('api.v1.absensi-sholat.petugas.update');
+        Route::delete('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'destroyPetugas'])->name('api.v1.absensi-sholat.petugas.destroy');
+        Route::put('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'updateStatusLog'])->name('api.v1.absensi-sholat.log.update');
+        Route::get('/absensi-sholat/cetak-harian', [AbsensiSholatController::class, 'cetakHarianPdf'])->name('api.v1.absensi-sholat.cetak-harian');
+        Route::get('/absensi-sholat/cetak-rekap', [AbsensiSholatController::class, 'cetakRekapPdf'])->name('api.v1.absensi-sholat.cetak-rekap');
     });
 });
