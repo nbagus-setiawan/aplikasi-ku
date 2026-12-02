@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\NotifikasiController;
+use App\Http\Controllers\Api\PengurusController;
+use App\Http\Controllers\Api\SantriController;
 use App\Models\Pengaturan;
 use Illuminate\Support\Facades\Route;
 
@@ -41,5 +43,21 @@ Route::prefix('v1')->group(function () {
         Route::delete('/notifikasi/{notifikasi}', [NotifikasiController::class, 'destroy'])->name('api.v1.notifikasi.destroy');
         Route::post('/notifikasi/hapus-banyak', [NotifikasiController::class, 'destroyBatch'])->name('api.v1.notifikasi.hapus-banyak');
         Route::post('/notifikasi/hapus-semua', [NotifikasiController::class, 'destroyAll'])->name('api.v1.notifikasi.hapus-semua');
+
+        // Modul Santri (Fase B)
+        Route::get('/santri/cetak', [SantriController::class, 'cetakDaftar'])->name('api.v1.santri.cetak');
+        Route::get('/santri', [SantriController::class, 'index'])->name('api.v1.santri.index');
+        Route::post('/santri', [SantriController::class, 'store'])->name('api.v1.santri.store');
+        Route::get('/santri/{santri}', [SantriController::class, 'show'])->name('api.v1.santri.show');
+        Route::get('/santri/{santri}/cetak', [SantriController::class, 'cetakBiodata'])->name('api.v1.santri.biodata');
+        Route::match(['put', 'patch', 'post'], '/santri/{santri}', [SantriController::class, 'update'])->name('api.v1.santri.update');
+        Route::delete('/santri/{santri}', [SantriController::class, 'destroy'])->name('api.v1.santri.destroy');
+
+        // Modul Pengurus (Fase B)
+        Route::get('/pengurus', [PengurusController::class, 'index'])->name('api.v1.pengurus.index');
+        Route::post('/pengurus', [PengurusController::class, 'store'])->name('api.v1.pengurus.store');
+        Route::get('/pengurus/{pengurus}', [PengurusController::class, 'show'])->name('api.v1.pengurus.show');
+        Route::match(['put', 'patch', 'post'], '/pengurus/{pengurus}', [PengurusController::class, 'update'])->name('api.v1.pengurus.update');
+        Route::delete('/pengurus/{pengurus}', [PengurusController::class, 'destroy'])->name('api.v1.pengurus.destroy');
     });
 });

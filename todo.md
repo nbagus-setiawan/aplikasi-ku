@@ -38,16 +38,16 @@
 
 ## Fase B — Modul Santri & Pengurus
 ### Backend Laravel (`/api/v1`)
-- [ ] Buat `Api\SantriController`: list (pencarian, filter status/kelas/kamar, pagination), detail, tambah, ubah, hapus (soft delete), unggah foto, dan endpoint unduh PDF daftar/biodata santri.
-- [ ] Buat `Api\PengurusController`: list (pencarian, filter periode/status aktif, pagination), detail, tambah, ubah, hapus.
-- [ ] Buat Feature Test API untuk CRUD Santri & Pengurus serta validasi unggah foto.
-- [ ] Jalankan `php artisan test` dan pastikan semua lulus.
+- [x] Buat `Api\SantriController`: list (pencarian, filter status/kelas/kamar, pagination), detail, tambah, ubah, hapus (soft delete), unggah foto, dan endpoint unduh PDF daftar/biodata santri.
+- [x] Buat `Api\PengurusController`: list (pencarian, filter periode/status aktif, pagination), detail, tambah, ubah, hapus.
+- [x] Buat Feature Test API untuk CRUD Santri & Pengurus serta validasi unggah foto.
+- [x] Jalankan `php artisan test` dan pastikan semua lulus.
 
 ### Aplikasi Android React Native (`mobile/`)
-- [ ] Layar daftar **Santri** (pencarian, filter, *infinite scroll* / pagination).
-- [ ] Layar detail **Santri** + pratinjau/unduh PDF biodata & daftar santri.
-- [ ] Layar tambah/edit **Santri** + pilih/ambil foto dari galeri/kamera HP.
-- [ ] Layar daftar, detail, dan form tambah/edit **Pengurus**.
+- [x] Layar daftar **Santri** (pencarian, filter, *infinite scroll* / pagination).
+- [x] Layar detail **Santri** + pratinjau/unduh PDF biodata & daftar santri.
+- [x] Layar tambah/edit **Santri** + pilih/ambil foto dari galeri/kamera HP.
+- [x] Layar daftar, detail, dan form tambah/edit **Pengurus**.
 
 ---
 
