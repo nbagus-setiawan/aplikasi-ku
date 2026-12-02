@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\Api\AgendaController;
+use App\Http\Controllers\Api\ArsipController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DokumenLampiranController;
 use App\Http\Controllers\Api\NotifikasiController;
 use App\Http\Controllers\Api\PengurusController;
 use App\Http\Controllers\Api\SantriController;
@@ -98,5 +101,27 @@ Route::prefix('v1')->group(function () {
         Route::post('/surat-uks/{suratUk}/lunasi', [SuratUksController::class, 'lunasi'])->name('api.v1.surat-uks.lunasi');
         Route::get('/surat-uks/{suratUk}/cetak', [SuratUksController::class, 'cetakPdf'])->name('api.v1.surat-uks.cetak');
         Route::delete('/surat-uks/{suratUk}', [SuratUksController::class, 'destroy'])->name('api.v1.surat-uks.destroy');
+
+        // Modul Agenda Kegiatan (Fase D)
+        Route::get('/agenda', [AgendaController::class, 'index'])->name('api.v1.agenda.index');
+        Route::post('/agenda', [AgendaController::class, 'store'])->name('api.v1.agenda.store');
+        Route::get('/agenda/{agenda}', [AgendaController::class, 'show'])->name('api.v1.agenda.show');
+        Route::put('/agenda/{agenda}', [AgendaController::class, 'update'])->name('api.v1.agenda.update');
+        Route::delete('/agenda/{agenda}', [AgendaController::class, 'destroy'])->name('api.v1.agenda.destroy');
+
+        // Modul Arsip Dokumen (Fase D)
+        Route::get('/arsip/options', [ArsipController::class, 'options'])->name('api.v1.arsip.options');
+        Route::get('/arsip', [ArsipController::class, 'index'])->name('api.v1.arsip.index');
+        Route::post('/arsip', [ArsipController::class, 'store'])->name('api.v1.arsip.store');
+        Route::get('/arsip/{arsip}', [ArsipController::class, 'show'])->name('api.v1.arsip.show');
+        Route::get('/arsip/{arsip}/unduh', [ArsipController::class, 'unduh'])->name('api.v1.arsip.unduh');
+        Route::match(['put', 'patch', 'post'], '/arsip/{arsip}', [ArsipController::class, 'update'])->name('api.v1.arsip.update');
+        Route::delete('/arsip/{arsip}', [ArsipController::class, 'destroy'])->name('api.v1.arsip.destroy');
+
+        // Lampiran Multi-File (Fase D)
+        Route::get('/dokumen-lampiran/file/{lampiran}/unduh', [DokumenLampiranController::class, 'unduh'])->name('api.v1.dokumen-lampiran.unduh');
+        Route::delete('/dokumen-lampiran/{lampiran}', [DokumenLampiranController::class, 'destroy'])->name('api.v1.dokumen-lampiran.destroy');
+        Route::get('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'index'])->name('api.v1.dokumen-lampiran.index');
+        Route::post('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'store'])->name('api.v1.dokumen-lampiran.store');
     });
 });

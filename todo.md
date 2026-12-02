@@ -69,16 +69,16 @@
 
 ## Fase D — Modul Agenda Kegiatan, Arsip Dokumen & Lampiran Multi-File
 ### Backend Laravel (`/api/v1`)
-- [ ] Buat `Api\AgendaController`: list (filter bulan/status), detail, tambah, ubah, hapus.
-- [ ] Buat `Api\ArsipController`: list (pencarian, filter kategori/tahun), detail, tambah, ubah, hapus, unduh berkas.
-- [ ] Buat `Api\DokumenLampiranController`: daftar, unggah multi-file, hapus, unduh satuan/semua (untuk Surat Masuk, Surat Keluar, dan Arsip).
-- [ ] Buat Feature Test API Agenda, Arsip, dan Dokumen Lampiran.
-- [ ] Jalankan `php artisan test` dan pastikan semua lulus.
+- [x] Buat `Api\AgendaController`: list (filter bulan/status), detail, tambah, ubah, hapus.
+- [x] Buat `Api\ArsipController`: list (pencarian, filter kategori/tahun), detail, tambah, ubah, hapus, unduh berkas.
+- [x] Buat `Api\DokumenLampiranController`: daftar, unggah multi-file, hapus, unduh satuan/semua (untuk Surat Masuk, Surat Keluar, dan Arsip).
+- [x] Buat Feature Test API Agenda, Arsip, dan Dokumen Lampiran.
+- [x] Jalankan `php artisan test` dan pastikan semua lulus.
 
 ### Aplikasi Android React Native (`mobile/`)
-- [ ] Layar **Agenda Kegiatan** (tampilan daftar & kalender bulanan, detail, form tambah/edit).
-- [ ] Layar **Arsip Dokumen** (pencarian, filter tahun/kategori, unggah dokumen dari HP, pratinjau/unduh).
-- [ ] Komponen **Lampiran Multi-File** yang terhubung di detail Surat Masuk, Surat Keluar, dan Arsip.
+- [x] Layar **Agenda Kegiatan** (tampilan daftar & kalender bulanan, detail, form tambah/edit).
+- [x] Layar **Arsip Dokumen** (pencarian, filter tahun/kategori, unggah dokumen dari HP, pratinjau/unduh).
+- [x] Komponen **Lampiran Multi-File** yang terhubung di detail Surat Masuk, Surat Keluar, dan Arsip.
 
 ---
 
