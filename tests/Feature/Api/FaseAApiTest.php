@@ -216,6 +216,18 @@ class FaseAApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('unread_count', 2);
 
+        // Filter status belum_dibaca & dibaca
+        $this->withToken($token)
+            ->getJson('/api/v1/notifikasi?status=belum_dibaca')
+            ->assertOk()
+            ->assertJsonCount(2, 'notifikasis');
+
+        $this->withToken($token)
+            ->getJson('/api/v1/notifikasi?status=dibaca')
+            ->assertOk()
+            ->assertJsonCount(1, 'notifikasis')
+            ->assertJsonPath('notifikasis.0.id', $n1->id);
+
         // Tandai semua baca
         $this->withToken($token)
             ->postJson('/api/v1/notifikasi/baca-semua')

@@ -16,9 +16,21 @@ class NotifikasiController extends Controller
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 20), 1), 50);
+        $status = (string) $request->query('status', '');
 
         $unreadCount = Notifikasi::belumDibaca()->count();
-        $paginator = Notifikasi::terbaru()->paginate($perPage);
+
+        $query = Notifikasi::query()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        if ($status === 'belum_dibaca') {
+            $query->where('is_dibaca', false);
+        } elseif ($status === 'dibaca') {
+            $query->where('is_dibaca', true);
+        }
+
+        $paginator = $query->paginate($perPage);
 
         $items = collect($paginator->items())->map(fn (Notifikasi $notif) => [
             'id' => $notif->id,
