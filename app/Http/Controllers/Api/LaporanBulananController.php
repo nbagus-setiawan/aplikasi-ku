@@ -406,135 +406,18 @@ class LaporanBulananController extends Controller
         ];
     }
 
-    /**
-     * Hasilkan daftar URL gambar halaman lampiran (JPG/PNG langsung, PDF/Word dirender ke PNG)
-     * agar peninjau dapat melihat isi lampiran langsung tanpa mengunduh file terlebih dahulu.
-     *
-     * @return array<int, string>
-     */
     private function resolvePreviewUrls(LaporanBulanan $l): array
     {
-        if (! $l->lampiran) {
-            return [];
-        }
-
-        $disk = Storage::disk('public');
-        if (! $disk->exists($l->lampiran)) {
-            return [];
-        }
-
-        $ext = strtolower(pathinfo($l->lampiran, PATHINFO_EXTENSION));
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            return [asset('storage/' . $l->lampiran)];
-        }
-
-        if (! in_array($ext, ['pdf', 'doc', 'docx'], true)) {
-            return [];
-        }
-
-        $hash = substr(md5($l->lampiran), 0, 10);
-        $cacheDir = 'laporan-bulanan-preview/' . $l->id;
-        $existing = collect($disk->exists($cacheDir) ? $disk->files($cacheDir) : [])
-            ->filter(fn (string $p) => str_starts_with(basename($p), $hash . '-p') && str_ends_with($p, '.png'))
-            ->sort(SORT_NATURAL)
-            ->values();
-
-        if ($existing->isNotEmpty()) {
-            return $existing->map(fn (string $p) => asset('storage/' . $p))->all();
-        }
-
-        if (! function_exists('exec') || app()->runningUnitTests()) {
-            return [];
-        }
-
-        $tempDir = storage_path('app/temp/lb-prev-' . $l->id . '-' . Str::random(6));
-        @mkdir($tempDir, 0775, true);
-
-        try {
-            $absSource = $disk->path($l->lampiran);
-            $pdfPath = null;
-
-            if ($ext === 'pdf') {
-                $pdfPath = $tempDir . '/src.pdf';
-                @copy($absSource, $pdfPath);
-            } else {
-                $loProfile = $tempDir . '/lo-profile';
-                $inputDoc = $tempDir . '/src.' . $ext;
-                @copy($absSource, $inputDoc);
-                $cmd = sprintf(
-                    'soffice %s --headless --convert-to pdf --outdir %s %s 2>&1',
-                    escapeshellarg('-env:UserInstallation=file://' . $loProfile),
-                    escapeshellarg($tempDir),
-                    escapeshellarg($inputDoc)
-                );
-                @\exec($cmd);
-                if (is_file($tempDir . '/src.pdf')) {
-                    $pdfPath = $tempDir . '/src.pdf';
-                }
-            }
-
-            if (! $pdfPath || ! is_file($pdfPath)) {
-                return [];
-            }
-
-            $outPrefix = $tempDir . '/page';
-            $ppmCmd = sprintf(
-                'pdftoppm -png -r 130 -l 10 %s %s 2>&1',
-                escapeshellarg($pdfPath),
-                escapeshellarg($outPrefix)
-            );
-            @\exec($ppmCmd);
-
-            $pages = glob($tempDir . '/page*.png') ?: [];
-            natsort($pages);
-            if (empty($pages)) {
-                return [];
-            }
-
-            $disk->makeDirectory($cacheDir);
-            $urls = [];
-            $idx = 1;
-            foreach ($pages as $pageFile) {
-                $relPath = $cacheDir . '/' . $hash . '-p' . str_pad((string) $idx, 2, '0', STR_PAD_LEFT) . '.png';
-                $disk->put($relPath, file_get_contents($pageFile));
-                $urls[] = asset('storage/' . $relPath);
-                $idx++;
-            }
-
-            return $urls;
-        } catch (\Throwable) {
-            return [];
-        } finally {
-            $this->cleanupTempDirectory($tempDir);
-        }
+        return app(\App\Services\DocxSuratParserService::class)->renderDocumentPreviewUrls(
+            $l->lampiran,
+            'laporan-bulanan-preview/' . $l->id
+        );
     }
 
     private function deletePreviewCache(int $laporanId): void
     {
-        $cacheDir = 'laporan-bulanan-preview/' . $laporanId;
-        $disk = Storage::disk('public');
-        if ($disk->exists($cacheDir)) {
-            $disk->deleteDirectory($cacheDir);
-        }
-    }
-
-    private function cleanupTempDirectory(string $dir): void
-    {
-        if (! is_dir($dir)) {
-            return;
-        }
-        $items = @scandir($dir) ?: [];
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
-                continue;
-            }
-            $full = $dir . '/' . $item;
-            if (is_dir($full)) {
-                $this->cleanupTempDirectory($full);
-            } else {
-                @unlink($full);
-            }
-        }
-        @rmdir($dir);
+        app(\App\Services\DocxSuratParserService::class)->deletePreviewDirectory(
+            'laporan-bulanan-preview/' . $laporanId
+        );
     }
 }

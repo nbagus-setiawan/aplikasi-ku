@@ -164,6 +164,7 @@ class ArsipController extends Controller
             if ($arsip->file && Storage::disk('public')->exists($arsip->file)) {
                 Storage::disk('public')->delete($arsip->file);
             }
+            app(\App\Services\DocxSuratParserService::class)->deletePreviewDirectory('arsip-preview/' . $arsip->id);
             $file = $request->file('file');
             $ext = strtolower($file->getClientOriginalExtension()) ?: 'pdf';
             $validated['file'] = $file->storeAs('arsip', Str::uuid() . '.' . $ext, 'public');
@@ -208,6 +209,7 @@ class ArsipController extends Controller
     public function destroy(Arsip $arsip): JsonResponse
     {
         $judul = $arsip->judul;
+        app(\App\Services\DocxSuratParserService::class)->deletePreviewDirectory('arsip-preview/' . $arsip->id);
         $arsip->delete();
 
         return response()->json([
@@ -245,6 +247,10 @@ class ArsipController extends Controller
 
         if ($withDetail) {
             $data['pembuat'] = $arsip->user?->name;
+            $data['file_preview_urls'] = app(\App\Services\DocxSuratParserService::class)->renderDocumentPreviewUrls(
+                $arsip->file,
+                'arsip-preview/' . $arsip->id
+            );
             $data['lampiran_berkas'] = $arsip->lampiranBerkas->map(fn ($l) => [
                 'id' => $l->id,
                 'nama_berkas' => $l->nama_berkas,

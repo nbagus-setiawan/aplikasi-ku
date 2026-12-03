@@ -1466,6 +1466,117 @@ class DocxSuratParserService
         }
     }
 
+    /**
+     * Hasilkan daftar URL gambar halaman pratinjau (JPG/PNG langsung, PDF/Word dirender ke PNG)
+     * untuk pratinjau langsung di aplikasi mobile tanpa harus mengunduh file terlebih dahulu.
+     *
+     * @return array<int, string>
+     */
+    public function renderDocumentPreviewUrls(?string $sourceRelPath, string $cacheDir, int $maxPages = 10): array
+    {
+        if (! $sourceRelPath) {
+            return [];
+        }
+
+        $disk = Storage::disk('public');
+        if (! $disk->exists($sourceRelPath)) {
+            return [];
+        }
+
+        $ext = strtolower(pathinfo($sourceRelPath, PATHINFO_EXTENSION));
+        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            return [asset('storage/' . $sourceRelPath)];
+        }
+
+        if (! in_array($ext, ['pdf', 'doc', 'docx'], true)) {
+            return [];
+        }
+
+        $hash = substr(md5($sourceRelPath), 0, 10);
+        $existing = collect($disk->exists($cacheDir) ? $disk->files($cacheDir) : [])
+            ->filter(fn (string $p) => str_starts_with(basename($p), $hash . '-p') && str_ends_with($p, '.png'))
+            ->sort(SORT_NATURAL)
+            ->values();
+
+        if ($existing->isNotEmpty()) {
+            return $existing->map(fn (string $p) => asset('storage/' . $p))->all();
+        }
+
+        if (! function_exists('exec') || app()->runningUnitTests()) {
+            return [];
+        }
+
+        $tempDir = storage_path('app/temp/doc-prev-' . Str::random(8));
+        @mkdir($tempDir, 0775, true);
+
+        try {
+            $absSource = $disk->path($sourceRelPath);
+            $pdfPath = null;
+
+            if ($ext === 'pdf') {
+                $pdfPath = $tempDir . '/src.pdf';
+                @copy($absSource, $pdfPath);
+            } else {
+                $loProfile = $tempDir . '/lo-profile';
+                $inputDoc = $tempDir . '/src.' . $ext;
+                @copy($absSource, $inputDoc);
+                $cmd = sprintf(
+                    'soffice %s --headless --convert-to pdf --outdir %s %s 2>&1',
+                    escapeshellarg('-env:UserInstallation=file://' . $loProfile),
+                    escapeshellarg($tempDir),
+                    escapeshellarg($inputDoc)
+                );
+                @\exec($cmd);
+                if (is_file($tempDir . '/src.pdf')) {
+                    $pdfPath = $tempDir . '/src.pdf';
+                }
+            }
+
+            if (! $pdfPath || ! is_file($pdfPath)) {
+                return [];
+            }
+
+            $outPrefix = $tempDir . '/page';
+            $ppmCmd = sprintf(
+                'pdftoppm -png -r 130 -l %d %s %s 2>&1',
+                max(1, $maxPages),
+                escapeshellarg($pdfPath),
+                escapeshellarg($outPrefix)
+            );
+            @\exec($ppmCmd);
+
+            $pages = glob($tempDir . '/page*.png') ?: [];
+            natsort($pages);
+            if (empty($pages)) {
+                return [];
+            }
+
+            $disk->makeDirectory($cacheDir);
+            $urls = [];
+            $idx = 1;
+            foreach ($pages as $pageFile) {
+                $relPath = $cacheDir . '/' . $hash . '-p' . str_pad((string) $idx, 2, '0', STR_PAD_LEFT) . '.png';
+                $disk->put($relPath, file_get_contents($pageFile));
+                $urls[] = asset('storage/' . $relPath);
+                $idx++;
+            }
+
+            return $urls;
+        } catch (\Throwable) {
+            return [];
+        } finally {
+            $this->cleanupDirectory($tempDir);
+        }
+    }
+
+    public function deletePreviewDirectory(string $cacheDir): void
+    {
+        $disk = Storage::disk('public');
+        if ($disk->exists($cacheDir)) {
+            $disk->deleteDirectory($cacheDir);
+        }
+    }
+
     protected function cleanupDirectory(string $dir): void
     {
         if (! is_dir($dir)) {
