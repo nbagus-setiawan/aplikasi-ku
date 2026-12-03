@@ -126,25 +126,26 @@ class User extends Authenticatable
         $role = $this->resolvedRole();
         $isBendahara = $role === self::ROLE_BENDAHARA;
         $isKetuaUmum = $role === self::ROLE_KETUA_UMUM;
+        $isKetua1 = $role === self::ROLE_KETUA_1;
 
         return [
             'kelola_pengguna' => false,
             'tinjau_laporan_bulanan' => $isKetuaUmum,
             'kelola_bantuan_masuk' => false,
             'santri' => false,
-            'santri_read' => $isKetuaUmum,
+            'santri_read' => $isKetuaUmum || $isKetua1,
             'pengurus' => false,
-            'pengurus_read' => $isKetuaUmum,
+            'pengurus_read' => $isKetuaUmum || $isKetua1,
             'surat_masuk' => false,
             'surat_masuk_read' => $isKetuaUmum,
             'surat_keluar' => false,
             'surat_keluar_read' => $isKetuaUmum,
             'surat_uks' => false,
             'surat_uks_read' => $isKetuaUmum,
-            'agenda' => false,
-            'agenda_read' => $isBendahara || $isKetuaUmum,
+            'agenda' => $isKetua1,
+            'agenda_read' => $isBendahara || $isKetuaUmum || $isKetua1,
             'arsip' => false,
-            'absensi_sholat' => false,
+            'absensi_sholat' => $isKetua1,
             'bendahara' => $isBendahara,
             'bendahara_read' => $isBendahara || $isKetuaUmum,
             'pengumuman' => false,

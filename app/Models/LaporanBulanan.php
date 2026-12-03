@@ -16,6 +16,7 @@ class LaporanBulanan extends Model
     protected $fillable = [
         'user_id',
         'role_saat_kirim',
+        'bidang',
         'bulan',
         'tahun',
         'judul',

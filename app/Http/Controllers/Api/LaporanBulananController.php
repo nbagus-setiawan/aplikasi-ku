@@ -98,6 +98,7 @@ class LaporanBulananController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
+            'bidang' => ['nullable', 'string', 'max:100'],
             'bulan' => ['required', 'integer', 'min:1', 'max:12'],
             'tahun' => ['required', 'integer', 'min:2020', 'max:2100'],
             'judul' => ['required', 'string', 'max:255'],
@@ -126,6 +127,7 @@ class LaporanBulananController extends Controller
         $laporan = LaporanBulanan::create([
             'user_id' => $user->id,
             'role_saat_kirim' => $user->resolvedRole(),
+            'bidang' => isset($validated['bidang']) && trim($validated['bidang']) !== '' ? trim($validated['bidang']) : null,
             'bulan' => (int) $validated['bulan'],
             'tahun' => (int) $validated['tahun'],
             'judul' => trim($validated['judul']),
@@ -190,6 +192,7 @@ class LaporanBulananController extends Controller
         }
 
         $validated = $request->validate([
+            'bidang' => ['nullable', 'string', 'max:100'],
             'bulan' => ['required', 'integer', 'min:1', 'max:12'],
             'tahun' => ['required', 'integer', 'min:2020', 'max:2100'],
             'judul' => ['required', 'string', 'max:255'],
@@ -219,6 +222,9 @@ class LaporanBulananController extends Controller
         }
 
         $laporanBulanan->update([
+            'bidang' => array_key_exists('bidang', $validated)
+                ? (trim((string) $validated['bidang']) !== '' ? trim((string) $validated['bidang']) : null)
+                : $laporanBulanan->bidang,
             'bulan' => (int) $validated['bulan'],
             'tahun' => (int) $validated['tahun'],
             'judul' => trim($validated['judul']),
@@ -395,6 +401,7 @@ class LaporanBulananController extends Controller
             'pelapor_nama' => $l->user?->name ?? '-',
             'pelapor_role' => $l->role_saat_kirim,
             'pelapor_role_label' => User::ROLES[$l->role_saat_kirim] ?? $l->role_saat_kirim,
+            'bidang' => $l->bidang,
             'bulan' => $l->bulan,
             'tahun' => $l->tahun,
             'periode_label' => "{$namaBulan} {$l->tahun}",

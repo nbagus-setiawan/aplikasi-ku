@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PengurusRequest;
 use App\Models\Pengurus;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -12,14 +13,29 @@ use Illuminate\Support\Str;
 
 class PengurusController extends Controller
 {
+    private const KETUA_1_KEYWORDS = [
+        'ubudiyah',
+        'pendidikan',
+        'khitobiah',
+        'khitobah',
+        'berjanzi',
+        'manaqib',
+    ];
+
     /**
      * Tampilkan daftar pengurus dengan pencarian, filter periode/status, dan pagination.
      */
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
+        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
 
-        $query = Pengurus::query();
+        $baseQuery = Pengurus::query();
+        if ($isKetua1) {
+            $this->applyKetua1Scope($baseQuery);
+        }
+
+        $query = (clone $baseQuery);
 
         if ($search = trim((string) $request->input('q', ''))) {
             $query->where(function ($q) use ($search) {
@@ -41,7 +57,7 @@ class PengurusController extends Controller
             ->orderBy('id', 'asc')
             ->paginate($perPage);
 
-        $listPeriode = Pengurus::whereNotNull('periode_mulai')
+        $listPeriode = (clone $baseQuery)->whereNotNull('periode_mulai')
             ->where('periode_mulai', '!=', '')
             ->distinct()
             ->pluck('periode_mulai')
@@ -61,8 +77,8 @@ class PengurusController extends Controller
                 'list_periode' => $listPeriode,
             ],
             'ringkasan' => [
-                'total_aktif' => Pengurus::where('is_aktif', true)->count(),
-                'total_semua' => Pengurus::count(),
+                'total_aktif' => (clone $baseQuery)->where('is_aktif', true)->count(),
+                'total_semua' => (clone $baseQuery)->count(),
             ],
         ]);
     }
@@ -91,8 +107,19 @@ class PengurusController extends Controller
     /**
      * Tampilkan detail pengurus.
      */
-    public function show(Pengurus $pengurus): JsonResponse
+    public function show(Request $request, Pengurus $pengurus): JsonResponse
     {
+        if (
+            $request->user()?->resolvedRole() === User::ROLE_KETUA_1
+            && ! $this->isUnderKetua1Scope($pengurus)
+        ) {
+            return response()->json([
+                'success' => false,
+                'code' => 'FORBIDDEN_ROLE',
+                'message' => 'Pengurus ini berada di luar bidang naungan Ketua 1.',
+            ], 403);
+        }
+
         return response()->json([
             'success' => true,
             'pengurus' => $this->formatPengurus($pengurus),
@@ -166,5 +193,27 @@ class PengurusController extends Controller
             'foto_url' => $pengurus->foto ? asset('storage/' . $pengurus->foto) : null,
             'updated_at' => $pengurus->updated_at?->format('d-m-Y H:i'),
         ];
+    }
+
+    private function applyKetua1Scope($query): void
+    {
+        $query->where(function ($outer) {
+            foreach (self::KETUA_1_KEYWORDS as $kw) {
+                $outer->orWhereRaw('LOWER(COALESCE(divisi, \'\')) LIKE ?', ["%{$kw}%"])
+                    ->orWhereRaw('LOWER(COALESCE(jabatan, \'\')) LIKE ?', ["%{$kw}%"]);
+            }
+        });
+    }
+
+    private function isUnderKetua1Scope(Pengurus $pengurus): bool
+    {
+        $haystack = mb_strtolower(($pengurus->divisi ?? '') . ' ' . ($pengurus->jabatan ?? ''));
+        foreach (self::KETUA_1_KEYWORDS as $kw) {
+            if (str_contains($haystack, $kw)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
