@@ -56,7 +56,7 @@ class FaseJRoleKetua1Test extends TestCase
         $ubudiyah = Pengurus::create([
             'nama' => 'Ahmad Ubudiyah',
             'jabatan' => 'Koordinator',
-            'divisi' => 'Sei Ubudiyah',
+            'divisi' => 'Sie. Ubudiyah',
             'is_aktif' => true,
         ]);
         $pendidikan = Pengurus::create([

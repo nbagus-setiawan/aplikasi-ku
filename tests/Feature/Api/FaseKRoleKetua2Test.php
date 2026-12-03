@@ -57,13 +57,13 @@ class FaseKRoleKetua2Test extends TestCase
         $jamaah = Pengurus::create([
             'nama' => 'Fauzan Jamaah',
             'jabatan' => 'Koordinator',
-            'divisi' => 'Sei. Jamaah',
+            'divisi' => 'Sie. Jamaah',
             'is_aktif' => true,
         ]);
         $keamanan = Pengurus::create([
             'nama' => 'Gilang Keamanan',
             'jabatan' => 'Anggota',
-            'divisi' => 'Sei. Keamanan',
+            'divisi' => 'Sie. Keamanan',
             'is_aktif' => true,
         ]);
         $kebersihan = Pengurus::create([
@@ -75,7 +75,7 @@ class FaseKRoleKetua2Test extends TestCase
         $luarScope = Pengurus::create([
             'nama' => 'Ahmad Ubudiyah',
             'jabatan' => 'Koordinator',
-            'divisi' => 'Sei Ubudiyah',
+            'divisi' => 'Sie. Ubudiyah',
             'is_aktif' => true,
         ]);
 
@@ -156,7 +156,7 @@ class FaseKRoleKetua2Test extends TestCase
 
         // Laporan Bulanan per bidang atas nama Ketua 2 pada bulan & tahun sama (kendala wajib)
         $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
-            'bidang' => 'Sei. Jamaah',
+            'bidang' => 'Sie. Jamaah',
             'bulan' => 12,
             'tahun' => 2026,
             'judul' => 'Tanpa Kendala',
@@ -164,15 +164,15 @@ class FaseKRoleKetua2Test extends TestCase
         ])->assertStatus(422);
 
         $lap1 = $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
-            'bidang' => 'Sei. Jamaah',
+            'bidang' => 'Sie. Jamaah',
             'bulan' => 12,
             'tahun' => 2026,
-            'judul' => 'Laporan Bidang Sei. Jamaah',
+            'judul' => 'Laporan Bidang Sie. Jamaah',
             'ringkasan_kegiatan' => 'Absensi jamaah 5 waktu berjalan tertib.',
             'kendala' => 'Beberapa korlap perlu pergantian jadwal piket.',
             'status' => 'terkirim',
         ])->assertCreated()
-            ->assertJsonPath('laporan.bidang', 'Sei. Jamaah');
+            ->assertJsonPath('laporan.bidang', 'Sie. Jamaah');
 
         $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
             'bidang' => 'Kebersihan',
