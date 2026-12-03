@@ -15,6 +15,8 @@ class Pengurus extends Model
         'nama',
         'jabatan',
         'divisi',
+        'kelas',
+        'kamar',
         'foto',
         'no_hp',
         'periode_mulai',

@@ -25,7 +25,9 @@ class PengurusController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('nama', 'like', "%{$search}%")
                     ->orWhere('jabatan', 'like', "%{$search}%")
-                    ->orWhere('divisi', 'like', "%{$search}%");
+                    ->orWhere('divisi', 'like', "%{$search}%")
+                    ->orWhere('kelas', 'like', "%{$search}%")
+                    ->orWhere('kamar', 'like', "%{$search}%");
             });
         }
 
@@ -157,6 +159,8 @@ class PengurusController extends Controller
             'nama' => $pengurus->nama,
             'jabatan' => $pengurus->jabatan,
             'divisi' => $pengurus->divisi,
+            'kelas' => $pengurus->kelas,
+            'kamar' => $pengurus->kamar,
             'no_hp' => $pengurus->no_hp,
             'periode_mulai' => $pengurus->periode_mulai,
             'periode_selesai' => $pengurus->periode_selesai,

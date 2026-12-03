@@ -27,23 +27,19 @@ class SantriController extends Controller
         $query = $this->applyFilters(Santri::query(), $request);
         $paginator = $query->orderBy('nama', 'asc')->orderBy('id', 'asc')->paginate($perPage);
 
-        $listKelas = $minimalOnly
-            ? collect()
-            : Santri::whereNotNull('kelas')
-                ->where('kelas', '!=', '')
-                ->distinct()
-                ->pluck('kelas')
-                ->sort()
-                ->values();
+        $listKelas = Santri::whereNotNull('kelas')
+            ->where('kelas', '!=', '')
+            ->distinct()
+            ->pluck('kelas')
+            ->sort()
+            ->values();
 
-        $listKamar = $minimalOnly
-            ? collect()
-            : Santri::whereNotNull('kamar')
-                ->where('kamar', '!=', '')
-                ->distinct()
-                ->pluck('kamar')
-                ->sort()
-                ->values();
+        $listKamar = Santri::whereNotNull('kamar')
+            ->where('kamar', '!=', '')
+            ->distinct()
+            ->pluck('kamar')
+            ->sort()
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -210,8 +206,8 @@ class SantriController extends Controller
                 'alamat' => null,
                 'nama_wali' => null,
                 'hp_wali' => null,
-                'kamar' => null,
-                'kelas' => null,
+                'kamar' => $santri->kamar,
+                'kelas' => $santri->kelas,
                 'tahun_masuk' => null,
                 'status' => $santri->status,
                 'foto' => null,

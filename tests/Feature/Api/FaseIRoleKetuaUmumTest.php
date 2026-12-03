@@ -83,15 +83,15 @@ class FaseIRoleKetuaUmumTest extends TestCase
             ->assertJsonPath('santris.0.nama', 'Ahmad Fauzi')
             ->assertJsonPath('santris.0.status', 'aktif')
             ->assertJsonPath('santris.0.is_minimal', true)
-            ->assertJsonPath('santris.0.kelas', null)
-            ->assertJsonPath('santris.0.kamar', null)
+            ->assertJsonPath('santris.0.kelas', '1A')
+            ->assertJsonPath('santris.0.kamar', 'Kamar A1')
             ->assertJsonPath('santris.0.alamat', null)
             ->assertJsonPath('santris.0.nama_wali', null)
             ->assertJsonPath('santris.0.hp_wali', null)
             ->assertJsonPath('santris.0.tempat_lahir', null)
             ->assertJsonPath('santris.0.tanggal_lahir', null)
-            ->assertJsonPath('filters.list_kelas', [])
-            ->assertJsonPath('filters.list_kamar', []);
+            ->assertJsonPath('filters.list_kelas.0', '1A')
+            ->assertJsonPath('filters.list_kamar.0', 'Kamar A1');
 
         $this->withToken($token)->getJson("/api/v1/santri/{$santri->id}")
             ->assertOk()
@@ -99,8 +99,8 @@ class FaseIRoleKetuaUmumTest extends TestCase
             ->assertJsonPath('santri.nama', 'Ahmad Fauzi')
             ->assertJsonPath('santri.status', 'aktif')
             ->assertJsonPath('santri.is_minimal', true)
-            ->assertJsonPath('santri.kelas', null)
-            ->assertJsonPath('santri.kamar', null)
+            ->assertJsonPath('santri.kelas', '1A')
+            ->assertJsonPath('santri.kamar', 'Kamar A1')
             ->assertJsonPath('santri.alamat', null)
             ->assertJsonPath('santri.nama_wali', null);
 
