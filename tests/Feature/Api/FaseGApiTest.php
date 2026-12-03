@@ -253,4 +253,38 @@ class FaseGApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true);
     }
+
+    public function test_pengguna_dapat_unggah_dan_hapus_foto_profil(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create(['role' => User::ROLE_ADMIN_SUPER]);
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        $foto = UploadedFile::fake()->image('profil.jpg', 300, 300);
+
+        $uploadRes = $this->asToken($token)->post('/api/v1/auth/profile', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'foto' => $foto,
+        ], ['Accept' => 'application/json']);
+
+        $uploadRes->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertNotNull($uploadRes->json('user.foto_url'));
+        $savedPath = $user->fresh()->foto;
+        $this->assertNotNull($savedPath);
+        Storage::disk('public')->assertExists($savedPath);
+
+        $deleteRes = $this->asToken($token)->putJson('/api/v1/auth/profile', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'hapus_foto' => true,
+        ]);
+
+        $deleteRes->assertOk()
+            ->assertJsonPath('user.foto_url', null);
+        Storage::disk('public')->assertMissing($savedPath);
+    }
 }

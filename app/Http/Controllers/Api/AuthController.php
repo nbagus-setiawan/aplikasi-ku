@@ -104,14 +104,16 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
             'jabatan_tampil' => ['nullable', 'string', 'max:100'],
             'notifikasi_popup' => ['nullable', 'boolean'],
-            'foto' => ['nullable', 'file', 'extensions:jpeg,jpg,png,webp', 'max:5120'],
+            'foto' => ['nullable', 'image', 'max:5120'],
             'hapus_foto' => ['nullable', 'boolean'],
         ], [
             'name.required' => 'Nama pengguna wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email sudah digunakan akun lain.',
+            'foto.image' => 'Foto profil harus berupa file gambar (JPG, PNG, WEBP).',
             'foto.max' => 'Ukuran foto profil maksimal 5 MB.',
+            'foto.uploaded' => 'Foto gagal diunggah. Pilih foto dengan ukuran di bawah 2 MB.',
         ]);
 
         $user->name = trim($validated['name']);
