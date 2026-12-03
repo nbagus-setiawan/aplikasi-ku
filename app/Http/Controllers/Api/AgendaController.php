@@ -65,6 +65,10 @@ class AgendaController extends Controller
             ->map(fn (Agenda $a) => $this->formatAgenda($a))
             ->values();
 
+        if ($agendasBesok->isNotEmpty()) {
+            app(\App\Services\AgendaReminderService::class)->kirimPengingatHMinusSatu();
+        }
+
         return response()->json([
             'success' => true,
             'agendas' => collect($paginator->items())->map(fn (Agenda $a) => $this->formatAgenda($a))->values(),
@@ -78,6 +82,7 @@ class AgendaController extends Controller
             ],
             'statistik' => [
                 'total' => Agenda::count(),
+                'draft' => Agenda::where('status', 'draft')->count(),
                 'rencana' => Agenda::where('status', 'rencana')->count(),
                 'berjalan' => Agenda::where('status', 'berjalan')->count(),
                 'selesai' => Agenda::where('status', 'selesai')->count(),
@@ -98,6 +103,8 @@ class AgendaController extends Controller
 
         $agenda = Agenda::create($validated);
         $agenda->load('pj:id,nama,jabatan');
+
+        app(\App\Services\AgendaReminderService::class)->kirimPengingatHMinusSatu();
 
         return response()->json([
             'success' => true,
@@ -126,6 +133,8 @@ class AgendaController extends Controller
     {
         $agenda->update($request->validated());
         $agenda->load(['pj:id,nama,jabatan', 'user:id,name']);
+
+        app(\App\Services\AgendaReminderService::class)->kirimPengingatHMinusSatu();
 
         return response()->json([
             'success' => true,

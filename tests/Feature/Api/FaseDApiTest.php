@@ -80,6 +80,48 @@ class FaseDApiTest extends TestCase
             ->assertOk();
 
         $this->assertSoftDeleted('agendas', ['id' => $id]);
+
+        // Uji agenda status draft vs berjalan & pengingat otomatis H-1
+        $draftRes = $this->withToken($token)->postJson('/api/v1/agenda', [
+            'judul' => 'Agenda Draft Besok',
+            'mulai' => $tomorrowStart->format('Y-m-d H:i'),
+            'selesai' => $tomorrowEnd->format('Y-m-d H:i'),
+            'lokasi' => 'Ruang Rapat',
+            'status' => 'draft',
+        ])->assertStatus(201)
+            ->assertJsonPath('agenda.status', 'draft');
+
+        $draftId = $draftRes->json('agenda.id');
+
+        // Status draft tidak memicu pengingat H-1
+        $this->assertDatabaseMissing('notifikasis', [
+            'tipe' => 'agenda_h1',
+            'link' => '/admin/agenda/' . $draftId,
+        ]);
+
+        // Ubah menjadi berjalan -> otomatis memicu notifikasi pengingat H-1
+        $this->withToken($token)->putJson("/api/v1/agenda/{$draftId}", [
+            'judul' => 'Agenda Berjalan Besok',
+            'mulai' => $tomorrowStart->format('Y-m-d H:i'),
+            'selesai' => $tomorrowEnd->format('Y-m-d H:i'),
+            'lokasi' => 'Ruang Rapat',
+            'status' => 'berjalan',
+        ])->assertOk()
+            ->assertJsonPath('agenda.status', 'berjalan');
+
+        $this->assertDatabaseHas('notifikasis', [
+            'tipe' => 'agenda_h1',
+            'link' => '/admin/agenda/' . $draftId,
+        ]);
+
+        // Pastikan panggilan kedua tidak membuat notifikasi ganda pada hari yang sama
+        app(\App\Services\AgendaReminderService::class)->kirimPengingatHMinusSatu();
+        $this->assertSame(
+            1,
+            \App\Models\Notifikasi::where('tipe', 'agenda_h1')
+                ->where('link', '/admin/agenda/' . $draftId)
+                ->count()
+        );
     }
 
     public function test_arsip_and_multi_file_lampiran_api_flow(): void

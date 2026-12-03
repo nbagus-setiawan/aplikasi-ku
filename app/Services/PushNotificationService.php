@@ -32,6 +32,20 @@ class PushNotificationService
         }
 
         // 2. Kirim Expo Push Notification jika user mengaktifkan pop-up dan memiliki token valid
+        $this->sendPushOnly($recipient, $judul, $pesan, $tipe, $link, $data);
+    }
+
+    /**
+     * Kirim push notification langsung ke perangkat tanpa membuat baris DB tambahan.
+     */
+    public function sendPushOnly(
+        User $recipient,
+        string $judul,
+        string $pesan,
+        string $tipe = 'info',
+        ?string $link = null,
+        array $data = []
+    ): void {
         $token = trim((string) $recipient->push_token);
         if (! $recipient->notifikasi_popup || $token === '' || ! str_starts_with($token, 'ExponentPushToken[')) {
             return;

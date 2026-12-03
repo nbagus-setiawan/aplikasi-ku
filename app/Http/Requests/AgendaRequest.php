@@ -26,7 +26,7 @@ class AgendaRequest extends FormRequest
             'selesai' => ['required', 'date', 'after_or_equal:mulai'],
             'lokasi' => ['required', 'string', 'max:255'],
             'pj_id' => ['nullable', 'exists:penguruses,id'],
-            'status' => ['required', 'in:rencana,berjalan,selesai,batal'],
+            'status' => ['required', 'in:berjalan,draft,rencana,selesai,batal'],
         ];
     }
 
