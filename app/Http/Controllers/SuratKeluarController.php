@@ -418,45 +418,18 @@ class SuratKeluarController extends Controller
             ];
         }
 
-        $signedCount = 0;
-        foreach ($penandatangansData as $pItem) {
-            if (!empty($pItem['data_ttd'])) {
-                $signedCount++;
-            }
-        }
-        $allDigitalSigned = ($signedCount >= count($penandatangansData));
-
         $aksiSimpan = $request->input('aksi_simpan');
         $statusInput = $request->input('status');
 
-        if ($statusInput && in_array($statusInput, ['draft', 'final', 'terkirim'])) {
+        if ($statusInput && in_array($statusInput, ['draft', 'final', 'terkirim'], true)) {
             $statusAwal = $statusInput;
         } elseif ($aksiSimpan === 'siap_kirim') {
             $statusAwal = 'terkirim';
-        } elseif ($fileSuratAsliPath || $aksiSimpan === 'terbitkan_word') {
+        } elseif ($fileSuratAsliPath || $filePath || $aksiSimpan === 'terbitkan_word') {
             $statusAwal = 'final';
         } else {
             $statusAwal = $validated['status'] ?? 'draft';
         }
-
-        $metodeTtdFinal = null;
-        $statusTtdFinal = 'belum';
-        if ($fileSuratAsliPath) {
-            $metodeTtdFinal = 'digital';
-            $statusTtdFinal = 'sudah';
-        } elseif ($metodePilihan === 'basah') {
-            $metodeTtdFinal = 'basah';
-            $statusTtdFinal = ($statusAwal !== 'draft') ? 'sudah' : 'belum';
-        } elseif ($anyDirectSign) {
-            $metodeTtdFinal = 'digital';
-            $statusTtdFinal = $allDigitalSigned ? 'sudah' : 'belum';
-        }
-
-        $penandatangansClean = array_map(function ($item) {
-            $raw = $item;
-            unset($raw['data_ttd']);
-            return $raw;
-        }, $penandatangansData);
 
         $suratKeluar = SuratKeluar::create([
             'no_surat' => $noSurat,
@@ -468,16 +441,16 @@ class SuratKeluarController extends Controller
             'kategori_id' => $kategori->id,
             'ukuran_kertas' => $validated['ukuran_kertas'] ?? 'a4',
             'margin' => $validated['margin'] ?? 'standar',
-            'jumlah_penandatangan' => $jmlPenandatangan,
-            'penandatangans' => $penandatangansClean,
+            'jumlah_penandatangan' => 1,
+            'penandatangans' => [],
             'isi' => $isi,
-            'nama_penandatangan' => $namaPenandatangan,
-            'jabatan_penandatangan' => $jabatanPenandatangan,
+            'nama_penandatangan' => trim((string) ($namaPenandatangan ?: '-')),
+            'jabatan_penandatangan' => trim((string) ($jabatanPenandatangan ?: '-')),
             'file' => $filePath,
             'file_surat_asli' => $fileSuratAsliPath,
             'status' => $statusAwal,
-            'metode_ttd' => $metodeTtdFinal,
-            'status_ttd' => $statusTtdFinal,
+            'metode_ttd' => null,
+            'status_ttd' => $statusAwal === 'draft' ? 'belum' : 'sudah',
             'kode_verifikasi' => $kodeVerifikasi,
             'user_id' => auth()->id(),
         ]);
@@ -499,46 +472,30 @@ class SuratKeluarController extends Controller
             }
         }
 
-        foreach ($penandatangansData as $pData) {
-            $hasSig = !empty($pData['data_ttd']);
-            TandaTangan::create([
-                'surat_keluar_id' => $suratKeluar->id,
-                'urutan' => $pData['urutan'],
-                'nama_penandatangan' => $pData['nama'],
-                'jabatan_penandatangan' => $pData['jabatan'],
-                'data_ttd' => $hasSig ? $pData['data_ttd'] : null,
-                'waktu_ttd' => ($hasSig || $fileSuratAsliPath) ? Carbon::now('Asia/Jakarta') : null,
-                'ip_address' => ($hasSig || $fileSuratAsliPath) ? $request->ip() : null,
-            ]);
-        }
-
-        // Jika diunggah dari Word (.docx), simpan asli Word + sisipkan QR & Kode Verifikasi tanpa mengubah format/tampilan Word
-        if ($fileSuratAsliPath) {
+        // Jika ada berkas surat diunggah (Word / PDF / Gambar), tempelkan QR & Kode Verifikasi di footer paling bawah
+        $uploadedSource = $fileSuratAsliPath ?: $filePath;
+        if ($uploadedSource) {
             try {
-                $absPath = storage_path('app/public/' . $fileSuratAsliPath);
-                $hasilWordQr = $this->docxParserService->processOriginalWordWithQr($suratKeluar, $absPath);
-                $suratKeluar->file_surat_asli = $hasilWordQr['file_word_qr'] ?? $fileSuratAsliPath;
-                $suratKeluar->file_final = $hasilWordQr['file_tampilan'] ?? $suratKeluar->file_surat_asli;
+                if ($fileSuratAsliPath && str_ends_with(strtolower($fileSuratAsliPath), '.docx')) {
+                    $absPath = storage_path('app/public/' . $fileSuratAsliPath);
+                    $hasilWordQr = $this->docxParserService->processOriginalWordWithQr($suratKeluar, $absPath);
+                    $suratKeluar->file_surat_asli = $hasilWordQr['file_word_qr'] ?? $fileSuratAsliPath;
+                }
+                $stampedFinal = $this->docxParserService->stampUploadedDocumentFooter(
+                    $uploadedSource,
+                    $kodeVerifikasi,
+                    'surat-keluar-final'
+                );
+                if ($stampedFinal) {
+                    $suratKeluar->file_final = $stampedFinal;
+                }
                 $suratKeluar->save();
             } catch (\Throwable $e) {
-                \Log::warning('Gagal menyisipkan QR ke Word: ' . $e->getMessage(), ['exception' => $e]);
-                $suratKeluar->file_surat_asli = $fileSuratAsliPath;
-                $suratKeluar->file_final = $fileSuratAsliPath;
-                $suratKeluar->save();
+                \Log::warning('Gagal menyisipkan footer verifikasi: ' . $e->getMessage(), ['exception' => $e]);
             }
 
-            return redirect()->route('admin.surat-keluar.index')
-                ->with('success', "Dokumen surat keluar ({$noSurat} - {$perihal}) berhasil disimpan.");
-        }
-
-        // Jika dibuat manual (tanpa upload Word) dan sudah final / terkirim
-        if (in_array($suratKeluar->status, ['final', 'terkirim'], true) && $anyDirectSign) {
-            $suratKeluar->load('tandaTangans');
-            $pdf = $this->tandaTanganService->renderPdf($suratKeluar);
-            $fileName = 'surat-keluar/final-' . $suratKeluar->id . '-' . time() . '.pdf';
-            Storage::disk('public')->put($fileName, $pdf->output());
-            $suratKeluar->file_final = $fileName;
-            $suratKeluar->save();
+            return redirect()->route('admin.surat-keluar.show', $suratKeluar)
+                ->with('success', "Dokumen surat keluar ({$noSurat}) berhasil disimpan dengan Kode Verifikasi {$kodeVerifikasi}.");
         }
 
         $redirect = redirect()->route('admin.surat-keluar.show', $suratKeluar)
@@ -552,28 +509,23 @@ class SuratKeluarController extends Controller
     }
 
     /**
-     * Detail surat keluar beserta kontrol tanda tangan dan cetak.
+     * Detail surat keluar beserta QR verifikasi dan dokumen.
      */
     public function show(SuratKeluar $suratKeluar): View
     {
         $this->docxParserService->ensureWordQrProcessed($suratKeluar);
         $suratKeluar->refresh();
 
-        // Bersihkan jika sebelumnya file_final keliru menyimpan path .docx
-        if (! empty($suratKeluar->file_final) && str_ends_with(strtolower($suratKeluar->file_final), '.docx')) {
-            $suratKeluar->file_final = null;
-            $suratKeluar->save();
-        }
-
-        $suratKeluar->loadMissing(['kategori', 'user', 'tandaTangan', 'tandaTangans', 'lampiranBerkas']);
+        $suratKeluar->loadMissing(['kategori', 'user', 'lampiranBerkas']);
         $pengaturan = Pengaturan::getAllKeyValues();
         $qrCodeDataUri = $this->tandaTanganService->generateQrCode(url('/verifikasi/' . $suratKeluar->kode_verifikasi));
-        // HANYA render template HTML bawaan jika surat dibuat murni dari form web tanpa berkas asli Word
-        $pratinjauSuratHtml = empty($suratKeluar->file_surat_asli)
+        $pratinjauSuratHtml = empty($suratKeluar->file_surat_asli) && empty($suratKeluar->file)
             ? $this->tandaTanganService->renderHtml($suratKeluar)
             : null;
 
-        return view('surat-keluar.show', compact('suratKeluar', 'pengaturan', 'qrCodeDataUri', 'pratinjauSuratHtml'));
+        $daftarLampiran = $suratKeluar->lampiranBerkas;
+
+        return view('surat-keluar.show', compact('suratKeluar', 'pengaturan', 'qrCodeDataUri', 'pratinjauSuratHtml', 'daftarLampiran'));
     }
 
     /**
@@ -827,79 +779,6 @@ class SuratKeluarController extends Controller
 
         // Pratinjau / cetak langsung di peramban
         return $pdf->stream($baseFilename . '.pdf');
-    }
-
-    /**
-     * Buat tautan sekali pakai tanda tangan jarak jauh (berlaku 30 menit).
-     */
-    public function buatTautanTtd(Request $request, SuratKeluar $suratKeluar): RedirectResponse
-    {
-        $urutan = max(1, min(3, (int) $request->input('urutan', 1)));
-
-        $tandaTangan = $this->tandaTanganService->createTautanSekaliPakai($suratKeluar, $urutan);
-        $tautanUrl = url('/tanda-tangan/' . $tandaTangan->token_sekali_pakai);
-
-        return redirect()->route('admin.surat-keluar.show', $suratKeluar)
-            ->with('tautan_ttd', $tautanUrl)
-            ->with('tautan_urutan', $urutan)
-            ->with('success', "Tautan tanda tangan sekali pakai untuk Penandatangan ke-{$urutan} berhasil dibuat (berlaku 30 menit).");
-    }
-
-    /**
-     * Finalisasi tanda tangan digital langsung di web.
-     */
-    public function finalisasiDigital(Request $request, SuratKeluar $suratKeluar): RedirectResponse
-    {
-        $request->validate([
-            'data_ttd' => ['required', 'string', 'regex:/^data:image\/(png|jpeg|jpg);base64,/'],
-            'urutan' => ['nullable', 'integer', 'between:1,3'],
-        ], [
-            'data_ttd.required' => 'Goresan tanda tangan pada kanvas wajib dibuat.',
-            'data_ttd.regex' => 'Format gambar tanda tangan kanvas tidak valid.',
-        ]);
-
-        $urutan = (int) ($request->urutan ?? 1);
-        $tandaTangan = TandaTangan::firstOrNew([
-            'surat_keluar_id' => $suratKeluar->id,
-            'urutan' => $urutan,
-        ]);
-
-        $suratKeluar = $this->tandaTanganService->prosesTtdDigital(
-            $suratKeluar,
-            $request->data_ttd,
-            $request->ip(),
-            $tandaTangan
-        );
-
-        $pesan = $suratKeluar->isFinal()
-            ? 'Seluruh penandatangan telah lengkap. Dokumen resmi telah berhasil difinalisasi.'
-            : "Penandatangan ke-{$urutan} berhasil membubuhkan tanda tangan. Dokumen masih menunggu tanda tangan penandatangan lainnya.";
-
-        return redirect()->route('admin.surat-keluar.show', $suratKeluar)
-            ->with('success', $pesan);
-    }
-
-    /**
-     * Finalisasi tanda tangan basah (manual / pindaian).
-     */
-    public function finalisasiBasah(Request $request, SuratKeluar $suratKeluar): RedirectResponse
-    {
-        $request->validate([
-            'file_final' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-        ], [
-            'file_final.mimes' => 'Berkas pindaian harus berformat PDF, JPG, atau PNG.',
-            'file_final.max' => 'Ukuran berkas maksimal 5 MB.',
-        ]);
-
-        $filePath = null;
-        if ($request->hasFile('file_final')) {
-            $filePath = $request->file('file_final')->store('surat-keluar-final', 'public');
-        }
-
-        $this->tandaTanganService->prosesTtdBasah($suratKeluar, $filePath);
-
-        return redirect()->route('admin.surat-keluar.show', $suratKeluar)
-            ->with('success', 'Surat berhasil difinalisasi dengan metode tanda tangan basah.');
     }
 
     /**

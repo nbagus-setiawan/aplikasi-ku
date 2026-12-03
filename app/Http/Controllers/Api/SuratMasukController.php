@@ -6,16 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SuratMasukRequest;
 use App\Models\KategoriSurat;
 use App\Models\SuratMasuk;
+use App\Services\DocxSuratParserService;
 use App\Services\NomorSuratService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class SuratMasukController extends Controller
 {
     public function __construct(
-        protected NomorSuratService $nomorSuratService
+        protected NomorSuratService $nomorSuratService,
+        protected DocxSuratParserService $docxParserService
     ) {}
 
     /**
@@ -29,6 +32,7 @@ class SuratMasukController extends Controller
         if ($search = trim((string) $request->input('q', ''))) {
             $query->where(function ($sub) use ($search) {
                 $sub->where('no_agenda', 'like', "%{$search}%")
+                    ->orWhere('kode_verifikasi', 'like', "%{$search}%")
                     ->orWhere('no_surat', 'like', "%{$search}%")
                     ->orWhere('pengirim', 'like', "%{$search}%")
                     ->orWhere('perihal', 'like', "%{$search}%");
@@ -73,17 +77,30 @@ class SuratMasukController extends Controller
     }
 
     /**
-     * Simpan surat masuk baru dengan nomor agenda otomatis.
+     * Simpan / unggah surat masuk baru dengan nomor agenda & kode verifikasi otomatis.
      */
     public function store(SuratMasukRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
+        $kodeVerifikasi = SuratMasuk::generateUniqueKodeVerifikasi();
+
+        [$mainFile, $extraFromMain] = $this->extractUploadedMainAndExtra($request);
         $filePath = null;
-        if ($request->hasFile('file') && $request->file('file')->isValid()) {
-            $file = $request->file('file');
-            $ext = strtolower($file->getClientOriginalExtension()) ?: 'pdf';
-            $filePath = $file->storeAs('surat-masuk', Str::uuid() . '.' . $ext, 'public');
+        $originalNameFallback = null;
+        if ($mainFile && $mainFile->isValid()) {
+            $originalNameFallback = pathinfo($mainFile->getClientOriginalName(), PATHINFO_FILENAME);
+            $ext = strtolower($mainFile->getClientOriginalExtension()) ?: 'pdf';
+            $filePath = $mainFile->storeAs('surat-masuk', Str::uuid() . '.' . $ext, 'public');
+        }
+
+        $fileFinalPath = null;
+        if ($filePath) {
+            $fileFinalPath = $this->docxParserService->stampUploadedDocumentFooter(
+                $filePath,
+                $kodeVerifikasi,
+                'surat-masuk-final'
+            );
         }
 
         $fileLampiranPath = null;
@@ -103,38 +120,51 @@ class SuratMasukController extends Controller
         $tglDiterima = $validated['tgl_diterima'] ?? date('Y-m-d');
         $noAgenda = $this->nomorSuratService->generateNomorAgenda($tglDiterima);
 
+        $lampiranTeks = ($request->has('ada_lampiran') && ! $request->boolean('ada_lampiran'))
+            ? '-'
+            : (trim((string) ($validated['lampiran_teks'] ?? '')) ?: ($request->boolean('ada_lampiran') ? 'Terlampir' : '-'));
+
         $suratMasuk = SuratMasuk::create([
             'no_agenda' => $noAgenda,
+            'kode_verifikasi' => $kodeVerifikasi,
             'no_surat' => trim((string) ($validated['no_surat'] ?? '-')) ?: '-',
             'tgl_surat' => $validated['tgl_surat'] ?? $tglDiterima,
             'tgl_diterima' => $tglDiterima,
             'tempat_surat' => trim((string) ($validated['tempat_surat'] ?? 'Putak')) ?: 'Putak',
             'pengirim' => trim((string) ($validated['pengirim'] ?? '-')) ?: '-',
-            'perihal' => trim((string) ($validated['perihal'] ?? 'Surat Masuk')) ?: 'Surat Masuk',
-            'lampiran_teks' => trim((string) ($validated['lampiran_teks'] ?? '-')) ?: '-',
+            'perihal' => trim((string) ($validated['perihal'] ?? '')) ?: ($originalNameFallback ?: 'Surat Masuk'),
+            'lampiran_teks' => $lampiranTeks,
             'kategori_id' => $kategoriId,
             'file' => $filePath,
             'file_surat_asli' => $filePath,
             'file_lampiran' => $fileLampiranPath,
+            'file_final' => $fileFinalPath,
             'disposisi' => $validated['disposisi'] ?? null,
             'status_disposisi' => $validated['status_disposisi'] ?? 'baru',
             'user_id' => $request->user()->id,
         ]);
 
-        $suratMasuk->load(['kategori:id,nama,kode']);
+        $this->storeLampiranFiles($request, $suratMasuk, $extraFromMain);
+
+        $suratMasuk->load(['kategori:id,nama,kode', 'user:id,name', 'lampiranBerkas']);
 
         return response()->json([
             'success' => true,
-            'message' => "Surat masuk berhasil dicatat dengan No. Agenda {$noAgenda}.",
-            'surat_masuk' => $this->formatSurat($suratMasuk),
+            'message' => "Surat masuk dicatat (#{$noAgenda}) dengan Kode Verifikasi {$kodeVerifikasi}.",
+            'surat_masuk' => $this->formatSurat($suratMasuk, true),
         ], 201);
     }
 
     /**
-     * Tampilkan detail surat masuk beserta daftar lampiran.
+     * Tampilkan detail surat masuk beserta kode verifikasi dan daftar lampiran.
      */
     public function show(SuratMasuk $suratMasuk): JsonResponse
     {
+        if (empty($suratMasuk->kode_verifikasi)) {
+            $suratMasuk->kode_verifikasi = SuratMasuk::generateUniqueKodeVerifikasi();
+            $suratMasuk->saveQuietly();
+        }
+
         $suratMasuk->loadMissing(['kategori:id,nama,kode', 'user:id,name', 'lampiranBerkas']);
 
         return response()->json([
@@ -150,15 +180,28 @@ class SuratMasukController extends Controller
     {
         $validated = $request->validated();
 
-        if ($request->hasFile('file') && $request->file('file')->isValid()) {
+        if (empty($suratMasuk->kode_verifikasi)) {
+            $validated['kode_verifikasi'] = SuratMasuk::generateUniqueKodeVerifikasi();
+        }
+        $kodeVerif = $validated['kode_verifikasi'] ?? $suratMasuk->kode_verifikasi;
+
+        [$mainFile, $extraFromMain] = $this->extractUploadedMainAndExtra($request);
+        if ($mainFile && $mainFile->isValid()) {
             if ($suratMasuk->file && Storage::disk('public')->exists($suratMasuk->file)) {
                 Storage::disk('public')->delete($suratMasuk->file);
             }
-            $file = $request->file('file');
-            $ext = strtolower($file->getClientOriginalExtension()) ?: 'pdf';
-            $path = $file->storeAs('surat-masuk', Str::uuid() . '.' . $ext, 'public');
+            if ($suratMasuk->file_final && Storage::disk('public')->exists($suratMasuk->file_final)) {
+                Storage::disk('public')->delete($suratMasuk->file_final);
+            }
+            $ext = strtolower($mainFile->getClientOriginalExtension()) ?: 'pdf';
+            $path = $mainFile->storeAs('surat-masuk', Str::uuid() . '.' . $ext, 'public');
             $validated['file'] = $path;
             $validated['file_surat_asli'] = $path;
+            $validated['file_final'] = $this->docxParserService->stampUploadedDocumentFooter(
+                $path,
+                $kodeVerif,
+                'surat-masuk-final'
+            );
         }
 
         if ($request->hasFile('file_lampiran') && $request->file('file_lampiran')->isValid()) {
@@ -176,7 +219,14 @@ class SuratMasukController extends Controller
             $validated['kategori_id'] = $kat?->id;
         }
 
+        if ($request->has('ada_lampiran') && ! $request->boolean('ada_lampiran')) {
+            $validated['lampiran_teks'] = '-';
+        }
+        unset($validated['ada_lampiran']);
+
         $suratMasuk->update($validated);
+        $this->storeLampiranFiles($request, $suratMasuk, $extraFromMain);
+
         $suratMasuk->load(['kategori:id,nama,kode', 'user:id,name', 'lampiranBerkas']);
 
         return response()->json([
@@ -223,11 +273,70 @@ class SuratMasukController extends Controller
         ]);
     }
 
+    /**
+     * @return array{0: ?UploadedFile, 1: UploadedFile[]}
+     */
+    private function extractUploadedMainAndExtra(Request $request): array
+    {
+        if ($request->hasFile('file')) {
+            return [$request->file('file'), []];
+        }
+
+        if ($request->hasFile('file_surat_asli')) {
+            $raw = $request->file('file_surat_asli');
+            if (is_array($raw)) {
+                return [$raw[0] ?? null, array_slice($raw, 1)];
+            }
+            return [$raw, []];
+        }
+
+        return [null, []];
+    }
+
+    /**
+     * @param UploadedFile[] $extraFiles
+     */
+    private function storeLampiranFiles(Request $request, SuratMasuk $suratMasuk, array $extraFiles = []): void
+    {
+        $files = $extraFiles;
+        if ($request->hasFile('lampiran_berkas')) {
+            $raw = $request->file('lampiran_berkas');
+            foreach (is_array($raw) ? $raw : [$raw] as $f) {
+                if ($f instanceof UploadedFile) {
+                    $files[] = $f;
+                }
+            }
+        }
+
+        Storage::disk('public')->makeDirectory('lampiran-dokumen');
+        foreach ($files as $f) {
+            if (! $f instanceof UploadedFile || ! $f->isValid()) {
+                continue;
+            }
+            $ext = strtolower($f->getClientOriginalExtension()) ?: 'pdf';
+            $path = $f->storeAs('lampiran-dokumen', Str::random(40) . '.' . $ext, 'public');
+            $suratMasuk->lampiranBerkas()->create([
+                'nama_berkas' => $f->getClientOriginalName() ?: ('Lampiran.' . $ext),
+                'path_berkas' => $path,
+                'mime_type' => $f->getMimeType(),
+                'ukuran_byte' => $f->getSize() ?: 0,
+            ]);
+        }
+    }
+
     private function formatSurat(SuratMasuk $surat, bool $withDetail = false): array
     {
+        $surat->loadMissing(['lampiranBerkas']);
+
+        $adaLampiran = ! empty($surat->file_lampiran)
+            || $surat->lampiranBerkas->isNotEmpty()
+            || ($surat->lampiran_teks && ! in_array(strtolower(trim($surat->lampiran_teks)), ['-', '0', 'nihil', 'tidak ada'], true));
+
         $data = [
             'id' => $surat->id,
             'no_agenda' => $surat->no_agenda,
+            'kode_verifikasi' => $surat->kode_verifikasi,
+            'verifikasi_url' => $surat->kode_verifikasi ? url('/verifikasi/' . $surat->kode_verifikasi) : null,
             'no_surat' => $surat->no_surat,
             'tgl_surat' => $surat->tgl_surat?->format('Y-m-d'),
             'tgl_surat_formatted' => $surat->tgl_surat?->format('d-m-Y') ?? '-',
@@ -237,6 +346,7 @@ class SuratMasukController extends Controller
             'pengirim' => $surat->pengirim,
             'perihal' => $surat->perihal,
             'lampiran_teks' => $surat->lampiran_teks,
+            'ada_lampiran' => $adaLampiran,
             'kategori_id' => $surat->kategori_id,
             'kategori' => $surat->kategori ? [
                 'id' => $surat->kategori->id,
@@ -247,6 +357,7 @@ class SuratMasukController extends Controller
             'status_disposisi' => $surat->status_disposisi,
             'file' => $surat->file,
             'file_url' => $surat->file ? asset('storage/' . $surat->file) : null,
+            'file_final_url' => $surat->file_final ? asset('storage/' . $surat->file_final) : null,
             'file_lampiran_url' => $surat->file_lampiran ? asset('storage/' . $surat->file_lampiran) : null,
         ];
 

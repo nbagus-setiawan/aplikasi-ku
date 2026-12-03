@@ -125,16 +125,13 @@ Route::prefix('v1')->group(function () {
         Route::patch('/surat-masuk/{suratMasuk}/disposisi', [SuratMasukController::class, 'updateDisposisi'])->name('api.v1.surat-masuk.disposisi');
         Route::delete('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'destroy'])->name('api.v1.surat-masuk.destroy');
 
-        // Modul Surat Keluar & TTD (Fase C)
+        // Modul Surat Keluar (Fase C)
         Route::get('/surat-keluar/options', [SuratKeluarController::class, 'options'])->name('api.v1.surat-keluar.options');
         Route::get('/surat-keluar', [SuratKeluarController::class, 'index'])->name('api.v1.surat-keluar.index');
         Route::post('/surat-keluar', [SuratKeluarController::class, 'store'])->name('api.v1.surat-keluar.store');
         Route::get('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'show'])->name('api.v1.surat-keluar.show');
         Route::match(['put', 'patch', 'post'], '/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'update'])->name('api.v1.surat-keluar.update');
         Route::get('/surat-keluar/{suratKeluar}/cetak', [SuratKeluarController::class, 'cetak'])->name('api.v1.surat-keluar.cetak');
-        Route::post('/surat-keluar/{suratKeluar}/tautan-ttd', [SuratKeluarController::class, 'buatTautanTtd'])->name('api.v1.surat-keluar.tautan-ttd');
-        Route::post('/surat-keluar/{suratKeluar}/ttd-digital', [SuratKeluarController::class, 'finalisasiDigital'])->name('api.v1.surat-keluar.ttd-digital');
-        Route::post('/surat-keluar/{suratKeluar}/ttd-basah', [SuratKeluarController::class, 'finalisasiBasah'])->name('api.v1.surat-keluar.ttd-basah');
         Route::patch('/surat-keluar/{suratKeluar}/status', [SuratKeluarController::class, 'updateStatus'])->name('api.v1.surat-keluar.status');
         Route::delete('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'destroy'])->name('api.v1.surat-keluar.destroy');
 

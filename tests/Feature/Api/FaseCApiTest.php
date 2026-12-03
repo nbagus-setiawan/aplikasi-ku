@@ -74,7 +74,7 @@ class FaseCApiTest extends TestCase
         $this->assertSoftDeleted('surat_masuks', ['id' => $id]);
     }
 
-    public function test_surat_keluar_api_auto_number_digital_signature_lock_and_pdf(): void
+    public function test_surat_keluar_api_upload_auto_number_footer_qr_and_status(): void
     {
         Storage::fake('public');
 
@@ -82,83 +82,80 @@ class FaseCApiTest extends TestCase
         $token = $user->createToken('android-test')->plainTextToken;
         $kategori = KategoriSurat::create(['nama' => 'Surat Permohonan', 'kode' => 'SPm.01']);
 
-        // Buat surat 1 & 2 untuk memastikan nomor otomatis urut dan tidak ganda
-        $res1 = $this->withToken($token)->postJson('/api/v1/surat-keluar', [
+        // Pastikan fitur TTD sudah dihapus di API
+        $this->withToken($token)->postJson('/api/v1/surat-keluar/1/tautan-ttd')->assertStatus(404);
+        $this->withToken($token)->postJson('/api/v1/surat-keluar/1/ttd-digital')->assertStatus(404);
+        $this->withToken($token)->postJson('/api/v1/surat-keluar/1/ttd-basah')->assertStatus(404);
+
+        // Upload gambar surat resmi untuk menguji stempel footer GD QR + Kode Verifikasi
+        $imgSurat = UploadedFile::fake()->image('surat-keluar-1.png', 900, 1200);
+
+        $res1 = $this->withToken($token)->post('/api/v1/surat-keluar', [
             'tgl_surat' => '2026-12-02',
             'tujuan' => 'Camat Gelumbang',
             'perihal' => 'Permohonan Izin Kegiatan',
             'kategori_id' => $kategori->id,
-            'isi' => '<p>Dengan hormat, kami mengajukan izin.</p>',
-            'nama_penandatangan' => 'KH. Ahmad',
-            'jabatan_penandatangan' => 'Pengasuh Pondok',
-        ]);
+            'file' => $imgSurat,
+            'ada_lampiran' => '0',
+            'status' => 'draft',
+        ], ['Accept' => 'application/json']);
 
         $res1->assertStatus(201)
             ->assertJsonPath('surat_keluar.status', 'draft')
-            ->assertJsonPath('surat_keluar.is_locked', false);
+            ->assertJsonPath('surat_keluar.is_locked', false)
+            ->assertJsonPath('surat_keluar.ada_lampiran', false);
 
         $no1 = $res1->json('surat_keluar.no_surat');
         $id1 = $res1->json('surat_keluar.id');
+        $this->assertNotEmpty($res1->json('surat_keluar.kode_verifikasi'));
+        $this->assertNotEmpty($res1->json('surat_keluar.file_final_url'));
 
-        $res2 = $this->withToken($token)->postJson('/api/v1/surat-keluar', [
+        // Uji wajib upload lampiran jika ada_lampiran = 1
+        $this->withToken($token)->postJson('/api/v1/surat-keluar', [
             'tgl_surat' => '2026-12-02',
             'tujuan' => 'Kades Putak',
             'perihal' => 'Pemberitahuan Acara',
             'kategori_id' => $kategori->id,
-            'isi' => '<p>Isi pemberitahuan.</p>',
-            'nama_penandatangan' => 'KH. Ahmad',
-            'jabatan_penandatangan' => 'Pengasuh Pondok',
-        ]);
+            'ada_lampiran' => true,
+            'lampiran_teks' => '1 Berkas Jadwal',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors('lampiran_berkas');
 
-        $res2->assertStatus(201);
+        // Berhasil jika berkas lampiran diupload & nomor urut tidak ganda
+        $imgSurat2 = UploadedFile::fake()->image('surat-keluar-2.jpg', 800, 1100);
+        $lampiranPdf = UploadedFile::fake()->create('jadwal.pdf', 120, 'application/pdf');
+        $res2 = $this->withToken($token)->post('/api/v1/surat-keluar', [
+            'tgl_surat' => '2026-12-02',
+            'tujuan' => 'Kades Putak',
+            'perihal' => 'Pemberitahuan Acara',
+            'kategori_id' => $kategori->id,
+            'file' => $imgSurat2,
+            'ada_lampiran' => '1',
+            'lampiran_teks' => '1 Berkas Jadwal',
+            'lampiran_berkas' => [$lampiranPdf],
+        ], ['Accept' => 'application/json']);
+
+        $res2->assertStatus(201)
+            ->assertJsonPath('surat_keluar.ada_lampiran', true);
         $this->assertNotEquals($no1, $res2->json('surat_keluar.no_surat'));
 
-        // Buat tautan 30 menit
-        $this->withToken($token)
-            ->postJson("/api/v1/surat-keluar/{$id1}/tautan-ttd", ['urutan' => 1])
-            ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonStructure(['tautan_ttd', 'expires_at']);
-
-        // Finalisasi TTD Digital dengan PNG base64 valid
-        $pngBase64 = 'data:image/png;base64,' . base64_encode(
-            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==')
-        );
-
-        $ttdRes = $this->withToken($token)->postJson("/api/v1/surat-keluar/{$id1}/ttd-digital", [
-            'data_ttd' => $pngBase64,
-            'urutan' => 1,
-        ]);
-
-        $ttdRes->assertOk()
+        // Ubah status surat pertama menjadi Final -> terkunci
+        $this->withToken($token)->patchJson("/api/v1/surat-keluar/{$id1}/status", [
+            'status' => 'final',
+        ])->assertOk()
             ->assertJsonPath('surat_keluar.status', 'final')
-            ->assertJsonPath('surat_keluar.is_locked', true)
-            ->assertJsonPath('surat_keluar.status_ttd', 'sudah');
+            ->assertJsonPath('surat_keluar.is_locked', true);
 
         // Surat final harus terkunci saat coba di-update
         $this->withToken($token)->putJson("/api/v1/surat-keluar/{$id1}", [
             'tgl_surat' => '2026-12-02',
             'tujuan' => 'Diubah Paksa',
             'perihal' => 'Diubah Paksa',
-            'isi' => '<p>Coba ubah</p>',
-            'nama_penandatangan' => 'KH. Ahmad',
-            'jabatan_penandatangan' => 'Pengasuh Pondok',
         ])->assertStatus(422);
 
-        // Unduh PDF surat keluar
-        $pdfRes = $this->withToken($token)->get("/api/v1/surat-keluar/{$id1}/cetak");
-        $pdfRes->assertOk();
-        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('content-type'));
-
-        // Finalisasi TTD basah pada surat kedua
-        $id2 = $res2->json('surat_keluar.id');
-        $scan = UploadedFile::fake()->create('ttd-basah.pdf', 150, 'application/pdf');
-        $this->withToken($token)->post("/api/v1/surat-keluar/{$id2}/ttd-basah", [
-            'file_final' => $scan,
-        ], ['Accept' => 'application/json'])
-            ->assertOk()
-            ->assertJsonPath('surat_keluar.metode_ttd', 'basah')
-            ->assertJsonPath('surat_keluar.status', 'final');
+        // Unduh dokumen surat keluar ber-QR footer
+        $dlRes = $this->withToken($token)->get("/api/v1/surat-keluar/{$id1}/cetak");
+        $dlRes->assertOk();
     }
 
     public function test_surat_uks_api_blangko_manual_lunasi_kembali_and_kas_sync(): void

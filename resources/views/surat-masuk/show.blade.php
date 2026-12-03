@@ -56,11 +56,24 @@
 
         <!-- Detail Data Surat -->
         <div class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
-            <div class="px-6 py-4 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
-                <span class="font-extrabold text-xs text-gray-800 uppercase tracking-wider">Informasi Dokumen Surat Masuk</span>
-                <span class="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
-                    Agenda: #{{ $suratMasuk->no_agenda }}
-                </span>
+            <div class="px-6 py-4 bg-gray-50/80 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="font-extrabold text-xs text-gray-800 uppercase tracking-wider">Informasi Dokumen Surat Masuk</span>
+                    <span class="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                        Agenda: #{{ $suratMasuk->no_agenda }}
+                    </span>
+                </div>
+                @if ($suratMasuk->kode_verifikasi)
+                    <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 shadow-2xs">
+                        @if (!empty($qrCodeDataUri))
+                            <img src="{{ $qrCodeDataUri }}" alt="QR Verifikasi" class="w-9 h-9 rounded border border-gray-100" />
+                        @endif
+                        <div class="leading-tight">
+                            <span class="block text-[10px] text-gray-400 font-bold uppercase">Kode Verifikasi QR:</span>
+                            <span class="text-emerald-800 font-mono text-xs font-extrabold">{{ $suratMasuk->kode_verifikasi }}</span>
+                        </div>
+                    </div>
+                @endif
             </div>
             
             <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-sm">

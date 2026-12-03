@@ -43,13 +43,10 @@ Route::get('/program-pendidikan', [PublicController::class, 'programPendidikan']
 Route::get('/pendaftaran-santri', [PublicController::class, 'pendaftaranSantri'])->name('publik.pendaftaran');
 Route::get('/kontak', [PublicController::class, 'kontak'])->name('publik.kontak');
 
-// Rute Publik: Layanan Konsultasi & Verifikasi Surat & Tanda Tangan Jarak Jauh
+// Rute Publik: Layanan Konsultasi & Verifikasi Surat (Hanya Info Keabsahan, Tanpa Unduh)
 Route::get('/konsultasi', [PublicController::class, 'konsultasi'])->name('publik.konsultasi');
 Route::get('/verifikasi', [VerifikasiPublikController::class, 'index'])->name('publik.verifikasi.index');
 Route::get('/verifikasi/{kode}', [VerifikasiPublikController::class, 'show'])->middleware('throttle:60,1')->name('publik.verifikasi');
-Route::get('/verifikasi/{kode}/unduh', [VerifikasiPublikController::class, 'unduh'])->middleware('throttle:30,1')->name('publik.verifikasi.unduh');
-Route::get('/tanda-tangan/{token}', [TandaTanganPublikController::class, 'show'])->middleware('throttle:30,1')->name('publik.tanda-tangan.show');
-Route::post('/tanda-tangan/{token}', [TandaTanganPublikController::class, 'sign'])->middleware('throttle:15,1')->name('publik.tanda-tangan.sign');
 
 // Rute Publik Langsung: Form Presensi Korlap Sholat Jamaah (Tanpa Login, diakses via tautan koordinator)
 Route::get('/absensi-sholat', [AbsensiSholatPublikController::class, 'index'])->name('absensi-sholat.index');
@@ -97,9 +94,6 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::post('/surat-keluar/template', [SuratKeluarController::class, 'storeTemplate'])->name('admin.surat-keluar.template.store');
     Route::delete('/surat-keluar/template/{templateSurat}', [SuratKeluarController::class, 'destroyTemplate'])->name('admin.surat-keluar.template.destroy');
     Route::get('/surat-keluar/{suratKeluar}/cetak', [SuratKeluarController::class, 'cetak'])->name('admin.surat-keluar.cetak');
-    Route::post('/surat-keluar/{suratKeluar}/tautan-ttd', [SuratKeluarController::class, 'buatTautanTtd'])->name('admin.surat-keluar.tautan-ttd');
-    Route::post('/surat-keluar/{suratKeluar}/ttd-digital', [SuratKeluarController::class, 'finalisasiDigital'])->name('admin.surat-keluar.ttd-digital');
-    Route::post('/surat-keluar/{suratKeluar}/ttd-basah', [SuratKeluarController::class, 'finalisasiBasah'])->name('admin.surat-keluar.ttd-basah');
     Route::patch('/surat-keluar/{suratKeluar}/status', [SuratKeluarController::class, 'updateStatus'])->name('admin.surat-keluar.status');
     Route::resource('surat-keluar', SuratKeluarController::class)->names('admin.surat-keluar');
 

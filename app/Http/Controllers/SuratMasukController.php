@@ -258,10 +258,17 @@ class SuratMasukController extends Controller
             $kategoriId = $validated['kategori_id'];
         }
 
+        $kodeVerifikasi = SuratMasuk::generateUniqueKodeVerifikasi();
+        $sourceForFooter = $fileSuratAsliPath ?: $fileTampilanPath;
+        $fileFinalPath = $sourceForFooter
+            ? $this->docxParserService->stampUploadedDocumentFooter($sourceForFooter, $kodeVerifikasi, 'surat-masuk-final')
+            : null;
+
         $noAgenda = $this->nomorSuratService->generateNomorAgenda($tglDiterima);
 
         $suratMasuk = SuratMasuk::create([
             'no_agenda' => $noAgenda,
+            'kode_verifikasi' => $kodeVerifikasi,
             'no_surat' => $noSurat,
             'tgl_surat' => $tglSurat,
             'tgl_diterima' => $tglDiterima,
@@ -273,6 +280,7 @@ class SuratMasukController extends Controller
             'file' => $fileTampilanPath,
             'file_surat_asli' => $fileSuratAsliPath ?: $fileTampilanPath,
             'file_lampiran' => $fileLampiranPath,
+            'file_final' => $fileFinalPath,
             'disposisi' => $validated['disposisi'] ?? null,
             'status_disposisi' => $validated['status_disposisi'] ?? 'baru',
             'user_id' => auth()->id(),
@@ -297,11 +305,11 @@ class SuratMasukController extends Controller
 
         if ($request->input('aksi_simpan') === 'terbitkan_word') {
             return redirect()->route('admin.surat-masuk.index')
-                ->with('success', "Dokumen surat masuk (#{$noAgenda} - {$perihal}) berhasil disimpan asli.");
+                ->with('success', "Dokumen surat masuk (#{$noAgenda} • Kode {$kodeVerifikasi}) berhasil disimpan.");
         }
 
         return redirect()->route('admin.surat-masuk.show', $suratMasuk)
-            ->with('success', "Surat masuk berhasil dicatat dengan No. Agenda {$noAgenda}.");
+            ->with('success', "Surat masuk berhasil dicatat (#{$noAgenda}) dengan Kode Verifikasi {$kodeVerifikasi}.");
     }
 
     /**
@@ -309,9 +317,23 @@ class SuratMasukController extends Controller
      */
     public function show(SuratMasuk $suratMasuk): View
     {
+        if (empty($suratMasuk->kode_verifikasi)) {
+            $suratMasuk->kode_verifikasi = SuratMasuk::generateUniqueKodeVerifikasi();
+            $suratMasuk->saveQuietly();
+        }
+
         $suratMasuk->loadMissing(['kategori', 'user', 'lampiranBerkas']);
 
-        return view('surat-masuk.show', compact('suratMasuk'));
+        $qrCodeDataUri = null;
+        $verifikasiUrl = url('/verifikasi/' . $suratMasuk->kode_verifikasi);
+        $tmpQr = storage_path('app/temp/qr-sm-' . $suratMasuk->id . '-' . \Illuminate\Support\Str::random(6) . '.png');
+        @mkdir(dirname($tmpQr), 0775, true);
+        if ($this->docxParserService->generateQrPngFile($verifikasiUrl, $tmpQr) && is_file($tmpQr)) {
+            $qrCodeDataUri = 'data:image/png;base64,' . base64_encode(file_get_contents($tmpQr));
+            @unlink($tmpQr);
+        }
+
+        return view('surat-masuk.show', compact('suratMasuk', 'qrCodeDataUri'));
     }
 
     /**
@@ -334,6 +356,11 @@ class SuratMasukController extends Controller
         $validated['tempat_surat'] = !empty($validated['tempat_surat']) ? trim($validated['tempat_surat']) : ($suratMasuk->tempat_surat ?: 'Putak');
         $validated['lampiran_teks'] = !empty($validated['lampiran_teks']) ? trim($validated['lampiran_teks']) : ($suratMasuk->lampiran_teks ?: '-');
 
+        if (empty($suratMasuk->kode_verifikasi)) {
+            $validated['kode_verifikasi'] = SuratMasuk::generateUniqueKodeVerifikasi();
+        }
+        $kodeVerif = $validated['kode_verifikasi'] ?? $suratMasuk->kode_verifikasi;
+
         if ($request->hasFile('file_surat_asli')) {
             if ($suratMasuk->file_surat_asli && Storage::disk('public')->exists($suratMasuk->file_surat_asli)) {
                 Storage::disk('public')->delete($suratMasuk->file_surat_asli);
@@ -346,13 +373,25 @@ class SuratMasukController extends Controller
             $absPath = storage_path('app/public/' . $fileSuratAsliPath);
             $renderedPng = $this->docxParserService->renderWordToOriginalPng($absPath);
             $validated['file'] = $renderedPng ?: $fileSuratAsliPath;
+            $validated['file_final'] = $this->docxParserService->stampUploadedDocumentFooter(
+                $fileSuratAsliPath,
+                $kodeVerif,
+                'surat-masuk-final'
+            );
         } elseif ($request->hasFile('file')) {
             if ($suratMasuk->file && Storage::disk('public')->exists($suratMasuk->file)) {
                 Storage::disk('public')->delete($suratMasuk->file);
             }
             $fFile = $request->file('file');
             $extFile = strtolower($fFile->getClientOriginalExtension()) ?: 'pdf';
-            $validated['file'] = $fFile->storeAs('surat-masuk', \Illuminate\Support\Str::uuid() . '.' . $extFile, 'public');
+            $path = $fFile->storeAs('surat-masuk', \Illuminate\Support\Str::uuid() . '.' . $extFile, 'public');
+            $validated['file'] = $path;
+            $validated['file_surat_asli'] = $path;
+            $validated['file_final'] = $this->docxParserService->stampUploadedDocumentFooter(
+                $path,
+                $kodeVerif,
+                'surat-masuk-final'
+            );
         }
 
         if ($request->hasFile('file_lampiran')) {

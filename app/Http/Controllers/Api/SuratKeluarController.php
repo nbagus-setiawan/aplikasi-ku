@@ -4,16 +4,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SuratKeluarRequest;
+use App\Models\DokumenLampiran;
 use App\Models\KategoriSurat;
 use App\Models\SuratKeluar;
-use App\Models\TandaTangan;
 use App\Models\TemplateSurat;
+use App\Services\DocxSuratParserService;
 use App\Services\NomorSuratService;
 use App\Services\TandaTanganService;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -21,7 +22,8 @@ class SuratKeluarController extends Controller
 {
     public function __construct(
         protected NomorSuratService $nomorSuratService,
-        protected TandaTanganService $tandaTanganService
+        protected TandaTanganService $tandaTanganService,
+        protected DocxSuratParserService $docxParserService
     ) {}
 
     /**
@@ -47,10 +49,6 @@ class SuratKeluarController extends Controller
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
-        }
-
-        if ($request->filled('status_ttd')) {
-            $query->where('status_ttd', $request->input('status_ttd'));
         }
 
         $paginator = $query->paginate($perPage);
@@ -95,31 +93,14 @@ class SuratKeluarController extends Controller
     }
 
     /**
-     * Buat surat keluar baru dengan penomoran otomatis atomik via NomorSuratService.
+     * Unggah / simpan surat keluar baru dengan penomoran otomatis atomik & kode verifikasi QR footer.
      */
     public function store(SuratKeluarRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
         $tglSurat = $validated['tgl_surat'] ?? date('Y-m-d');
-        $kategori = null;
-        $jenisSuratInput = trim((string) ($validated['jenis_surat'] ?? ''));
-        $kodeJenisInput = trim((string) ($validated['kode_jenis_surat'] ?? ''));
-
-        if ($jenisSuratInput !== '') {
-            $kategori = KategoriSurat::resolveOrCreate($jenisSuratInput);
-        } elseif ($kodeJenisInput !== '') {
-            $kategori = KategoriSurat::resolveOrCreate($kodeJenisInput);
-        } elseif (! empty($validated['kategori_id'])) {
-            $kategori = KategoriSurat::find($validated['kategori_id']);
-        }
-
-        if (! $kategori) {
-            $kategori = KategoriSurat::firstOrCreate(
-                ['kode' => 'SPm.01'],
-                ['nama' => 'Surat Permohonan']
-            );
-        }
+        $kategori = $this->resolveKategori($request, $validated);
 
         $rawNoSurat = trim((string) ($validated['no_surat_manual'] ?? ''));
         if ($rawNoSurat !== '') {
@@ -152,58 +133,70 @@ class SuratKeluarController extends Controller
             } while (SuratKeluar::where('kode_verifikasi', $kodeVerifikasi)->exists());
         }
 
+        [$mainFile, $extraFromMain] = $this->extractUploadedMainAndExtra($request);
         $filePath = null;
-        if ($request->hasFile('file') && $request->file('file')->isValid()) {
-            $ext = strtolower($request->file('file')->getClientOriginalExtension()) ?: 'pdf';
-            $filePath = $request->file('file')->storeAs('surat-keluar', Str::random(40) . '.' . $ext, 'public');
+        $originalNameFallback = null;
+        if ($mainFile && $mainFile->isValid()) {
+            $originalNameFallback = pathinfo($mainFile->getClientOriginalName(), PATHINFO_FILENAME);
+            $ext = strtolower($mainFile->getClientOriginalExtension()) ?: 'pdf';
+            $filePath = $mainFile->storeAs('surat-keluar', Str::random(40) . '.' . $ext, 'public');
         }
 
-        $jmlPenandatangan = max(1, min(3, (int) ($validated['jumlah_penandatangan'] ?? 1)));
+        $perihal = trim((string) ($validated['perihal'] ?? '')) ?: ($originalNameFallback ?: 'Surat Keluar');
+        $tujuan = trim((string) ($validated['tujuan'] ?? '')) ?: '-';
+        $isi = trim((string) ($validated['isi'] ?? '')) ?: '<p>' . e($perihal) . '</p>';
+
+        $fileFinalPath = null;
+        if ($filePath) {
+            $fileFinalPath = $this->docxParserService->stampUploadedDocumentFooter(
+                $filePath,
+                $kodeVerifikasi,
+                'surat-keluar-final'
+            );
+        }
+
+        $statusAwal = $validated['status'] ?? ($filePath ? 'final' : 'draft');
 
         $suratKeluar = SuratKeluar::create([
             'no_surat' => $noSurat,
             'tgl_surat' => $tglSurat,
             'tempat_surat' => trim((string) ($validated['tempat_surat'] ?? 'Putak')) ?: 'Putak',
-            'tujuan' => $validated['tujuan'],
-            'perihal' => $validated['perihal'],
-            'lampiran_teks' => trim((string) ($validated['lampiran_teks'] ?? '-')) ?: '-',
+            'tujuan' => $tujuan,
+            'perihal' => $perihal,
+            'lampiran_teks' => $this->resolveLampiranTeks($request, $validated),
             'kategori_id' => $kategori->id,
-            'isi' => $validated['isi'],
-            'nama_penandatangan' => $validated['nama_penandatangan'],
-            'jabatan_penandatangan' => $validated['jabatan_penandatangan'],
+            'isi' => $isi,
+            'nama_penandatangan' => trim((string) ($validated['nama_penandatangan'] ?? '-')) ?: '-',
+            'jabatan_penandatangan' => trim((string) ($validated['jabatan_penandatangan'] ?? '-')) ?: '-',
             'ukuran_kertas' => $validated['ukuran_kertas'] ?? 'a4',
-            'jumlah_penandatangan' => $jmlPenandatangan,
+            'jumlah_penandatangan' => 1,
             'file' => $filePath,
-            'status' => 'draft',
-            'metode_ttd' => ($validated['metode_ttd_pilihan'] ?? null) === 'basah' ? 'basah' : 'digital',
-            'status_ttd' => 'belum',
+            'file_surat_asli' => ($filePath && str_ends_with(strtolower($filePath), '.docx')) ? $filePath : null,
+            'file_final' => $fileFinalPath,
+            'status' => $statusAwal,
+            'metode_ttd' => null,
+            'status_ttd' => $statusAwal === 'draft' ? 'belum' : 'sudah',
             'kode_verifikasi' => $kodeVerifikasi,
             'user_id' => $request->user()->id,
         ]);
 
-        if (! empty($validated['data_ttd_langsung'])) {
-            $suratKeluar = $this->tandaTanganService->prosesTtdDigital(
-                $suratKeluar,
-                $validated['data_ttd_langsung'],
-                (string) $request->ip()
-            );
-        }
+        $this->storeLampiranFiles($request, $suratKeluar, $extraFromMain);
 
-        $suratKeluar->load(['kategori:id,nama,kode', 'tandaTangans']);
+        $suratKeluar->load(['kategori:id,nama,kode', 'user:id,name', 'lampiranBerkas']);
 
         return response()->json([
             'success' => true,
-            'message' => "Surat keluar berhasil dibuat dengan No. Surat {$noSurat}.",
+            'message' => "Surat keluar berhasil diterbitkan ({$noSurat}) dengan Kode Verifikasi {$kodeVerifikasi}.",
             'surat_keluar' => $this->formatSurat($suratKeluar, true),
         ], 201);
     }
 
     /**
-     * Tampilkan detail surat keluar beserta status tanda tangan dan QR verifikasi.
+     * Tampilkan detail surat keluar beserta kode verifikasi QR dan lampiran.
      */
     public function show(SuratKeluar $suratKeluar): JsonResponse
     {
-        $suratKeluar->loadMissing(['kategori:id,nama,kode', 'user:id,name', 'tandaTangans', 'lampiranBerkas']);
+        $suratKeluar->loadMissing(['kategori:id,nama,kode', 'user:id,name', 'lampiranBerkas']);
 
         return response()->json([
             'success' => true,
@@ -225,23 +218,40 @@ class SuratKeluarController extends Controller
 
         $validated = $request->validated();
 
-        if ($request->hasFile('file') && $request->file('file')->isValid()) {
+        [$mainFile, $extraFromMain] = $this->extractUploadedMainAndExtra($request);
+        if ($mainFile && $mainFile->isValid()) {
             if ($suratKeluar->file && Storage::disk('public')->exists($suratKeluar->file)) {
                 Storage::disk('public')->delete($suratKeluar->file);
             }
-            $ext = strtolower($request->file('file')->getClientOriginalExtension()) ?: 'pdf';
-            $validated['file'] = $request->file('file')->storeAs('surat-keluar', Str::random(40) . '.' . $ext, 'public');
+            if ($suratKeluar->file_final && Storage::disk('public')->exists($suratKeluar->file_final)) {
+                Storage::disk('public')->delete($suratKeluar->file_final);
+            }
+            $ext = strtolower($mainFile->getClientOriginalExtension()) ?: 'pdf';
+            $newPath = $mainFile->storeAs('surat-keluar', Str::random(40) . '.' . $ext, 'public');
+            $validated['file'] = $newPath;
+            $validated['file_surat_asli'] = str_ends_with($ext, 'docx') ? $newPath : null;
+            $validated['file_final'] = $this->docxParserService->stampUploadedDocumentFooter(
+                $newPath,
+                $suratKeluar->kode_verifikasi,
+                'surat-keluar-final'
+            );
         }
 
-        if (! empty($validated['kode_jenis_surat'])) {
-            $kat = KategoriSurat::resolveOrCreate($validated['kode_jenis_surat']);
+        if (! empty($validated['jenis_surat'])) {
+            $kat = KategoriSurat::resolveOrCreate((string) $validated['jenis_surat']);
+            $validated['kategori_id'] = $kat?->id;
+        } elseif (! empty($validated['kode_jenis_surat'])) {
+            $kat = KategoriSurat::resolveOrCreate((string) $validated['kode_jenis_surat']);
             $validated['kategori_id'] = $kat?->id;
         }
 
-        unset($validated['status'], $validated['no_surat_manual']);
+        $validated['lampiran_teks'] = $this->resolveLampiranTeks($request, $validated, $suratKeluar->lampiran_teks);
+        unset($validated['status'], $validated['no_surat_manual'], $validated['ada_lampiran']);
 
         $suratKeluar->update($validated);
-        $suratKeluar->load(['kategori:id,nama,kode', 'user:id,name', 'tandaTangans', 'lampiranBerkas']);
+        $this->storeLampiranFiles($request, $suratKeluar, $extraFromMain);
+
+        $suratKeluar->load(['kategori:id,nama,kode', 'user:id,name', 'lampiranBerkas']);
 
         return response()->json([
             'success' => true,
@@ -251,20 +261,28 @@ class SuratKeluarController extends Controller
     }
 
     /**
-     * Unduh PDF surat keluar ber-kop pesantren.
+     * Unduh dokumen surat keluar (berstempel QR footer jika tersedia).
      */
     public function cetak(SuratKeluar $suratKeluar): Response
     {
-        $suratKeluar->loadMissing(['kategori', 'tandaTangans']);
+        $suratKeluar->loadMissing(['kategori']);
         $cleanNo = trim(str_replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '-', (string) $suratKeluar->no_surat));
         $jenisNama = trim((string) ($suratKeluar->kategori?->nama ?: 'Surat'));
-        $filename = "{$cleanNo} - {$jenisNama}.pdf";
 
-        if (! empty($suratKeluar->file_final) && str_ends_with(strtolower($suratKeluar->file_final), '.pdf') && Storage::disk('public')->exists($suratKeluar->file_final)) {
-            $binary = Storage::disk('public')->get($suratKeluar->file_final);
+        $candidate = null;
+        if (! empty($suratKeluar->file_final) && Storage::disk('public')->exists($suratKeluar->file_final)) {
+            $candidate = $suratKeluar->file_final;
+        } elseif (! empty($suratKeluar->file) && Storage::disk('public')->exists($suratKeluar->file)) {
+            $candidate = $suratKeluar->file;
+        }
+
+        if ($candidate) {
+            $ext = strtolower(pathinfo($candidate, PATHINFO_EXTENSION)) ?: 'pdf';
+            $mime = Storage::disk('public')->mimeType($candidate) ?: 'application/octet-stream';
+            $binary = Storage::disk('public')->get($candidate);
             return response($binary, 200, [
-                'Content-Type' => 'application/pdf',
-                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Content-Type' => $mime,
+                'Content-Disposition' => 'attachment; filename="' . $cleanNo . ' - ' . $jenisNama . '.' . $ext . '"',
             ]);
         }
 
@@ -272,116 +290,12 @@ class SuratKeluarController extends Controller
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="' . $cleanNo . ' - ' . $jenisNama . '.pdf"',
         ]);
     }
 
     /**
-     * Buat tautan sekali pakai tanda tangan jarak jauh (berlaku 30 menit).
-     */
-    public function buatTautanTtd(Request $request, SuratKeluar $suratKeluar): JsonResponse
-    {
-        if ($suratKeluar->isFinal()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Surat sudah final dan tidak memerlukan tautan tanda tangan lagi.',
-            ], 422);
-        }
-
-        $urutan = max(1, min(3, (int) $request->input('urutan', 1)));
-        $tandaTangan = $this->tandaTanganService->createTautanSekaliPakai($suratKeluar, $urutan);
-
-        return response()->json([
-            'success' => true,
-            'message' => "Tautan tanda tangan sekali pakai berhasil dibuat (berlaku 30 menit).",
-            'tautan_ttd' => url('/tanda-tangan/' . $tandaTangan->token_sekali_pakai),
-            'urutan' => $urutan,
-            'expires_at' => $tandaTangan->expires_at?->format('d-m-Y H:i'),
-        ]);
-    }
-
-    /**
-     * Finalisasi tanda tangan digital dari kanvas sentuh aplikasi mobile.
-     */
-    public function finalisasiDigital(Request $request, SuratKeluar $suratKeluar): JsonResponse
-    {
-        if ($suratKeluar->isFinal()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Surat yang sudah final terkunci dan tidak dapat ditandatangani ulang.',
-            ], 422);
-        }
-
-        $request->validate([
-            'data_ttd' => ['required', 'string', 'regex:/^data:image\/(png|jpeg|jpg);base64,/'],
-            'urutan' => ['nullable', 'integer', 'between:1,3'],
-        ], [
-            'data_ttd.required' => 'Goresan tanda tangan pada kanvas wajib dibuat.',
-            'data_ttd.regex' => 'Format gambar tanda tangan kanvas tidak valid.',
-        ]);
-
-        $urutan = max(1, min(3, (int) $request->input('urutan', 1)));
-        $tandaTangan = TandaTangan::firstOrNew([
-            'surat_keluar_id' => $suratKeluar->id,
-            'urutan' => $urutan,
-        ]);
-
-        $suratKeluar = $this->tandaTanganService->prosesTtdDigital(
-            $suratKeluar,
-            $request->input('data_ttd'),
-            (string) $request->ip(),
-            $tandaTangan
-        );
-
-        $suratKeluar->load(['kategori:id,nama,kode', 'user:id,name', 'tandaTangans', 'lampiranBerkas']);
-
-        $pesan = $suratKeluar->isFinal()
-            ? 'Surat resmi berhasil difinalisasi secara digital dan QR verifikasi ditempel.'
-            : "Penandatangan ke-{$urutan} berhasil membubuhkan tanda tangan.";
-
-        return response()->json([
-            'success' => true,
-            'message' => $pesan,
-            'surat_keluar' => $this->formatSurat($suratKeluar, true),
-        ]);
-    }
-
-    /**
-     * Finalisasi tanda tangan basah (manual atau unggah hasil pindaian).
-     */
-    public function finalisasiBasah(Request $request, SuratKeluar $suratKeluar): JsonResponse
-    {
-        if ($suratKeluar->isFinal()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Surat yang sudah final terkunci.',
-            ], 422);
-        }
-
-        $request->validate([
-            'file_final' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png', 'max:5120'],
-        ], [
-            'file_final.extensions' => 'Berkas pindaian harus berformat PDF, JPG, atau PNG.',
-            'file_final.max' => 'Ukuran berkas maksimal 5 MB.',
-        ]);
-
-        $filePath = null;
-        if ($request->hasFile('file_final') && $request->file('file_final')->isValid()) {
-            $filePath = $request->file('file_final')->store('surat-keluar-final', 'public');
-        }
-
-        $suratKeluar = $this->tandaTanganService->prosesTtdBasah($suratKeluar, $filePath);
-        $suratKeluar->load(['kategori:id,nama,kode', 'user:id,name', 'tandaTangans', 'lampiranBerkas']);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Surat berhasil difinalisasi dengan metode tanda tangan basah.',
-            'surat_keluar' => $this->formatSurat($suratKeluar, true),
-        ]);
-    }
-
-    /**
-     * Perbarui status pengiriman surat keluar (misal: final -> terkirim).
+     * Perbarui status surat keluar (misal: draft -> final -> terkirim).
      */
     public function updateStatus(Request $request, SuratKeluar $suratKeluar): JsonResponse
     {
@@ -393,7 +307,7 @@ class SuratKeluarController extends Controller
         ]);
 
         $suratKeluar->update(['status' => $validated['status']]);
-        $suratKeluar->load(['kategori:id,nama,kode', 'user:id,name', 'tandaTangans', 'lampiranBerkas']);
+        $suratKeluar->load(['kategori:id,nama,kode', 'user:id,name', 'lampiranBerkas']);
 
         return response()->json([
             'success' => true,
@@ -416,8 +330,109 @@ class SuratKeluarController extends Controller
         ]);
     }
 
+    private function resolveKategori(Request $request, array $validated): KategoriSurat
+    {
+        $kategori = null;
+        $jenisSuratInput = trim((string) ($validated['jenis_surat'] ?? ''));
+        $kodeJenisInput = trim((string) ($validated['kode_jenis_surat'] ?? ''));
+
+        if ($jenisSuratInput !== '') {
+            $kategori = KategoriSurat::resolveOrCreate($jenisSuratInput);
+        } elseif ($kodeJenisInput !== '') {
+            $kategori = KategoriSurat::resolveOrCreate($kodeJenisInput);
+        } elseif (! empty($validated['kategori_id'])) {
+            $kategori = KategoriSurat::find($validated['kategori_id']);
+        }
+
+        if (! $kategori) {
+            $kategori = KategoriSurat::firstOrCreate(
+                ['kode' => 'SPm.01'],
+                ['nama' => 'Surat Permohonan']
+            );
+        }
+
+        return $kategori;
+    }
+
+    /**
+     * @return array{0: ?UploadedFile, 1: UploadedFile[]}
+     */
+    private function extractUploadedMainAndExtra(Request $request): array
+    {
+        if ($request->hasFile('file')) {
+            return [$request->file('file'), []];
+        }
+
+        if ($request->hasFile('file_surat_asli')) {
+            $raw = $request->file('file_surat_asli');
+            if (is_array($raw)) {
+                return [$raw[0] ?? null, array_slice($raw, 1)];
+            }
+            return [$raw, []];
+        }
+
+        return [null, []];
+    }
+
+    private function resolveLampiranTeks(Request $request, array $validated, ?string $fallback = '-'): string
+    {
+        if ($request->has('ada_lampiran') && ! $request->boolean('ada_lampiran')) {
+            return '-';
+        }
+
+        $teks = trim((string) ($validated['lampiran_teks'] ?? ''));
+        if ($teks !== '') {
+            return $teks;
+        }
+
+        if ($request->boolean('ada_lampiran')) {
+            return 'Terlampir';
+        }
+
+        return $fallback ?: '-';
+    }
+
+    /**
+     * @param UploadedFile[] $extraFiles
+     */
+    private function storeLampiranFiles(Request $request, SuratKeluar $suratKeluar, array $extraFiles = []): void
+    {
+        $files = $extraFiles;
+        if ($request->hasFile('file_lampiran')) {
+            $files[] = $request->file('file_lampiran');
+        }
+        if ($request->hasFile('lampiran_berkas')) {
+            $raw = $request->file('lampiran_berkas');
+            foreach (is_array($raw) ? $raw : [$raw] as $f) {
+                if ($f instanceof UploadedFile) {
+                    $files[] = $f;
+                }
+            }
+        }
+
+        Storage::disk('public')->makeDirectory('lampiran-dokumen');
+        foreach ($files as $f) {
+            if (! $f instanceof UploadedFile || ! $f->isValid()) {
+                continue;
+            }
+            $ext = strtolower($f->getClientOriginalExtension()) ?: 'pdf';
+            $path = $f->storeAs('lampiran-dokumen', Str::random(40) . '.' . $ext, 'public');
+            $suratKeluar->lampiranBerkas()->create([
+                'nama_berkas' => $f->getClientOriginalName() ?: ('Lampiran.' . $ext),
+                'path_berkas' => $path,
+                'mime_type' => $f->getMimeType(),
+                'ukuran_byte' => $f->getSize() ?: 0,
+            ]);
+        }
+    }
+
     private function formatSurat(SuratKeluar $surat, bool $withDetail = false): array
     {
+        $surat->loadMissing(['lampiranBerkas']);
+
+        $adaLampiran = $surat->lampiranBerkas->isNotEmpty()
+            || ($surat->lampiran_teks && ! in_array(strtolower(trim($surat->lampiran_teks)), ['-', '0', 'nihil', 'tidak ada'], true));
+
         $data = [
             'id' => $surat->id,
             'no_surat' => $surat->no_surat,
@@ -427,6 +442,7 @@ class SuratKeluarController extends Controller
             'tujuan' => $surat->tujuan,
             'perihal' => $surat->perihal,
             'lampiran_teks' => $surat->lampiran_teks,
+            'ada_lampiran' => $adaLampiran,
             'kategori_id' => $surat->kategori_id,
             'kategori' => $surat->kategori ? [
                 'id' => $surat->kategori->id,
@@ -436,27 +452,23 @@ class SuratKeluarController extends Controller
             'nama_penandatangan' => $surat->nama_penandatangan,
             'jabatan_penandatangan' => $surat->jabatan_penandatangan,
             'ukuran_kertas' => $surat->ukuran_kertas ?? 'a4',
-            'jumlah_penandatangan' => (int) ($surat->jumlah_penandatangan ?? 1),
             'status' => $surat->status,
-            'metode_ttd' => $surat->metode_ttd,
-            'status_ttd' => $surat->status_ttd,
             'is_locked' => $surat->isFinal(),
             'kode_verifikasi' => $surat->kode_verifikasi,
             'verifikasi_url' => $surat->kode_verifikasi ? url('/verifikasi/' . $surat->kode_verifikasi) : null,
+            'file_url' => $surat->file ? asset('storage/' . $surat->file) : null,
             'file_final_url' => $surat->file_final ? asset('storage/' . $surat->file_final) : null,
         ];
 
         if ($withDetail) {
             $data['isi'] = $surat->isi;
             $data['pembuat'] = $surat->user?->name;
-            $data['tanda_tangans'] = $surat->tandaTangans->map(fn (TandaTangan $t) => [
-                'id' => $t->id,
-                'urutan' => $t->urutan ?? 1,
-                'nama_penandatangan' => $t->nama_penandatangan,
-                'jabatan_penandatangan' => $t->jabatan_penandatangan,
-                'sudah_ttd' => ! empty($t->data_ttd),
-                'waktu_ttd' => $t->waktu_ttd ? Carbon::parse($t->waktu_ttd)->format('d-m-Y H:i') : null,
-                'ip_address' => $t->ip_address,
+            $data['lampiran_berkas'] = $surat->lampiranBerkas->map(fn (DokumenLampiran $l) => [
+                'id' => $l->id,
+                'nama_berkas' => $l->nama_berkas,
+                'mime_type' => $l->mime_type,
+                'ukuran_byte' => $l->ukuran_byte,
+                'url' => asset('storage/' . $l->path_berkas),
             ])->values();
         }
 

@@ -58,7 +58,7 @@
 
         lanjutKonfirmasi() {
             if (!this.fileSuratName) {
-                this.errorMsg = 'Silakan upload file surat Word (.docx) terlebih dahulu.';
+                this.errorMsg = 'Silakan upload file surat (PDF, Word, atau Gambar) terlebih dahulu.';
                 return;
             }
             if (!this.formData.jenis_surat.trim()) {
@@ -71,6 +71,14 @@
             }
             if (!this.formData.tujuan.trim()) {
                 this.errorMsg = 'Tujuan surat wajib diisi.';
+                return;
+            }
+            const rawLamp = (this.formData.lampiran_teks || '').trim().toLowerCase();
+            const lampAktif = rawLamp !== '' && !['-', '0', 'nihil', 'tidak ada', 'tanpa lampiran'].includes(rawLamp);
+            const lampInput = document.querySelector('input[name="lampiran_berkas[]"]');
+            const hasExtraLamp = this.selectedMainFiles.length > 1 || (lampInput && lampInput.files && lampInput.files.length > 0);
+            if (lampAktif && !hasExtraLamp) {
+                this.errorMsg = 'Lampiran diaktifkan: wajib mengunggah minimal 1 berkas lampiran.';
                 return;
             }
             this.errorMsg = '';
@@ -89,9 +97,9 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
                     <span>Kembali ke Daftar Surat Keluar</span>
                 </a>
-                <h1 class="text-2xl font-extrabold text-gray-900">Upload & Terbitkan Surat Keluar (.docx)</h1>
+                <h1 class="text-2xl font-extrabold text-gray-900">Upload &amp; Terbitkan Surat Keluar</h1>
                 <p class="text-xs text-gray-500 mt-0.5">
-                    Unggah dokumen surat asli Microsoft Word Anda, lalu lengkapi rincian informasi surat secara manual.
+                    Unggah dokumen surat (PDF, Word, atau Gambar), lalu lengkapi rincian informasi surat dan dapatkan kode verifikasi QR di footer dokumen.
                 </p>
             </div>
         </div>
@@ -129,8 +137,8 @@
                             1
                         </span>
                         <div>
-                            <h2 class="text-sm font-extrabold text-gray-900">Upload Surat Anda (.docx)</h2>
-                            <p class="text-[11px] text-gray-500">Pilih berkas surat Microsoft Word yang akan diterbitkan dan ditempel QR Code verifikasi</p>
+                            <h2 class="text-sm font-extrabold text-gray-900">Upload Berkas Surat (PDF / Word / Foto)</h2>
+                            <p class="text-[11px] text-gray-500">Pilih berkas surat yang akan diterbitkan dan ditempel QR Code verifikasi pada footer paling bawah dokumen</p>
                         </div>
                     </div>
                     <span x-show="uploadBerhasil" class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold flex items-center gap-1">

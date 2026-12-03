@@ -143,116 +143,91 @@
                         <p class="text-xs sm:text-sm font-semibold text-gray-900 mt-0.5 leading-relaxed">{{ $surat->perihal }}</p>
                     </div>
 
-                    <!-- Daftar Penandatangan Resmi (Jika Dicatat Manual) -->
-                    @if (!empty($surat->nama_penandatangan) && $surat->nama_penandatangan !== '-')
-                        <div class="border-b border-gray-100 pb-3 space-y-2">
-                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Penandatangan Resmi Dokumen</span>
-                            <div class="grid grid-cols-1 sm:grid-cols-{{ min(3, max(1, $surat->jumlah_penandatangan ?? 1)) }} gap-3">
-                                @php
-                                    $ttdList = $surat->tandaTangans->isNotEmpty() ? $surat->tandaTangans : collect([
-                                        (object)[
-                                             'nama_penandatangan' => $surat->nama_penandatangan,
-                                             'jabatan_penandatangan' => $surat->jabatan_penandatangan,
-                                             'waktu_ttd' => $surat->tandaTangan?->waktu_ttd,
-                                             'ip_address' => $surat->tandaTangan?->ip_address,
-                                        ]
-                                    ]);
-                                @endphp
-                                @foreach ($ttdList as $ttdItem)
-                                    @if ($ttdItem && $ttdItem->nama_penandatangan !== '-')
-                                        <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-1">
-                                            <span class="block text-xs sm:text-sm font-bold text-gray-900">{{ $ttdItem->nama_penandatangan }}</span>
-                                            <span class="block text-xs text-gray-500">{{ $ttdItem->jabatan_penandatangan }}</span>
-                                            @if ($ttdItem->waktu_ttd)
-                                                <div class="text-xs text-emerald-800 font-mono mt-1 pt-1 border-t border-emerald-100">
-                                                    ✓ Ditandatangani: <strong>{{ $ttdItem->waktu_ttd->timezone('Asia/Jakarta')->format('d-m-Y H:i:s') }} WIB</strong>
-                                                    <span class="block text-[11px] text-gray-400 font-sans">IP: {{ $ttdItem->ip_address }}</span>
-                                                </div>
-                                            @else
-                                                <span class="text-xs text-amber-700 font-medium">Tanda Tangan Basah / Fisik</span>
-                                            @endif
-                                        </div>
-                                    @endif
-                                @endforeach
-                            </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-gray-100 pb-3">
+                        <div>
+                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Keterangan Lampiran</span>
+                            <span class="block text-sm font-semibold text-gray-800 mt-0.5">{{ $surat->lampiran_teks ?: '-' }}</span>
                         </div>
-                    @endif
-
-                    <div class="border-b border-gray-100 pb-3">
-                        <span class="block text-gray-400 font-semibold uppercase text-[10px] tracking-wider">Keterangan Lampiran</span>
-                        <span class="block text-sm font-semibold text-gray-800 mt-0.5">{{ $surat->lampiran_teks ?: '-' }}</span>
+                        <div>
+                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Status Surat</span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 mt-0.5 uppercase">
+                                {{ $surat->status }}
+                            </span>
+                        </div>
                     </div>
 
-                    @if ($surat->file)
-                        <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between">
-                            <div class="flex items-center gap-2">
-                                <svg class="w-5 h-5 text-blue-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path></svg>
-                                <div>
-                                    <span class="block font-bold text-blue-950 text-xs">Berkas Lampiran Resmi ({{ $surat->lampiran_teks ?: 'Lampiran' }}):</span>
-                                    <span class="text-[11px] text-blue-800">{{ basename($surat->file) }}</span>
-                                </div>
-                            </div>
-                            
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span>Untuk menjaga kerahasiaan arsip pondok, dokumen lengkap hanya dapat dilihat melalui layanan resmi Sekretariat. Halaman ini menampilkan bukti keabsahan dokumen.</span>
+                    </div>
+                </div>
+            </div>
+
+        @elseif (!empty($suratMasuk))
+            <!-- Dokumen Surat Masuk Terverifikasi Sah -->
+            <div class="bg-white rounded-2xl border border-emerald-300 shadow-md overflow-hidden">
+                <div class="bg-emerald-950 p-6 sm:p-7 text-white text-center space-y-2 border-b border-emerald-900">
+                    <div class="w-12 h-12 mx-auto bg-emerald-900 border border-emerald-700 rounded-full flex items-center justify-center text-emerald-300 shadow-xs">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                    </div>
+                    <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-900 text-amber-300 text-[10px] font-bold uppercase tracking-wider border border-emerald-800">
+                        Surat Masuk Terarsip Sah
+                    </span>
+                    <h3 class="text-base sm:text-lg font-extrabold tracking-wide text-white uppercase">DOKUMEN SURAT MASUK TERDAFTAR</h3>
+                    <p class="text-xs text-emerald-200/90 max-w-md mx-auto leading-relaxed">
+                        Surat masuk ini tercatat resmi dalam buku agenda Sekretariat Pondok Pesantren Al-Falah Putra.
+                    </p>
+                </div>
+
+                <div class="p-5 sm:p-8 space-y-4 text-xs sm:text-sm text-gray-700">
+                    <div class="border-b border-gray-100 pb-4 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Nomor Agenda</span>
+                            <span class="block text-base sm:text-lg font-mono font-bold text-emerald-950 mt-0.5">{{ $suratMasuk->no_agenda }}</span>
                         </div>
-                    @endif
-
-                    @php
-                        $tampilanPath = $surat->file_final;
-                        $extTampilan = $tampilanPath ? strtolower(pathinfo($tampilanPath, PATHINFO_EXTENSION)) : '';
-                        if (empty($tampilanPath) || $extTampilan === 'docx') {
-                            $matchingPngs = glob(storage_path('app/public/surat-keluar/dokumen-' . $surat->id . '-*.png')) ?: [];
-                            if (! empty($matchingPngs)) {
-                                $tampilanPath = 'surat-keluar/' . basename($matchingPngs[0]);
-                                $extTampilan = 'png';
-                            } else {
-                                $matchingPdfs = glob(storage_path('app/public/surat-keluar/asli-pdf-' . $surat->id . '-*.pdf')) ?: [];
-                                if (! empty($matchingPdfs)) {
-                                    $tampilanPath = 'surat-keluar/' . basename($matchingPdfs[0]);
-                                    $extTampilan = 'pdf';
-                                }
-                            }
-                        }
-                        $isGambarAsli = in_array($extTampilan, ['png', 'jpg', 'jpeg', 'webp'], true);
-                    @endphp
-                    @if (! empty($surat->file_surat_asli))
-                        <div class="pt-3 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div>
-                                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900 block">Dokumen Surat Asli Resmi (Ber-QR Code)</span>
-                                    <span class="text-[11px] text-gray-500 font-medium">Hanya untuk pratinjau verifikasi keaslian naskah dokumen</span>
-                                </div>
-                                <span class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-semibold">
-                                    Pratinjau Resmi
-                                </span>
-                            </div>
-
-                            <div class="w-full bg-slate-100/90 p-2 sm:p-5 rounded-2xl border border-slate-200 overflow-x-auto flex flex-col items-center">
-                                <div id="docx-loading-verif" class="p-8 text-center space-y-2">
-                                    <div class="w-7 h-7 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                                    <p class="text-xs text-gray-600 font-medium">Memuat lembar dokumen Word asli...</p>
-                                </div>
-                                <div id="docx-target-verif" class="w-full flex justify-center items-center"></div>
-                            </div>
-                        </div>
-                    @elseif ($tampilanPath && ($isGambarAsli || $extTampilan === 'pdf'))
-                        <div class="pt-3 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Dokumen Surat Asli Resmi (Ber-QR Code)</span>
-                                <span class="text-[11px] text-gray-500 font-medium">Hanya untuk pratinjau verifikasi</span>
-                            </div>
-
-                            @if ($isGambarAsli)
-                                <!-- Tampilan asli sesuai Word seperti foto beserta QR & Kode Verifikasi -->
-                                <div class="w-full rounded-2xl overflow-hidden border-2 border-emerald-200 bg-gray-100 p-2 sm:p-4 shadow-inner">
-                                    <img src="{{ asset('storage/' . $tampilanPath) }}" alt="Dokumen Surat Resmi {{ $surat->no_surat }}" class="w-full h-auto rounded-lg shadow-md mx-auto bg-white" />
-                                </div>
-                            @elseif ($extTampilan === 'pdf')
-                                <div class="w-full h-[640px] rounded-2xl overflow-hidden border-2 border-emerald-200 bg-gray-100 shadow-inner">
-                                    <iframe src="{{ asset('storage/' . $tampilanPath) }}" class="w-full h-full" title="Dokumen Surat Resmi"></iframe>
-                                </div>
+                        <div class="flex items-center gap-2.5 bg-emerald-50/70 border border-emerald-200 px-3 py-2 rounded-xl">
+                            @if (!empty($qrCodeDataUri))
+                                <img src="{{ $qrCodeDataUri }}" alt="QR Verifikasi" class="w-12 h-12 sm:w-14 sm:h-14 rounded bg-white p-0.5 border border-emerald-100" />
                             @endif
+                            <div>
+                                <span class="block text-xs font-bold uppercase text-emerald-800">Kode Verifikasi:</span>
+                                <span class="font-mono text-sm sm:text-base font-extrabold text-emerald-950">{{ $suratMasuk->kode_verifikasi }}</span>
+                            </div>
                         </div>
-                    @endif
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-gray-100 pb-3">
+                        <div>
+                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Nomor Surat Asal</span>
+                            <span class="block font-semibold text-gray-800 mt-0.5">{{ $suratMasuk->no_surat }}</span>
+                        </div>
+                        <div>
+                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Pengirim</span>
+                            <span class="block font-semibold text-gray-800 mt-0.5">{{ $suratMasuk->pengirim }}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-gray-100 pb-3">
+                        <div>
+                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Tanggal Diterima</span>
+                            <span class="block font-semibold text-gray-800 mt-0.5">{{ $suratMasuk->tgl_diterima ? $suratMasuk->tgl_diterima->format('d-m-Y') : '-' }}</span>
+                        </div>
+                        <div>
+                            <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Jenis Surat</span>
+                            <span class="block font-semibold text-gray-800 mt-0.5">{{ $suratMasuk->kategori->nama ?? 'Surat Masuk' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="border-b border-gray-100 pb-3">
+                        <span class="block text-slate-500 font-semibold uppercase text-xs tracking-wider">Perihal</span>
+                        <p class="font-semibold text-gray-900 mt-0.5 leading-relaxed">{{ $suratMasuk->perihal }}</p>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        <span>Untuk menjaga kerahasiaan arsip pondok, berkas surat tidak dapat diunduh dari halaman verifikasi publik.</span>
+                    </div>
+                </div>
             </div>
 
         @elseif (!empty($suratUks))
@@ -487,161 +462,5 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-@if (! empty($surat->file_surat_asli))
-<style>
-    #docx-target-verif {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-    }
-    #docx-target-verif .docx-wrapper {
-        background: transparent !important;
-        padding: 0 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-    }
-    #docx-target-verif section.docx,
-    #docx-target-verif .docx {
-        background: white !important;
-        color: #0f172a !important;
-        border-radius: 4px;
-        box-sizing: border-box !important;
-    }
-    #docx-target-verif table {
-        max-width: 100% !important;
-    }
-    #docx-target-verif img {
-        max-width: 100% !important;
-        height: auto !important;
-    }
-</style>
-<script src="{{ asset('vendor/docx-preview/jszip.min.js') }}"></script>
-<script src="{{ asset('vendor/docx-preview/docx-preview.min.js') }}"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const docxUrl = "{{ asset('storage/' . $surat->file_surat_asli) }}";
-        const loadingEl = document.getElementById('docx-loading-verif');
-        const targetEl = document.getElementById('docx-target-verif');
-
-        function adjustDocxScale() {
-            if (!targetEl) return;
-            const sections = targetEl.querySelectorAll('section.docx, .docx');
-            if (!sections.length) return;
-
-            const parentContainer = targetEl.parentElement || targetEl;
-            const isMobile = window.innerWidth < 768;
-            const availableWidth = parentContainer.clientWidth - (isMobile ? 12 : 24);
-            if (availableWidth <= 20) return;
-
-            sections.forEach(function (sec) {
-                if (!sec.dataset.origWidth) {
-                    sec.dataset.origWidth = sec.offsetWidth || 794;
-                }
-                const origW = parseFloat(sec.dataset.origWidth) || 794;
-
-                if (!sec.dataset.origHeight) {
-                    sec.dataset.origHeight = sec.scrollHeight || sec.offsetHeight || 1123;
-                }
-                const origH = parseFloat(sec.dataset.origHeight) || 1123;
-
-                let wrap = sec.parentElement;
-                if (!wrap || !wrap.classList.contains('docx-page-scaler')) {
-                    wrap = document.createElement('div');
-                    wrap.className = 'docx-page-scaler';
-                    sec.parentNode.insertBefore(wrap, sec);
-                    wrap.appendChild(sec);
-                }
-
-                if (availableWidth < origW) {
-                    const scale = Math.max(0.30, availableWidth / origW);
-                    const scaledW = Math.round(origW * scale);
-                    const scaledH = Math.round(origH * scale);
-
-                    wrap.style.width = scaledW + 'px';
-                    wrap.style.height = scaledH + 'px';
-                    wrap.style.margin = '0 auto 1.5rem auto';
-                    wrap.style.position = 'relative';
-                    wrap.style.overflow = 'hidden';
-                    wrap.style.boxShadow = '0 4px 20px -2px rgba(0, 0, 0, 0.12)';
-                    wrap.style.borderRadius = '6px';
-                    wrap.style.maxWidth = '100%';
-
-                    sec.style.width = origW + 'px';
-                    sec.style.minWidth = origW + 'px';
-                    sec.style.maxWidth = origW + 'px';
-                    sec.style.height = origH + 'px';
-                    sec.style.position = 'absolute';
-                    sec.style.top = '0';
-                    sec.style.left = '0';
-                    sec.style.transformOrigin = 'top left';
-                    sec.style.transform = 'scale(' + scale + ')';
-                    sec.style.margin = '0';
-                    sec.style.boxShadow = 'none';
-                } else {
-                    wrap.style.width = origW + 'px';
-                    wrap.style.height = 'auto';
-                    wrap.style.margin = '0 auto 1.5rem auto';
-                    wrap.style.position = 'relative';
-                    wrap.style.overflow = 'visible';
-                    wrap.style.boxShadow = 'none';
-                    wrap.style.borderRadius = '0';
-                    wrap.style.maxWidth = '100%';
-
-                    sec.style.width = origW + 'px';
-                    sec.style.minWidth = origW + 'px';
-                    sec.style.maxWidth = origW + 'px';
-                    sec.style.height = 'auto';
-                    sec.style.position = 'relative';
-                    sec.style.top = '';
-                    sec.style.left = '';
-                    sec.style.transformOrigin = '';
-                    sec.style.transform = '';
-                    sec.style.margin = '0 auto 1.5rem auto';
-                    sec.style.boxShadow = '0 4px 25px -4px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)';
-                }
-            });
-        }
-
-        if (docxUrl && targetEl && window.docx) {
-            fetch(docxUrl)
-                .then(function(res) {
-                    if (!res.ok) throw new Error('Gagal mengambil file .docx');
-                    return res.blob();
-                })
-                .then(function(blob) {
-                    return window.docx.renderAsync(blob, targetEl, null, {
-                        inWrapper: true,
-                        ignoreWidth: false,
-                        ignoreHeight: false,
-                        breakPages: true,
-                        renderHeaders: true,
-                        renderFooters: true
-                    });
-                })
-                .then(function() {
-                    if (loadingEl) loadingEl.style.display = 'none';
-                    setTimeout(adjustDocxScale, 50);
-                    setTimeout(adjustDocxScale, 300);
-                })
-                .catch(function(err) {
-                    console.error('Gagal render docx preview verifikasi:', err);
-                    if (loadingEl) {
-                        loadingEl.innerHTML = '<p class="text-xs text-gray-500">Pratinjau naskah dokumen asli dapat dibuka melalui berkas resmi.</p>';
-                    }
-                });
-
-            window.addEventListener('resize', adjustDocxScale);
-            window.addEventListener('orientationchange', function () {
-                setTimeout(adjustDocxScale, 150);
-            });
-        }
-    });
-</script>
-@endif
 @endpush
 @endsection

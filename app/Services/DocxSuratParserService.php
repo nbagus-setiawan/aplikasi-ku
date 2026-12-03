@@ -810,8 +810,8 @@ class DocxSuratParserService
     }
 
     /**
-     * Sisipkan teks Kode Verifikasi resmi (font 11pt, rata kanan) ke dalam berkas .docx asli
-     * persis di bagian bawah naskah sebelum batas halaman/section, tanpa mengubah dokumen asli selain kode verifikasi.
+     * Sisipkan teks Kode Verifikasi resmi ke dalam footer dokumen Word (word/footer_sap.xml)
+     * agar berada tepat di footer paling bawah halaman, bukan di bawah area TTD naskah.
      */
     protected function injectVerificationCodeIntoDocx(string $docxPath, string $kodeVerifikasi): bool
     {
@@ -824,8 +824,73 @@ class DocxSuratParserService
             return false;
         }
 
+        $kodeClean = strtoupper(trim($kodeVerifikasi));
+        $footerPath = 'word/footer_sap.xml';
+        $relId = 'rIdFooterSap99';
+
+        $footerXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' .
+            '<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' .
+                '<w:p>' .
+                    '<w:pPr>' .
+                        '<w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="CBD5E1"/></w:pBdr>' .
+                        '<w:jc w:val="right"/>' .
+                        '<w:spacing w:before="60" w:after="0"/>' .
+                    '</w:pPr>' .
+                    '<w:r>' .
+                        '<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="18"/><w:color w:val="065F46"/></w:rPr>' .
+                        '<w:t xml:space="preserve">Terverifikasi Resmi • Kode: ' . htmlspecialchars($kodeClean, ENT_XML1, 'UTF-8') . '</w:t>' .
+                    '</w:r>' .
+                '</w:p>' .
+            '</w:ftr>';
+
+        $entries[$footerPath] = $footerXml;
+
+        // Daftarkan relasi footer pada word/_rels/document.xml.rels
+        $relsPath = 'word/_rels/document.xml.rels';
+        $relsXml = $entries[$relsPath] ?? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+        $relsXml = preg_replace('/<Relationships([^>]*)\/>/', '<Relationships$1></Relationships>', $relsXml) ?: $relsXml;
+        if (! str_contains($relsXml, $relId)) {
+            $newRel = '<Relationship Id="' . $relId . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer_sap.xml"/>';
+            $relsXml = str_replace('</Relationships>', $newRel . '</Relationships>', $relsXml);
+            $entries[$relsPath] = $relsXml;
+        }
+
+        // Daftarkan override content type pada [Content_Types].xml
+        if (! empty($entries['[Content_Types].xml']) && ! str_contains($entries['[Content_Types].xml'], '/word/footer_sap.xml')) {
+            $override = '<Override PartName="/word/footer_sap.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>';
+            $entries['[Content_Types].xml'] = str_replace('</Types>', $override . '</Types>', $entries['[Content_Types].xml']);
+        }
+
+        // Tautkan footer ke w:sectPr di word/document.xml
         $docXml = $entries['word/document.xml'];
-        $docXml = $this->appendVerificationCodeToDocumentXml($docXml, $kodeVerifikasi);
+        if (! str_contains($docXml, 'xmlns:r=') && str_contains($docXml, '<w:document')) {
+            $docXml = preg_replace(
+                '/(<w:document\b[^>]*?)>/',
+                '$1 xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">',
+                $docXml,
+                1
+            ) ?: $docXml;
+        }
+        $footerRef = '<w:footerReference w:type="default" r:id="' . $relId . '"/>';
+        if (! str_contains($docXml, $relId)) {
+            if (preg_match('/<w:sectPr\b[^>]*\/>/', $docXml)) {
+                $docXml = preg_replace(
+                    '/<w:sectPr(\b[^>]*?)\/>/',
+                    '<w:sectPr$1>' . $footerRef . '</w:sectPr>',
+                    $docXml,
+                    1
+                ) ?: $docXml;
+            } elseif (str_contains($docXml, '<w:sectPr')) {
+                $docXml = preg_replace(
+                    '/(<w:sectPr\b[^>]*>)/',
+                    '$1' . $footerRef,
+                    $docXml,
+                    1
+                ) ?: $docXml;
+            } elseif (str_contains($docXml, '</w:body>')) {
+                $docXml = str_replace('</w:body>', '<w:sectPr>' . $footerRef . '</w:sectPr></w:body>', $docXml);
+            }
+        }
         $entries['word/document.xml'] = $docXml;
 
         return $this->writeZipEntries($docxPath, $entries);
@@ -1108,33 +1173,8 @@ class DocxSuratParserService
         }
 
         $page1Path = $pages[0];
-
-        // Sebagai proteksi ganda: pastikan badge QR Code tampak jelas di pojok kanan bawah
-        if (function_exists('imagecreatefrompng') && is_file($badgePngPath)) {
-            $docImg = @imagecreatefrompng($page1Path);
-            $badgeImg = @imagecreatefrompng($badgePngPath);
-            if ($docImg && $badgeImg) {
-                $docW = imagesx($docImg);
-                $docH = imagesy($docImg);
-                $bW = imagesx($badgeImg);
-                $bH = imagesy($badgeImg);
-
-                // Ukuran badge sekitar 16% lebar halaman
-                $targetW = (int) round($docW * 0.16);
-                $targetH = (int) round(($targetW / $bW) * $bH);
-
-                $marginRight = (int) round($docW * 0.05);
-                $marginBottom = (int) round($docH * 0.05);
-
-                $destX = $docW - $targetW - $marginRight;
-                $destY = $docH - $targetH - $marginBottom;
-
-                imagecopyresampled($docImg, $badgeImg, $destX, $destY, 0, 0, $targetW, $targetH, $bW, $bH);
-                imagepng($docImg, $page1Path);
-                imagedestroy($docImg);
-                imagedestroy($badgeImg);
-            }
-        }
+        $verifikasiUrl = url('/verifikasi/' . $suratKeluar->kode_verifikasi);
+        $this->stampPageBottomFooter($page1Path, $verifikasiUrl, $suratKeluar->kode_verifikasi, false);
 
         $savedImageRel = 'surat-keluar/dokumen-' . ($suratKeluar->id ?: time()) . '-' . Str::random(4) . '.png';
         Storage::disk('public')->put($savedImageRel, file_get_contents($page1Path));
@@ -1143,6 +1183,254 @@ class DocxSuratParserService
             'image' => $savedImageRel,
             'pdf' => $savedPdfRel,
         ];
+    }
+
+    /**
+     * Hasilkan strip footer horizontal tipis untuk bagian paling bawah halaman dokumen:
+     * berisi mini QR Code di kiri + Kode Verifikasi & tautan resmi pondok.
+     */
+    public function generateFooterStripPng(string $url, string $kodeVerifikasi, int $targetWidthPx, string $targetPngPath): bool
+    {
+        $w = max(500, $targetWidthPx);
+        $h = max(58, (int) round($w * 0.056));
+
+        $qrTemp = $targetPngPath . '.qr_tmp.png';
+        $ok = $this->generateQrPngFile($url, $qrTemp);
+        if (! $ok || ! is_file($qrTemp) || ! function_exists('imagecreatefrompng')) {
+            return false;
+        }
+
+        $qrImg = @imagecreatefrompng($qrTemp);
+        @unlink($qrTemp);
+        if (! $qrImg) {
+            return false;
+        }
+
+        $strip = imagecreatetruecolor($w, $h);
+        $white = imagecolorallocate($strip, 255, 255, 255);
+        $emeraldLine = imagecolorallocate($strip, 20, 83, 45);
+        $softEmerald = imagecolorallocate($strip, 4, 120, 87);
+        $slate = imagecolorallocate($strip, 51, 65, 85);
+        $dark = imagecolorallocate($strip, 15, 23, 42);
+
+        imagefilledrectangle($strip, 0, 0, $w - 1, $h - 1, $white);
+        imagefilledrectangle($strip, 0, 0, $w - 1, 1, $emeraldLine);
+
+        $marginX = max(18, (int) round($w * 0.04));
+        $qrTarget = max(36, $h - 12);
+        $qrY = (int) floor(($h - $qrTarget) / 2);
+
+        imagecopyresampled(
+            $strip,
+            $qrImg,
+            $marginX,
+            $qrY,
+            0,
+            0,
+            $qrTarget,
+            $qrTarget,
+            imagesx($qrImg),
+            imagesy($qrImg)
+        );
+        imagedestroy($qrImg);
+
+        $textX = $marginX + $qrTarget + 14;
+        $line1 = 'DOKUMEN TERVERIFIKASI • KODE: ' . strtoupper(trim($kodeVerifikasi));
+        $line2 = 'PP. Salafiyah Al-Falah Putra • Cek Keaslian: ' . $url;
+
+        $font1 = $w >= 1000 ? 4 : 3;
+        $font2 = $w >= 1000 ? 3 : 2;
+        $y1 = max(8, (int) round($h * 0.22));
+        $y2 = $y1 + imagefontheight($font1) + 4;
+
+        imagestring($strip, $font1, $textX, $y1, $line1, $dark);
+        imagestring($strip, $font2, $textX, min($h - imagefontheight($font2) - 4, $y2), $line2, $softEmerald ?: $slate);
+
+        imagepng($strip, $targetPngPath);
+        imagedestroy($strip);
+
+        return is_file($targetPngPath) && filesize($targetPngPath) > 0;
+    }
+
+    /**
+     * Tempelkan strip verifikasi pada footer paling bawah satu halaman PNG.
+     */
+    protected function stampPageBottomFooter(
+        string $pagePngPath,
+        string $verifikasiUrl,
+        string $kodeVerifikasi,
+        bool $extendCanvas = false
+    ): bool {
+        if (! function_exists('imagecreatefrompng') || ! is_file($pagePngPath)) {
+            return false;
+        }
+
+        $srcImg = @imagecreatefrompng($pagePngPath);
+        if (! $srcImg) {
+            return false;
+        }
+
+        $docW = imagesx($srcImg);
+        $docH = imagesy($srcImg);
+        $stripPath = $pagePngPath . '.footer_strip.png';
+
+        if (! $this->generateFooterStripPng($verifikasiUrl, $kodeVerifikasi, $docW, $stripPath)) {
+            imagedestroy($srcImg);
+            return false;
+        }
+
+        $stripImg = @imagecreatefrompng($stripPath);
+        @unlink($stripPath);
+        if (! $stripImg) {
+            imagedestroy($srcImg);
+            return false;
+        }
+
+        $sW = imagesx($stripImg);
+        $sH = imagesy($stripImg);
+
+        if ($extendCanvas) {
+            $out = imagecreatetruecolor($docW, $docH + $sH);
+            $white = imagecolorallocate($out, 255, 255, 255);
+            imagefilledrectangle($out, 0, 0, $docW - 1, $docH + $sH - 1, $white);
+            imagecopy($out, $srcImg, 0, 0, 0, 0, $docW, $docH);
+            imagecopy($out, $stripImg, 0, $docH, 0, 0, min($docW, $sW), $sH);
+            imagepng($out, $pagePngPath);
+            imagedestroy($out);
+        } else {
+            $destY = max(0, $docH - $sH);
+            imagecopy($srcImg, $stripImg, 0, $destY, 0, 0, min($docW, $sW), $sH);
+            imagepng($srcImg, $pagePngPath);
+        }
+
+        imagedestroy($srcImg);
+        imagedestroy($stripImg);
+
+        return true;
+    }
+
+    /**
+     * Proses dokumen unggahan (PDF / Word / Gambar) agar memiliki stempel QR & Kode Verifikasi
+     * tepat di bagian footer paling bawah dokumen.
+     */
+    public function stampUploadedDocumentFooter(
+        string $sourceRelativePath,
+        string $kodeVerifikasi,
+        string $targetFolder = 'surat-keluar-final'
+    ): ?string {
+        if ($sourceRelativePath === '' || $kodeVerifikasi === '') {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+        if (! $disk->exists($sourceRelativePath)) {
+            return null;
+        }
+
+        $absSource = $disk->path($sourceRelativePath);
+        $ext = strtolower(pathinfo($sourceRelativePath, PATHINFO_EXTENSION));
+        $verifikasiUrl = url('/verifikasi/' . $kodeVerifikasi);
+        $disk->makeDirectory($targetFolder);
+
+        // 1. Jika gambar (JPG/PNG/WEBP): tambah footer di bagian paling bawah & simpan PNG berstempel
+        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            if (! function_exists('imagecreatefromstring')) {
+                return null;
+            }
+            $binary = $disk->get($sourceRelativePath);
+            $img = $binary ? @imagecreatefromstring($binary) : false;
+            if (! $img) {
+                return null;
+            }
+            $tempPng = storage_path('app/temp/sap-img-' . Str::random(10) . '.png');
+            @mkdir(dirname($tempPng), 0775, true);
+            imagepng($img, $tempPng);
+            imagedestroy($img);
+
+            try {
+                if (! $this->stampPageBottomFooter($tempPng, $verifikasiUrl, $kodeVerifikasi, true)) {
+                    return null;
+                }
+                $relOut = $targetFolder . '/verif-' . Str::random(20) . '.png';
+                Storage::disk('public')->put($relOut, file_get_contents($tempPng));
+                return $relOut;
+            } finally {
+                @unlink($tempPng);
+            }
+        }
+
+        // Di unit test hindari pemanggilan subprocess berat (soffice/pdftoppm)
+        if (! function_exists('exec') || app()->runningUnitTests()) {
+            return null;
+        }
+
+        $tempDir = storage_path('app/temp/sap-footer-' . Str::random(10));
+        @mkdir($tempDir, 0775, true);
+
+        try {
+            $pdfSource = null;
+
+            if ($ext === 'pdf') {
+                $pdfSource = $tempDir . '/source.pdf';
+                copy($absSource, $pdfSource);
+            } elseif (in_array($ext, ['docx', 'doc'], true)) {
+                $workingDoc = $tempDir . '/source.' . $ext;
+                copy($absSource, $workingDoc);
+                if ($ext === 'docx') {
+                    $this->injectVerificationCodeIntoDocx($workingDoc, $kodeVerifikasi);
+                }
+                $loProfile = $tempDir . '/lo-profile';
+                $cmd = sprintf(
+                    'soffice %s --headless --convert-to pdf --outdir %s %s 2>&1',
+                    escapeshellarg('-env:UserInstallation=file://' . $loProfile),
+                    escapeshellarg($tempDir),
+                    escapeshellarg($workingDoc)
+                );
+                @\exec($cmd);
+                $cand = $tempDir . '/source.pdf';
+                if (is_file($cand)) {
+                    $pdfSource = $cand;
+                }
+            }
+
+            if (! $pdfSource || ! is_file($pdfSource)) {
+                return null;
+            }
+
+            $ppmPrefix = $tempDir . '/page';
+            $ppmCmd = sprintf('pdftoppm -png -r 150 %s %s 2>&1', escapeshellarg($pdfSource), escapeshellarg($ppmPrefix));
+            @\exec($ppmCmd);
+
+            $pages = glob($tempDir . '/page*.png') ?: [];
+            sort($pages);
+            if (empty($pages)) {
+                return null;
+            }
+
+            foreach ($pages as $pagePath) {
+                $this->stampPageBottomFooter($pagePath, $verifikasiUrl, $kodeVerifikasi, false);
+            }
+
+            // Gabungkan kembali semua halaman PNG berstempel menjadi PDF via Python PIL
+            $stampedPdf = $tempDir . '/final.pdf';
+            $pyCmd = sprintf(
+                'python3 -c %s %s %s 2>&1',
+                escapeshellarg('import sys, glob; from PIL import Image; files = sorted(glob.glob(sys.argv[1])); imgs = [Image.open(f).convert("RGB") for f in files]; imgs[0].save(sys.argv[2], save_all=True, append_images=imgs[1:], resolution=150.0) if imgs else None'),
+                escapeshellarg($tempDir . '/page*.png'),
+                escapeshellarg($stampedPdf)
+            );
+            @\exec($pyCmd);
+
+            if (is_file($stampedPdf) && filesize($stampedPdf) > 0) {
+                $relPdf = $targetFolder . '/verif-' . Str::random(20) . '.pdf';
+                Storage::disk('public')->put($relPdf, file_get_contents($stampedPdf));
+                return $relPdf;
+            }
+
+            return null;
+        } finally {
+            $this->cleanupDirectory($tempDir);
+        }
     }
 
     /**

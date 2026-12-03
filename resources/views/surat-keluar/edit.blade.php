@@ -512,103 +512,15 @@
 
                             <!-- PENANDATANGAN -->
                             <div class="mt-6 pt-3 pb-12">
-                                <template x-if="jmlTtd === 1">
-                                    <div class="grid grid-cols-2 text-center text-[11pt]">
-                                        <div></div>
-                                        <div class="flex flex-col items-center">
-                                            <input type="text" x-model="jabatanTtd1" class="w-full text-center bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                            <div @click="if (metodeTtd === 'digital') bukaModalTtd(1)"
-                                                 class="w-[3.9cm] h-[2.6cm] my-1.5 flex items-center justify-center rounded-lg border border-dashed border-emerald-400 cursor-pointer">
-                                                <template x-if="sig1"><img :src="sig1" class="max-w-[3.9cm] max-h-[2.6cm] object-contain" /></template>
-                                                <template x-if="!sig1"><span class="text-[10px] font-sans text-emerald-700 font-semibold">Klik TTD</span></template>
-                                            </div>
-                                            <input type="text" x-model="namaTtd1" class="w-full text-center font-bold underline bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                        </div>
-                                    </div>
-                                </template>
-                                <template x-if="jmlTtd === 2">
-                                    <div class="grid grid-cols-2 gap-6 text-center text-[11pt]">
-                                        <div class="flex flex-col items-center">
-                                            <input type="text" x-model="jabatanTtd1" class="w-full text-center bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                            <div @click="if (metodeTtd === 'digital') bukaModalTtd(1)" class="w-[3.9cm] h-[2.6cm] my-1.5 flex items-center justify-center rounded-lg border border-dashed border-emerald-400 cursor-pointer">
-                                                <template x-if="sig1"><img :src="sig1" class="max-w-[3.9cm] max-h-[2.6cm] object-contain" /></template>
-                                                <template x-if="!sig1"><span class="text-[10px] font-sans text-emerald-700 font-semibold">Klik TTD 1</span></template>
-                                            </div>
-                                            <input type="text" x-model="namaTtd1" class="w-full text-center font-bold underline bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                        </div>
-                                        <div class="flex flex-col items-center">
-                                            <input type="text" x-model="jabatanTtd2" class="w-full text-center bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                            <div @click="if (metodeTtd === 'digital') bukaModalTtd(2)" class="w-[3.9cm] h-[2.6cm] my-1.5 flex items-center justify-center rounded-lg border border-dashed border-blue-400 cursor-pointer">
-                                                <template x-if="sig2"><img :src="sig2" class="max-w-[3.9cm] max-h-[2.6cm] object-contain" /></template>
-                                                <template x-if="!sig2"><span class="text-[10px] font-sans text-blue-700 font-semibold">Klik TTD 2</span></template>
-                                            </div>
-                                            <input type="text" x-model="namaTtd2" class="w-full text-center font-bold underline bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                        </div>
-                                    </div>
-                                </template>
-                                <template x-if="jmlTtd === 3">
-                                    <div class="space-y-4 text-center text-[10.5pt]">
-                                        <div class="flex flex-col items-center max-w-xs mx-auto">
-                                            <div class="italic text-[10pt]">Mengetahui,</div>
-                                            <input type="text" x-model="jabatanTtd1" class="w-full text-center bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                            <div @click="if (metodeTtd === 'digital') bukaModalTtd(1)" class="w-[3.9cm] h-[2.4cm] my-1 flex items-center justify-center rounded-lg border border-dashed border-emerald-400 cursor-pointer">
-                                                <template x-if="sig1"><img :src="sig1" class="max-w-[3.9cm] max-h-[2.4cm] object-contain" /></template>
-                                                <template x-if="!sig1"><span class="text-[10px] font-sans text-emerald-700 font-semibold">Klik TTD 1</span></template>
-                                            </div>
-                                            <input type="text" x-model="namaTtd1" class="w-full text-center font-bold underline bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                        </div>
-                                        <div class="grid grid-cols-2 gap-6">
-                                            <div class="flex flex-col items-center">
-                                                <input type="text" x-model="jabatanTtd2" class="w-full text-center bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                                <div @click="if (metodeTtd === 'digital') bukaModalTtd(2)" class="w-[3.9cm] h-[2.4cm] my-1 flex items-center justify-center rounded-lg border border-dashed border-blue-400 cursor-pointer">
-                                                    <template x-if="sig2"><img :src="sig2" class="max-w-[3.9cm] max-h-[2.4cm] object-contain" /></template>
-                                                    <template x-if="!sig2"><span class="text-[10px] font-sans text-blue-700 font-semibold">Klik TTD 2</span></template>
-                                                </div>
-                                                <input type="text" x-model="namaTtd2" class="w-full text-center font-bold underline bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                            </div>
-                                            <div class="flex flex-col items-center">
-                                                <input type="text" x-model="jabatanTtd3" class="w-full text-center bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                                <div @click="if (metodeTtd === 'digital') bukaModalTtd(3)" class="w-[3.9cm] h-[2.4cm] my-1 flex items-center justify-center rounded-lg border border-dashed border-purple-400 cursor-pointer">
-                                                    <template x-if="sig3"><img :src="sig3" class="max-w-[3.9cm] max-h-[2.4cm] object-contain" /></template>
-                                                    <template x-if="!sig3"><span class="text-[10px] font-sans text-purple-700 font-semibold">Klik TTD 3</span></template>
-                                                </div>
-                                                <input type="text" x-model="namaTtd3" class="w-full text-center font-bold underline bg-amber-50/60 border-b border-dashed border-emerald-600 focus:outline-none px-1 py-0" style="font-family: inherit;" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </template>
+                                <div class="mt-4 pt-2 text-right text-[10pt] text-emerald-800 font-semibold">
+                                    Kode Verifikasi QR akan terpasang pada footer paling bawah dokumen: {{ $suratKeluar->kode_verifikasi }}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
         </form>
-
-        <!-- MODAL KANVAS TANDA TANGAN DIGITAL -->
-        <div x-show="signModalOpen" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4">
-            <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl" @click.away="signModalOpen = false">
-                <div class="flex items-center justify-between border-b pb-2.5">
-                    <div>
-                        <h3 class="font-extrabold text-sm text-gray-900">Goreskan Tanda Tangan Digital</h3>
-                        <p class="text-xs text-emerald-700 font-semibold">Penandatangan <span x-text="signTargetUrutan"></span></p>
-                    </div>
-                    <button type="button" @click="signModalOpen = false" class="text-gray-400 hover:text-gray-700 font-bold">✕</button>
-                </div>
-                <div class="flex flex-col items-center space-y-2">
-                    <div class="w-[330px] h-[220px] border-2 border-dashed border-emerald-500 rounded-xl bg-white overflow-hidden shadow-inner">
-                        <canvas id="modalSignatureCanvas" class="touch-none w-full h-full cursor-crosshair bg-white"></canvas>
-                    </div>
-                    <div class="flex items-center justify-between w-[330px] text-xs">
-                        <span class="text-[11px] text-gray-400">Gunakan jari atau mouse</span>
-                        <button type="button" onclick="window.clearModalSignaturePad()" class="text-rose-600 hover:underline font-bold">Bersihkan</button>
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2 pt-2 border-t">
-                    <button type="button" @click="signModalOpen = false" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-xl text-xs font-bold transition shadow-2xs">Batal</button>
-                    <button type="button" @click="simpanGoresanModal()" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition shadow-xs">✓ Tempel ke Kertas Surat</button>
-                </div>
-            </div>
-        </div>
 
         <!-- MODAL SIMPAN SEBAGAI TEMPLATE -->
         <div x-show="showTemplateModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-4">
@@ -635,37 +547,4 @@
             </div>
         </div>
     </div>
-
-    @push('scripts')
-    <script src="{{ asset('js/signature_pad.umd.min.js') }}"></script>
-    <script>
-        window.modalSigPad = null;
-        window.initModalSignaturePad = function() {
-            setTimeout(() => {
-                const canvas = document.getElementById('modalSignatureCanvas');
-                if (!canvas) return;
-                const ratio = Math.max(window.devicePixelRatio || 1, 1);
-                canvas.width = (canvas.offsetWidth || 330) * ratio;
-                canvas.height = (canvas.offsetHeight || 220) * ratio;
-                canvas.getContext('2d').scale(ratio, ratio);
-
-                window.modalSigPad = new SignaturePad(canvas, {
-                    backgroundColor: 'rgb(255, 255, 255)',
-                    penColor: 'rgb(15, 23, 42)',
-                    minWidth: 1.5,
-                    maxWidth: 3.5
-                });
-            }, 60);
-        };
-
-        window.clearModalSignaturePad = function() {
-            if (window.modalSigPad) window.modalSigPad.clear();
-        };
-
-        window.getModalSignatureData = function() {
-            if (!window.modalSigPad || window.modalSigPad.isEmpty()) return null;
-            return window.modalSigPad.toDataURL('image/png');
-        };
-    </script>
-    @endpush
 </x-app-layout>

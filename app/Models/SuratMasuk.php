@@ -16,6 +16,7 @@ class SuratMasuk extends Model
 
     protected $fillable = [
         'no_agenda',
+        'kode_verifikasi',
         'no_surat',
         'tgl_surat',
         'tgl_diterima',
@@ -27,6 +28,7 @@ class SuratMasuk extends Model
         'file',
         'file_surat_asli',
         'file_lampiran',
+        'file_final',
         'disposisi',
         'status_disposisi',
         'user_id',
@@ -36,6 +38,18 @@ class SuratMasuk extends Model
         'tgl_surat' => 'date',
         'tgl_diterima' => 'date',
     ];
+
+    public static function generateUniqueKodeVerifikasi(): string
+    {
+        do {
+            $kode = strtoupper(\Illuminate\Support\Str::random(8));
+        } while (
+            self::withTrashed()->where('kode_verifikasi', $kode)->exists()
+            || SuratKeluar::withTrashed()->where('kode_verifikasi', $kode)->exists()
+        );
+
+        return $kode;
+    }
 
     public function kategori(): BelongsTo
     {

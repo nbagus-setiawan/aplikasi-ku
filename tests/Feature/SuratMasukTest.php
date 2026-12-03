@@ -114,8 +114,11 @@ class SuratMasukTest extends TestCase
 
     public function test_sekretaris_dapat_mengedit_data_surat_masuk(): void
     {
+        Storage::fake('public');
+
         $surat = SuratMasuk::create([
             'no_agenda' => '001',
+            'kode_verifikasi' => 'EDITSM01',
             'no_surat' => 'OLD/001/2026',
             'tgl_surat' => '2026-10-01',
             'tgl_diterima' => '2026-10-02',
@@ -125,6 +128,22 @@ class SuratMasukTest extends TestCase
             'user_id' => $this->user->id,
         ]);
 
+        // Mengaktifkan lampiran tanpa file harus gagal
+        $gagal = $this->actingAs($this->user)
+            ->put(route('admin.surat-masuk.update', $surat), [
+                'no_surat' => 'NEW/001/2026',
+                'tgl_surat' => '2026-10-01',
+                'tgl_diterima' => '2026-10-02',
+                'tempat_surat' => 'Gelumbang',
+                'pengirim' => 'Pengirim Baru',
+                'perihal' => 'Perihal Baru',
+                'lampiran_teks' => '2 Berkas',
+                'status_disposisi' => 'selesai',
+            ]);
+        $gagal->assertSessionHasErrors('lampiran_berkas');
+
+        // Dengan lampiran berkas, update berhasil
+        $lampiran = UploadedFile::fake()->create('lampiran-sm.pdf', 100, 'application/pdf');
         $response = $this->actingAs($this->user)
             ->put(route('admin.surat-masuk.update', $surat), [
                 'no_surat' => 'NEW/001/2026',
@@ -134,6 +153,7 @@ class SuratMasukTest extends TestCase
                 'pengirim' => 'Pengirim Baru',
                 'perihal' => 'Perihal Baru',
                 'lampiran_teks' => '2 Berkas',
+                'lampiran_berkas' => [$lampiran],
                 'status_disposisi' => 'selesai',
             ]);
 

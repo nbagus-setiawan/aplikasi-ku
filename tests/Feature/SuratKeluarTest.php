@@ -7,6 +7,8 @@ use App\Models\Pengaturan;
 use App\Models\SuratKeluar;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -197,8 +199,11 @@ class SuratKeluarTest extends TestCase
         $this->assertStringContainsString('SU.01', $surat->no_surat);
     }
 
-    public function test_sekretaris_dapat_membuat_surat_keluar_dengan_kertas_f4_dan_tiga_penandatangan(): void
+    public function test_sekretaris_dapat_membuat_surat_keluar_dengan_kertas_f4_tanpa_isi_ketik(): void
     {
+        Storage::fake('public');
+        $dokumen = UploadedFile::fake()->create('surat-kelulusan.pdf', 150, 'application/pdf');
+
         $response = $this->actingAs($this->user)->post(route('admin.surat-keluar.store'), [
             'tgl_surat' => '2026-10-12',
             'tujuan' => 'Masyarakat Luas',
@@ -206,14 +211,7 @@ class SuratKeluarTest extends TestCase
             'kode_jenis_surat' => 'SPb.02',
             'ukuran_kertas' => 'f4',
             'margin' => 'ringkas',
-            'jumlah_penandatangan' => 3,
-            'nama_penandatangan' => 'Ust. Fauzi, S.Pd.I',
-            'jabatan_penandatangan' => 'Sekretaris Panitia',
-            'penandatangan_2_nama' => 'Ust. Zulkifli, M.Ag',
-            'penandatangan_2_jabatan' => 'Ketua Panitia',
-            'penandatangan_3_nama' => 'KH. Syamsuni',
-            'penandatangan_3_jabatan' => 'Pimpinan Pondok Pesantren',
-            'isi' => '<p>Diumumkan kepada seluruh santri...</p>',
+            'file_surat_asli' => $dokumen,
             'kode_verifikasi' => 'F4KERTAS',
         ]);
 
@@ -221,36 +219,44 @@ class SuratKeluarTest extends TestCase
         $surat = SuratKeluar::where('kode_verifikasi', 'F4KERTAS')->first();
         $this->assertNotNull($surat);
         $this->assertEquals('f4', $surat->ukuran_kertas);
-        $this->assertEquals(3, $surat->jumlah_penandatangan);
-        $this->assertCount(3, $surat->penandatangans);
+        $this->assertNull($surat->metode_ttd);
+        $this->assertNotNull($surat->file_surat_asli);
+        $response->assertRedirect(route('admin.surat-keluar.show', $surat));
     }
 
-    public function test_sekretaris_dapat_menandatangani_langsung_pada_kanvas_form_surat(): void
+    public function test_mengaktifkan_lampiran_wajib_mengupload_berkas_lampiran_pada_surat_keluar(): void
     {
-        $dummySig = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAABkCAYAAAC9D2iBAAAgAElEQVR4Xu2dB5wdVfX/P3dur69tM9vzpvdOSCCFkEpRihQVxAqKFRsWFCuCv8WKDQsKKqJIEUQpCgqEIi2BBEghjfTelu312+7c/3Nn337fvHkvu2lZ3G/m+w8k2dy5c+4533K+53vOqQCj0Wg0Go1GozF9sHq9Ao1Go9FoNBrThkaHaTQajUaj0Wh0mEaj0Wh0mEaj0WgaHaTQajUaj0Wh0mEaj0Wh0mEaj0Wh0mEaj0WgaHaTQajUaj0Wh0';
+        Storage::fake('public');
 
-        $response = $this->actingAs($this->user)->post(route('admin.surat-keluar.store'), [
+        $gagal = $this->actingAs($this->user)->post(route('admin.surat-keluar.store'), [
             'tgl_surat' => '2026-10-12',
             'tujuan' => 'Dinas Pendidikan',
             'perihal' => 'Surat Rekomendasi',
             'kode_jenis_surat' => 'SRk.01',
-            'isi' => '<p>Rekomendasi beasiswa santri...</p>',
-            'nama_penandatangan' => 'KH. Syamsuni',
-            'jabatan_penandatangan' => 'Pimpinan Pondok',
-            'data_ttd_langsung' => $dummySig,
-            'kode_verifikasi' => 'TTDASLI1',
+            'ada_lampiran' => '1',
+            'lampiran_teks' => '1 Berkas',
         ]);
 
-        $response->assertSessionHasNoErrors();
-        $surat = SuratKeluar::where('kode_verifikasi', 'TTDASLI1')->first();
-        $this->assertNotNull($surat);
-        $this->assertEquals('digital', $surat->metode_ttd);
-        $this->assertEquals('sudah', $surat->status_ttd);
+        $gagal->assertSessionHasErrors('lampiran_berkas');
 
-        $this->assertDatabaseHas('tanda_tangans', [
-            'surat_keluar_id' => $surat->id,
-            'urutan' => 1,
-            'nama_penandatangan' => 'KH. Syamsuni',
+        $lampiran = UploadedFile::fake()->create('lampiran-rekomendasi.pdf', 120, 'application/pdf');
+        $sukses = $this->actingAs($this->user)->post(route('admin.surat-keluar.store'), [
+            'tgl_surat' => '2026-10-12',
+            'tujuan' => 'Dinas Pendidikan',
+            'perihal' => 'Surat Rekomendasi',
+            'kode_jenis_surat' => 'SRk.01',
+            'ada_lampiran' => '1',
+            'lampiran_teks' => '1 Berkas',
+            'lampiran_berkas' => [$lampiran],
+            'kode_verifikasi' => 'LAMPWAJB',
+        ]);
+
+        $sukses->assertSessionHasNoErrors();
+        $surat = SuratKeluar::where('kode_verifikasi', 'LAMPWAJB')->first();
+        $this->assertNotNull($surat);
+        $this->assertDatabaseHas('dokumen_lampirans', [
+            'attachable_id' => $surat->id,
+            'attachable_type' => SuratKeluar::class,
         ]);
     }
 
@@ -262,12 +268,8 @@ class SuratKeluarTest extends TestCase
             'tujuan' => 'Kemenag Kab. Muara Enim',
             'perihal' => 'Validasi Data',
             'kategori_id' => $this->kategori->id,
-            'isi' => 'Isi surat...',
-            'nama_penandatangan' => 'H. M. Arsyad',
-            'jabatan_penandatangan' => 'Sekretaris',
             'status' => 'draft',
-            'status_ttd' => 'belum',
-            'kode_verifikasi' => Str::random(32),
+            'kode_verifikasi' => Str::random(8),
             'user_id' => $this->user->id,
         ]);
 
@@ -278,27 +280,21 @@ class SuratKeluarTest extends TestCase
         $response->assertSee('002/SPm.01/AF-PA/X/2026');
     }
 
-    public function test_sekretaris_dapat_membuat_surat_dengan_tempat_lampiran_dan_aksi_siap_kirim_serta_ttd_multi_penandatangan(): void
+    public function test_sekretaris_dapat_membuat_surat_dengan_tempat_lampiran_berkas_dan_status_siap_kirim(): void
     {
-        $dummySig = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPoAAABkCAYAAAC9D2iBAAAgAElEQVR4Xu2dB5wdVfX/P3dur69tM9vzpvdOSCCFkEpRihQVxAqKFRsWFCuCv8WKDQsKKqJIEUQpCgqEIi2BBEghjfTelu312+7c/3Nn337fvHkvu2lZ3G/m+w8k2dy5c+4533K+53vOqQCj0Wg0Go1GozF9sHq9Ao1Go9FoNBrThkaHaTQajUaj0Wh0mEaj0Wh0mEaj0WgaHaTQajUaj0Wh0mEaj0Wh0mEaj0Wh0mEaj0WgaHaTQajUaj0Wh0';
+        Storage::fake('public');
+        $lampiranFile = UploadedFile::fake()->create('jadwal-haflah.pdf', 100, 'application/pdf');
 
         $response = $this->actingAs($this->user)->post(route('admin.surat-keluar.store'), [
             'tgl_surat' => '2026-10-18',
             'tempat_surat' => 'Putak',
+            'ada_lampiran' => '1',
             'lampiran_teks' => '2 (Dua) Lembar',
+            'lampiran_berkas' => [$lampiranFile],
             'tujuan' => 'Wali Santri',
             'perihal' => 'Undangan Haflah',
             'kode_jenis_surat' => 'SU.02',
-            'jumlah_penandatangan' => 2,
-            'nama_penandatangan' => 'Ust. Ahmad',
-            'jabatan_penandatangan' => 'Ketua Panitia',
-            'penandatangan_2_nama' => 'K.H. Mursyidi',
-            'penandatangan_2_jabatan' => 'Pengasuh Pondok',
-            'metode_ttd_pilihan' => 'digital',
-            'data_ttd_langsung' => $dummySig,
-            'data_ttd_2' => $dummySig,
             'aksi_simpan' => 'siap_kirim',
-            'isi' => '<p>Undangan resmi menghadiri Haflah...</p>',
             'kode_verifikasi' => 'SIAP1234',
         ]);
 
@@ -308,15 +304,14 @@ class SuratKeluarTest extends TestCase
         $this->assertEquals('Putak', $surat->tempat_surat);
         $this->assertEquals('2 (Dua) Lembar', $surat->lampiran_teks);
         $this->assertEquals('terkirim', $surat->status);
-        $this->assertEquals('sudah', $surat->status_ttd);
-        $this->assertDatabaseHas('tanda_tangans', [
-            'surat_keluar_id' => $surat->id,
-            'urutan' => 2,
-            'nama_penandatangan' => 'K.H. Mursyidi',
+        $this->assertNull($surat->metode_ttd);
+        $this->assertDatabaseHas('dokumen_lampirans', [
+            'attachable_id' => $surat->id,
+            'attachable_type' => SuratKeluar::class,
         ]);
     }
 
-    public function test_deteksi_otomatis_dari_upload_file_dan_verifikasi_menampilkan_file(): void
+    public function test_deteksi_otomatis_dari_upload_file_dan_verifikasi_read_only(): void
     {
         $naskah = "Nomor : .../SPm.01/AF-PA/X/2026\n"
             . "Lampiran : 2 Lembar\n"
@@ -342,18 +337,19 @@ class SuratKeluarTest extends TestCase
             ->assertJsonPath('data.tempat_surat', 'Putak')
             ->assertJsonPath('data.tgl_surat', '2026-10-19');
 
-        // Sekarang uji store dari hasil upload
+        // Sekarang uji store dari hasil upload (dengan file lampiran wajib karena Lampiran: 2 Lembar)
         $fileForStore = \Illuminate\Http\UploadedFile::fake()->createWithContent('surat_permohonan.txt', $naskah);
         $lampiranFile = \Illuminate\Http\UploadedFile::fake()->create('lampiran_2_lembar.pdf', 100, 'application/pdf');
 
         $storeResp = $this->actingAs($this->user)->post(route('admin.surat-keluar.store'), [
             'file_surat_asli' => $fileForStore,
-            'file' => $lampiranFile,
+            'lampiran_berkas' => [$lampiranFile],
             'no_surat_manual' => '005/SPm.01/AF-PA/X/2026',
             'kode_verifikasi' => 'WORDQR99',
         ]);
 
-        $storeResp->assertRedirect(route('admin.surat-keluar.index'));
+        $surat = SuratKeluar::where('kode_verifikasi', 'WORDQR99')->firstOrFail();
+        $storeResp->assertRedirect(route('admin.surat-keluar.show', $surat));
         $this->assertDatabaseHas('surat_keluars', [
             'no_surat' => '005/SPm.01/AF-PA/X/2026',
             'perihal' => 'Permohonan Izin Kegiatan Santri',
@@ -370,13 +366,14 @@ class SuratKeluarTest extends TestCase
         $this->assertGreaterThan(100, filesize($tmpQr));
         @unlink($tmpQr);
 
-        // Pastikan saat QR di-scan / kode diketik di halaman verifikasi, file asli beserta QR ditampilkan
+        // Pastikan halaman verifikasi read-only menampilkan info keabsahan tanpa tombol unduh
         $verifResp = $this->get(route('publik.verifikasi', 'WORDQR99'));
         $verifResp->assertStatus(200);
+        $verifResp->assertSee('DOKUMEN RESMI TERVERIFIKASI');
         $verifResp->assertSee('005/SPm.01/AF-PA/X/2026');
         $verifResp->assertSee('2 Lembar');
         $verifResp->assertSee('WORDQR99');
-        $verifResp->assertSee('Dokumen Surat Asli Resmi (Ber-QR Code)');
+        $verifResp->assertDontSee('Unduh Dokumen Asli');
     }
 
     public function test_sekretaris_dapat_mengunduh_surat_keluar_format_docx_ber_qr(): void
@@ -576,11 +573,28 @@ class SuratKeluarTest extends TestCase
 
         $this->assertIsArray($entries);
         $this->assertArrayHasKey('word/document.xml', $entries);
+        $this->assertArrayHasKey('word/footer_sap.xml', $entries);
 
-        $this->assertStringContainsString('Kode Verifikasi: INJECTQR88', $entries['word/document.xml']);
-        $this->assertStringContainsString('w:sz w:val="22"', $entries['word/document.xml']);
-        $this->assertStringContainsString('w:jc w:val="end"', $entries['word/document.xml']);
+        $this->assertStringContainsString('Kode: INJECTQR88', $entries['word/footer_sap.xml']);
+        $this->assertStringContainsString('<w:sectPr><w:footerReference w:type="default" r:id="rIdFooterSap99"/></w:sectPr>', $entries['word/document.xml']);
         $this->assertStringContainsString('Naskah Asli Dari Word', $entries['word/document.xml']);
+
+        // Uji juga stempel footer QR untuk berkas gambar yang diupload
+        Storage::fake('public');
+        $imgPath = tempnam(sys_get_temp_dir(), 'test_img_') . '.png';
+        $im = imagecreatetruecolor(800, 1000);
+        imagefilledrectangle($im, 0, 0, 799, 999, imagecolorallocate($im, 255, 255, 255));
+        imagepng($im, $imgPath);
+        imagedestroy($im);
+        Storage::disk('public')->put('surat-keluar/test-scan.png', file_get_contents($imgPath));
+        @unlink($imgPath);
+
+        $stampedRel = $docxService->stampUploadedDocumentFooter('surat-keluar/test-scan.png', 'STAMP999', 'surat-keluar-final');
+        $this->assertNotNull($stampedRel);
+        Storage::disk('public')->assertExists($stampedRel);
+        $dims = getimagesizefromstring(Storage::disk('public')->get($stampedRel));
+        $this->assertSame(800, $dims[0]);
+        $this->assertGreaterThan(1000, $dims[1]);
     }
 
     public function test_sekretaris_dapat_mengunduh_buku_induk_surat_keluar_csv(): void
