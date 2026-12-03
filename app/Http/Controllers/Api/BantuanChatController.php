@@ -10,15 +10,42 @@ use App\Services\PushNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class BantuanChatController extends Controller
 {
+    private function markOnline(User $user): void
+    {
+        Cache::put("user_online_{$user->id}", true, now()->addSeconds(30));
+    }
+
+    private function isUserOnline(int $userId): bool
+    {
+        return Cache::has("user_online_{$userId}");
+    }
+
+    private function isAnyAdminOnline(): bool
+    {
+        $adminIds = User::where('role', User::ROLE_ADMIN_SUPER)
+            ->where('is_active', true)
+            ->pluck('id');
+
+        foreach ($adminIds as $id) {
+            if ($this->isUserOnline((int) $id)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Ambil riwayat chat "Butuh Bantuan" untuk akun yang sedang login (pengguna <-> Admin Super).
      */
     public function myMessages(Request $request): JsonResponse
     {
         $user = $request->user();
+        $this->markOnline($user);
 
         BantuanPesan::where('user_id', $user->id)
             ->where('is_from_admin', true)
@@ -39,6 +66,8 @@ class BantuanChatController extends Controller
         return response()->json([
             'success' => true,
             'messages' => $messages,
+            'peer_online' => $this->isAnyAdminOnline(),
+            'peer_typing' => Cache::has("bantuan_typing_admin_{$user->id}"),
         ]);
     }
 
@@ -78,6 +107,7 @@ class BantuanChatController extends Controller
         }
 
         $msg->load('sender:id,name,role');
+        Cache::forget("bantuan_typing_user_{$user->id}");
 
         return response()->json([
             'success' => true,
@@ -91,6 +121,8 @@ class BantuanChatController extends Controller
      */
     public function threads(Request $request): JsonResponse
     {
+        $this->markOnline($request->user());
+
         $users = User::where('id', '!=', $request->user()->id)
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'role', 'jabatan_tampil', 'foto', 'is_active']);
@@ -124,8 +156,10 @@ class BantuanChatController extends Controller
     /**
      * Ambil pesan bantuan dari pengguna tertentu (khusus Admin Super).
      */
-    public function threadMessages(User $targetUser): JsonResponse
+    public function threadMessages(Request $request, User $targetUser): JsonResponse
     {
+        $this->markOnline($request->user());
+
         BantuanPesan::where('user_id', $targetUser->id)
             ->where('is_from_admin', false)
             ->where('is_read', false)
@@ -146,6 +180,8 @@ class BantuanChatController extends Controller
             'success' => true,
             'target_user' => AuthController::formatUserData($targetUser),
             'messages' => $messages,
+            'peer_online' => $this->isUserOnline($targetUser->id),
+            'peer_typing' => Cache::has("bantuan_typing_user_{$targetUser->id}"),
         ]);
     }
 
@@ -179,6 +215,7 @@ class BantuanChatController extends Controller
         );
 
         $msg->load('sender:id,name,role');
+        Cache::forget("bantuan_typing_admin_{$targetUser->id}");
 
         return response()->json([
             'success' => true,
@@ -188,11 +225,47 @@ class BantuanChatController extends Controller
     }
 
     /**
+     * Tandai status sedang mengetik oleh pengguna ke Admin Super.
+     */
+    public function setTyping(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $this->markOnline($user);
+        $isTyping = $request->boolean('is_typing', true);
+
+        if ($isTyping) {
+            Cache::put("bantuan_typing_user_{$user->id}", true, now()->addSeconds(5));
+        } else {
+            Cache::forget("bantuan_typing_user_{$user->id}");
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Tandai status sedang mengetik oleh Admin Super ke pengguna tertentu.
+     */
+    public function setAdminTyping(Request $request, User $targetUser): JsonResponse
+    {
+        $this->markOnline($request->user());
+        $isTyping = $request->boolean('is_typing', true);
+
+        if ($isTyping) {
+            Cache::put("bantuan_typing_admin_{$targetUser->id}", true, now()->addSeconds(5));
+        } else {
+            Cache::forget("bantuan_typing_admin_{$targetUser->id}");
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
      * Hitung pesan bantuan & notifikasi belum dibaca untuk pop-up real-time di app.
      */
     public function unreadCount(Request $request): JsonResponse
     {
         $user = $request->user();
+        $this->markOnline($user);
 
         if ($user->isAdminSuper()) {
             $unreadBantuan = BantuanPesan::where('is_from_admin', false)

@@ -119,4 +119,53 @@ class FaseHRoleBendaharaTest extends TestCase
             ->assertJsonPath('unread_count', 0)
             ->assertJsonCount(0, 'notifikasis');
     }
+
+    public function test_bantuan_chat_presence_typing_and_read_receipts(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN_SUPER,
+            'is_active' => true,
+        ]);
+        $bendahara = User::factory()->create([
+            'role' => User::ROLE_BENDAHARA,
+            'is_active' => true,
+        ]);
+
+        $adminToken = $admin->createToken('admin')->plainTextToken;
+        $bendaharaToken = $bendahara->createToken('bendahara')->plainTextToken;
+
+        // Bendahara mengirim pesan saat admin belum aktif membuka app
+        $this->withToken($bendaharaToken)->postJson('/api/v1/bantuan', [
+            'pesan' => 'Permisi admin',
+        ])->assertCreated();
+
+        $this->withToken($bendaharaToken)->getJson('/api/v1/bantuan')
+            ->assertOk()
+            ->assertJsonPath('peer_online', false)
+            ->assertJsonPath('peer_typing', false)
+            ->assertJsonPath('messages.0.is_read', false);
+
+        // Admin membuka app & mulai mengetik
+        $this->app['auth']->forgetGuards();
+        $this->withToken($adminToken)->postJson("/api/v1/bantuan/threads/{$bendahara->id}/typing", [
+            'is_typing' => true,
+        ])->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($bendaharaToken)->getJson('/api/v1/bantuan')
+            ->assertOk()
+            ->assertJsonPath('peer_online', true)
+            ->assertJsonPath('peer_typing', true);
+
+        // Admin membuka thread -> pesan bendahara ditandai sudah dibaca (centang biru)
+        $this->app['auth']->forgetGuards();
+        $this->withToken($adminToken)->getJson("/api/v1/bantuan/threads/{$bendahara->id}")
+            ->assertOk()
+            ->assertJsonPath('peer_online', true);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($bendaharaToken)->getJson('/api/v1/bantuan')
+            ->assertOk()
+            ->assertJsonPath('messages.0.is_read', true);
+    }
 }

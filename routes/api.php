@@ -79,6 +79,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/bantuan/unread-count', [BantuanChatController::class, 'unreadCount'])->name('api.v1.bantuan.unread');
         Route::get('/bantuan', [BantuanChatController::class, 'myMessages'])->name('api.v1.bantuan.index');
         Route::post('/bantuan', [BantuanChatController::class, 'sendMyMessage'])->name('api.v1.bantuan.send');
+        Route::post('/bantuan/typing', [BantuanChatController::class, 'setTyping'])->name('api.v1.bantuan.typing');
 
         // Dashboard & Ringkasan Modul (data disesuaikan dengan peran)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
@@ -121,6 +122,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/bantuan/threads', [BantuanChatController::class, 'threads'])->name('api.v1.bantuan.threads');
             Route::get('/bantuan/threads/{targetUser}', [BantuanChatController::class, 'threadMessages'])->name('api.v1.bantuan.threads.show');
             Route::post('/bantuan/threads/{targetUser}', [BantuanChatController::class, 'replyThread'])->name('api.v1.bantuan.threads.reply');
+            Route::post('/bantuan/threads/{targetUser}/typing', [BantuanChatController::class, 'setAdminTyping'])->name('api.v1.bantuan.threads.typing');
 
         // Modul Santri (Fase B)
         Route::get('/santri/cetak', [SantriController::class, 'cetakDaftar'])->name('api.v1.santri.cetak');
