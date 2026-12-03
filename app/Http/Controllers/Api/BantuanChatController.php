@@ -160,7 +160,7 @@ class BantuanChatController extends Controller
             if ($admin->id === $user->id) {
                 continue;
             }
-            $push->notifyUser(
+            $push->sendPushOnly(
                 $admin,
                 "Pesan Baru: {$user->name}",
                 $previewBody,
@@ -266,7 +266,7 @@ class BantuanChatController extends Controller
             ? mb_strimwidth($msg->pesan, 0, 110, '...')
             : '🎤 Pesan suara';
 
-        $push->notifyUser(
+        $push->sendPushOnly(
             $targetUser,
             'Pesan dari Admin',
             $previewBody,
