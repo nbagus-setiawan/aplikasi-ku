@@ -50,10 +50,13 @@ class DashboardController extends Controller
         $totalArsip = Arsip::count();
         $totalKategoriSurat = KategoriSurat::count();
 
+        $perms = $user?->permissions() ?? [];
+        $canReadBendahara = (bool) ($perms['bendahara_read'] ?? false) || (bool) ($perms['bendahara'] ?? false);
+
         $saldoKas = 0.0;
         $kasDebitBulanIni = 0.0;
         $kasKreditBulanIni = 0.0;
-        if (Schema::hasTable('kas_transaksis')) {
+        if ($canReadBendahara && Schema::hasTable('kas_transaksis')) {
             $totalDebit = (float) KasTransaksi::debit()->sum('nominal');
             $totalKredit = (float) KasTransaksi::kredit()->sum('nominal');
             $saldoKas = $totalDebit - $totalKredit;
