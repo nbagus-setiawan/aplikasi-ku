@@ -29,6 +29,9 @@ class LaporanBulanan extends Model
         'dikirim_at',
         'ditinjau_at',
         'peninjau_id',
+        'asal_laporan_id',
+        'diteruskan_oleh',
+        'diteruskan_at',
     ];
 
     protected $casts = [
@@ -36,6 +39,7 @@ class LaporanBulanan extends Model
         'tahun' => 'integer',
         'dikirim_at' => 'datetime',
         'ditinjau_at' => 'datetime',
+        'diteruskan_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -46,5 +50,15 @@ class LaporanBulanan extends Model
     public function peninjau(): BelongsTo
     {
         return $this->belongsTo(User::class, 'peninjau_id');
+    }
+
+    public function asalLaporan(): BelongsTo
+    {
+        return $this->belongsTo(LaporanBulanan::class, 'asal_laporan_id');
+    }
+
+    public function diteruskanOleh(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'diteruskan_oleh');
     }
 }

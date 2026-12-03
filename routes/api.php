@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\SantriController;
 use App\Http\Controllers\Api\SuratKeluarController;
 use App\Http\Controllers\Api\SuratMasukController;
 use App\Http\Controllers\Api\SuratUksController;
+use App\Http\Controllers\Api\UksKeuanganController;
 use App\Http\Controllers\Api\UserManagementController;
 use App\Models\Pengaturan;
 use Illuminate\Support\Facades\Route;
@@ -118,11 +119,14 @@ Route::prefix('v1')->group(function () {
             Route::delete('/bendahara/{bendahara}', [BendaharaController::class, 'destroy'])->whereNumber('bendahara')->name('api.v1.bendahara.destroy');
         });
 
-        // Akses Baca Santri & Pengurus: Admin Super, Ketua Umum, Ketua 1, Ketua 2 & Ketua 3
-        Route::middleware('role:admin_super,ketua_umum,ketua_1,ketua_2,ketua_3')->group(function () {
+        // Akses Baca Santri: Admin Super, Ketua Umum, Ketua 1, Ketua 2, Ketua 3 & Petugas UKS
+        Route::middleware('role:admin_super,ketua_umum,ketua_1,ketua_2,ketua_3,petugas_uks')->group(function () {
             Route::get('/santri', [SantriController::class, 'index'])->name('api.v1.santri.index');
             Route::get('/santri/{santri}', [SantriController::class, 'show'])->whereNumber('santri')->name('api.v1.santri.show');
+        });
 
+        // Akses Baca Pengurus: Admin Super, Ketua Umum, Ketua 1, Ketua 2 & Ketua 3
+        Route::middleware('role:admin_super,ketua_umum,ketua_1,ketua_2,ketua_3')->group(function () {
             Route::get('/pengurus', [PengurusController::class, 'index'])->name('api.v1.pengurus.index');
             Route::get('/pengurus/{pengurus}', [PengurusController::class, 'show'])->whereNumber('pengurus')->name('api.v1.pengurus.show');
         });
@@ -155,12 +159,45 @@ Route::prefix('v1')->group(function () {
             Route::put('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'updateStatusLog'])->name('api.v1.absensi-sholat.log.update');
         });
 
-        // Akses Baca Surat UKS: Admin Super, Ketua Umum & Ketua 3 (Sie. Kesehatan)
-        Route::middleware('role:admin_super,ketua_umum,ketua_3')->group(function () {
+        // Akses Baca Surat UKS: Admin Super, Ketua Umum, Ketua 3 & Petugas UKS
+        Route::middleware('role:admin_super,ketua_umum,ketua_3,petugas_uks')->group(function () {
             Route::get('/surat-uks/stats', [SuratUksController::class, 'stats'])->name('api.v1.surat-uks.stats');
             Route::get('/surat-uks', [SuratUksController::class, 'index'])->name('api.v1.surat-uks.index');
             Route::get('/surat-uks/{suratUk}', [SuratUksController::class, 'show'])->whereNumber('suratUk')->name('api.v1.surat-uks.show');
             Route::get('/surat-uks/{suratUk}/cetak', [SuratUksController::class, 'cetakPdf'])->whereNumber('suratUk')->name('api.v1.surat-uks.cetak');
+        });
+
+        // Akses Tulis Surat UKS & Keuangan UKS: Admin Super & Petugas UKS
+        Route::middleware('role:admin_super,petugas_uks')->group(function () {
+            Route::get('/surat-uks/cek-kode', [SuratUksController::class, 'cekKode'])->name('api.v1.surat-uks.cek-kode');
+            Route::post('/surat-uks/generate-blangko', [SuratUksController::class, 'generateBlangko'])->name('api.v1.surat-uks.generate-blangko');
+            Route::post('/surat-uks/catat-terjual-kode', [SuratUksController::class, 'catatTerjualKode'])->name('api.v1.surat-uks.catat-terjual-kode');
+            Route::post('/surat-uks', [SuratUksController::class, 'store'])->name('api.v1.surat-uks.store');
+            Route::match(['put', 'patch', 'post'], '/surat-uks/{suratUk}', [SuratUksController::class, 'update'])->name('api.v1.surat-uks.update');
+            Route::post('/surat-uks/{suratUk}/kembali', [SuratUksController::class, 'tandaiKembali'])->name('api.v1.surat-uks.kembali');
+            Route::post('/surat-uks/{suratUk}/lunasi', [SuratUksController::class, 'lunasi'])->name('api.v1.surat-uks.lunasi');
+            Route::delete('/surat-uks/{suratUk}', [SuratUksController::class, 'destroy'])->name('api.v1.surat-uks.destroy');
+
+            Route::post('/uks-keuangan/kuota', [UksKeuanganController::class, 'storeKuota'])->name('api.v1.uks-keuangan.kuota');
+            Route::post('/uks-keuangan/jual-surat', [UksKeuanganController::class, 'jualSurat'])->name('api.v1.uks-keuangan.jual-surat');
+            Route::post('/uks-keuangan/transaksi', [UksKeuanganController::class, 'storeTransaksi'])->name('api.v1.uks-keuangan.transaksi.store');
+            Route::delete('/uks-keuangan/transaksi/{transaksi}', [UksKeuanganController::class, 'destroyTransaksi'])->whereNumber('transaksi')->name('api.v1.uks-keuangan.transaksi.destroy');
+            Route::post('/uks-keuangan/ajukan', [UksKeuanganController::class, 'ajukanLaporan'])->name('api.v1.uks-keuangan.ajukan');
+        });
+
+        // Akses Baca Keuangan UKS: Admin Super, Ketua Umum, Bendahara & Petugas UKS
+        Route::middleware('role:admin_super,ketua_umum,bendahara,petugas_uks')->group(function () {
+            Route::get('/uks-keuangan', [UksKeuanganController::class, 'index'])->name('api.v1.uks-keuangan.index');
+        });
+
+        // Akses Setujui/Tolak Laporan Keuangan UKS: Admin Super, Ketua Umum & Bendahara
+        Route::middleware('role:admin_super,ketua_umum,bendahara')->group(function () {
+            Route::post('/uks-keuangan/laporan/{laporan}/tinjau', [UksKeuanganController::class, 'tinjauLaporan'])->whereNumber('laporan')->name('api.v1.uks-keuangan.tinjau');
+        });
+
+        // Akses Ketua 3 & Admin Super: Tinjau & Teruskan Laporan Kegiatan UKS tanpa buat ulang
+        Route::middleware('role:admin_super,ketua_3')->group(function () {
+            Route::post('/laporan-bulanan/{laporanBulanan}/teruskan-uks', [LaporanBulananController::class, 'teruskanUks'])->whereNumber('laporanBulanan')->name('api.v1.laporan-bulanan.teruskan-uks');
         });
 
         // Akses Ketua Umum & Admin Super (Tinjau Laporan Bulanan + Baca Persuratan/Laporan)
@@ -223,16 +260,8 @@ Route::prefix('v1')->group(function () {
         Route::patch('/surat-keluar/{suratKeluar}/status', [SuratKeluarController::class, 'updateStatus'])->name('api.v1.surat-keluar.status');
         Route::delete('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'destroy'])->name('api.v1.surat-keluar.destroy');
 
-        // Modul Surat UKS (tulis khusus Admin Super)
-        Route::get('/surat-uks/cek-kode', [SuratUksController::class, 'cekKode'])->name('api.v1.surat-uks.cek-kode');
-        Route::post('/surat-uks/generate-blangko', [SuratUksController::class, 'generateBlangko'])->name('api.v1.surat-uks.generate-blangko');
-        Route::post('/surat-uks/catat-terjual-kode', [SuratUksController::class, 'catatTerjualKode'])->name('api.v1.surat-uks.catat-terjual-kode');
+        // Sinkronisasi kas Surat UKS lama (khusus Admin Super)
         Route::post('/surat-uks/sync-kas', [SuratUksController::class, 'syncKas'])->name('api.v1.surat-uks.sync-kas');
-        Route::post('/surat-uks', [SuratUksController::class, 'store'])->name('api.v1.surat-uks.store');
-        Route::match(['put', 'patch', 'post'], '/surat-uks/{suratUk}', [SuratUksController::class, 'update'])->name('api.v1.surat-uks.update');
-        Route::post('/surat-uks/{suratUk}/kembali', [SuratUksController::class, 'tandaiKembali'])->name('api.v1.surat-uks.kembali');
-        Route::post('/surat-uks/{suratUk}/lunasi', [SuratUksController::class, 'lunasi'])->name('api.v1.surat-uks.lunasi');
-        Route::delete('/surat-uks/{suratUk}', [SuratUksController::class, 'destroy'])->name('api.v1.surat-uks.destroy');
 
         // Lampiran Multi-File (Fase D)
         Route::get('/dokumen-lampiran/file/{lampiran}/unduh', [DokumenLampiranController::class, 'unduh'])->name('api.v1.dokumen-lampiran.unduh');

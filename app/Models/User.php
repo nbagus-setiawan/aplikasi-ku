@@ -110,6 +110,10 @@ class User extends Authenticatable
                 'surat_keluar_read' => true,
                 'surat_uks' => true,
                 'surat_uks_read' => true,
+                'uks_keuangan' => true,
+                'uks_keuangan_read' => true,
+                'uks_keuangan_tinjau' => true,
+                'tinjau_laporan_uks' => true,
                 'agenda' => true,
                 'agenda_read' => true,
                 'arsip' => true,
@@ -126,6 +130,7 @@ class User extends Authenticatable
 
         $role = $this->resolvedRole();
         $isBendahara = $role === self::ROLE_BENDAHARA;
+        $isPetugasUks = $role === self::ROLE_PETUGAS_UKS;
         $isKetuaUmum = $role === self::ROLE_KETUA_UMUM;
         $isKetua1 = $role === self::ROLE_KETUA_1;
         $isKetua2 = $role === self::ROLE_KETUA_2;
@@ -134,17 +139,21 @@ class User extends Authenticatable
         return [
             'kelola_pengguna' => false,
             'tinjau_laporan_bulanan' => $isKetuaUmum,
+            'tinjau_laporan_uks' => $isKetua3,
             'kelola_bantuan_masuk' => false,
             'santri' => false,
-            'santri_read' => $isKetuaUmum || $isKetua1 || $isKetua2 || $isKetua3,
+            'santri_read' => $isKetuaUmum || $isKetua1 || $isKetua2 || $isKetua3 || $isPetugasUks,
             'pengurus' => false,
             'pengurus_read' => $isKetuaUmum || $isKetua1 || $isKetua2 || $isKetua3,
             'surat_masuk' => false,
             'surat_masuk_read' => $isKetuaUmum,
             'surat_keluar' => false,
             'surat_keluar_read' => $isKetuaUmum,
-            'surat_uks' => false,
-            'surat_uks_read' => $isKetuaUmum || $isKetua3,
+            'surat_uks' => $isPetugasUks,
+            'surat_uks_read' => $isKetuaUmum || $isKetua3 || $isPetugasUks,
+            'uks_keuangan' => $isPetugasUks,
+            'uks_keuangan_read' => $isPetugasUks || $isBendahara || $isKetuaUmum,
+            'uks_keuangan_tinjau' => $isBendahara || $isKetuaUmum,
             'agenda' => $isKetua1 || $isKetua2 || $isKetua3,
             'agenda_read' => $isBendahara || $isKetuaUmum || $isKetua1 || $isKetua2 || $isKetua3,
             'arsip' => $isKetua1 || $isKetua2 || $isKetua3,

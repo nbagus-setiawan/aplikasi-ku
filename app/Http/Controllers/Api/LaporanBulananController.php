@@ -37,6 +37,7 @@ class LaporanBulananController extends Controller
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
 
         $canReview = $user->canReviewLaporanBulanan();
+        $canReviewUks = $user->hasRole(User::ROLE_KETUA_3, User::ROLE_ADMIN_SUPER);
 
         if ($scope === 'semua' && ! $canReview) {
             return response()->json([
@@ -46,12 +47,22 @@ class LaporanBulananController extends Controller
             ], 403);
         }
 
+        if ($scope === 'uks' && ! $canReviewUks) {
+            return response()->json([
+                'success' => false,
+                'code' => 'FORBIDDEN_ROLE',
+                'message' => 'Hanya Ketua 3 atau Admin Super yang berhak meninjau laporan kegiatan UKS.',
+            ], 403);
+        }
+
         $query = LaporanBulanan::with(['user:id,name,role,jabatan_tampil', 'peninjau:id,name'])
             ->orderByDesc('tahun')
             ->orderByDesc('bulan')
             ->orderByDesc('updated_at');
 
-        if ($scope !== 'semua') {
+        if ($scope === 'uks') {
+            $query->where('role_saat_kirim', User::ROLE_PETUGAS_UKS);
+        } elseif ($scope !== 'semua') {
             $query->where('user_id', $user->id);
         } elseif ($role = $request->input('role')) {
             $query->where('role_saat_kirim', $role);
@@ -327,6 +338,68 @@ class LaporanBulananController extends Controller
             'success' => true,
             'message' => 'Status laporan bulanan berhasil diperbarui.',
             'laporan' => $this->formatLaporan($laporanBulanan),
+        ]);
+    }
+
+    /**
+     * Ketua 3 meninjau laporan kegiatan UKS & langsung meneruskannya ke Ketua Umum/Sekretaris tanpa buat ulang.
+     */
+    public function teruskanUks(Request $request, LaporanBulanan $laporanBulanan, PushNotificationService $push): JsonResponse
+    {
+        $user = $request->user();
+        if ($laporanBulanan->role_saat_kirim !== User::ROLE_PETUGAS_UKS) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya laporan kegiatan dari Petugas UKS yang dapat diteruskan melalui jalur ini.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:disetujui,revisi'],
+            'catatan_admin' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $laporanBulanan->update([
+            'status' => $validated['status'],
+            'catatan_admin' => $validated['catatan_admin'] ?? null,
+            'ditinjau_at' => Carbon::now(),
+            'peninjau_id' => $user->id,
+        ]);
+
+        $forwarded = null;
+        if ($validated['status'] === 'disetujui') {
+            $forwarded = LaporanBulanan::where('asal_laporan_id', $laporanBulanan->id)->first();
+            if (! $forwarded) {
+                $forwarded = LaporanBulanan::create([
+                    'user_id' => $user->id,
+                    'role_saat_kirim' => $user->resolvedRole(),
+                    'bidang' => 'Sie. Kesehatan',
+                    'bulan' => $laporanBulanan->bulan,
+                    'tahun' => $laporanBulanan->tahun,
+                    'judul' => $laporanBulanan->judul,
+                    'ringkasan_kegiatan' => $laporanBulanan->ringkasan_kegiatan,
+                    'kendala' => $laporanBulanan->kendala,
+                    'rencana_bulan_depan' => $laporanBulanan->rencana_bulan_depan,
+                    'lampiran' => $laporanBulanan->lampiran,
+                    'status' => 'terkirim',
+                    'dikirim_at' => Carbon::now(),
+                    'asal_laporan_id' => $laporanBulanan->id,
+                    'diteruskan_oleh' => $user->id,
+                    'diteruskan_at' => Carbon::now(),
+                ]);
+            }
+            $this->notifyAdminsNewReport($forwarded, $user, $push);
+        }
+
+        $laporanBulanan->load(['user:id,name,role,jabatan_tampil', 'peninjau:id,name']);
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['status'] === 'disetujui'
+                ? 'Laporan kegiatan UKS disetujui dan langsung diteruskan ke Ketua Umum / Sekretaris.'
+                : 'Laporan kegiatan UKS dikembalikan ke Petugas UKS untuk revisi.',
+            'laporan' => $this->formatLaporan($laporanBulanan),
+            'forwarded_laporan' => $forwarded ? $this->formatLaporan($forwarded->load(['user:id,name,role,jabatan_tampil', 'peninjau:id,name'])) : null,
         ]);
     }
 
