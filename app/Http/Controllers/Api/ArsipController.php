@@ -24,7 +24,7 @@ class ArsipController extends Controller
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
-        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
+        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2, User::ROLE_KETUA_3) ?? false;
 
         $query = Arsip::with([
             'suratMasuk:id,no_agenda,no_surat,perihal',
@@ -78,7 +78,7 @@ class ArsipController extends Controller
      */
     public function options(Request $request): JsonResponse
     {
-        if ($request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2)) {
+        if ($request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2, User::ROLE_KETUA_3)) {
             return response()->json([
                 'success' => true,
                 'surat_masuk_list' => [],
@@ -103,7 +103,7 @@ class ArsipController extends Controller
     public function store(ArsipRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
+        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2, User::ROLE_KETUA_3) ?? false;
 
         if ($isPhotoOnly) {
             $validated['surat_masuk_id'] = null;
@@ -169,7 +169,7 @@ class ArsipController extends Controller
      */
     public function show(Request $request, Arsip $arsip): JsonResponse
     {
-        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
+        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2, User::ROLE_KETUA_3) ?? false;
         $arsip->loadMissing([
             'user:id,name',
             'suratMasuk:id,no_agenda,no_surat,perihal',
@@ -189,7 +189,7 @@ class ArsipController extends Controller
     public function update(ArsipRequest $request, Arsip $arsip): JsonResponse
     {
         $user = $request->user();
-        $isPhotoOnly = $user?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
+        $isPhotoOnly = $user?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2, User::ROLE_KETUA_3) ?? false;
 
         if ($isPhotoOnly && $arsip->user_id !== $user->id) {
             return response()->json([
@@ -261,7 +261,7 @@ class ArsipController extends Controller
     public function destroy(Request $request, Arsip $arsip): JsonResponse
     {
         $user = $request->user();
-        if (($user?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false) && $arsip->user_id !== $user->id) {
+        if (($user?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2, User::ROLE_KETUA_3) ?? false) && $arsip->user_id !== $user->id) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',

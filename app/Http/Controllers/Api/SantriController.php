@@ -21,7 +21,7 @@ class SantriController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 500);
         $minimalOnly = ! ($request->user()?->permissions()['santri'] ?? false);
 
         $query = $this->applyFilters(Santri::query(), $request);

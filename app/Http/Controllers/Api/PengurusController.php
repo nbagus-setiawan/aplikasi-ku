@@ -28,6 +28,13 @@ class PengurusController extends Controller
         'kebersihan',
     ];
 
+    private const KETUA_3_KEYWORDS = [
+        'olahraga',
+        'rois',
+        'sarpras',
+        'kesehatan',
+    ];
+
     /**
      * Tampilkan daftar pengurus dengan pencarian, filter periode/status, dan pagination.
      */
@@ -204,6 +211,7 @@ class PengurusController extends Controller
         return match ($user?->resolvedRole()) {
             User::ROLE_KETUA_1 => self::KETUA_1_KEYWORDS,
             User::ROLE_KETUA_2 => self::KETUA_2_KEYWORDS,
+            User::ROLE_KETUA_3 => self::KETUA_3_KEYWORDS,
             default => null,
         };
     }

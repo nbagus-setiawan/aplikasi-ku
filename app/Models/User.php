@@ -129,26 +129,27 @@ class User extends Authenticatable
         $isKetuaUmum = $role === self::ROLE_KETUA_UMUM;
         $isKetua1 = $role === self::ROLE_KETUA_1;
         $isKetua2 = $role === self::ROLE_KETUA_2;
+        $isKetua3 = $role === self::ROLE_KETUA_3;
 
         return [
             'kelola_pengguna' => false,
             'tinjau_laporan_bulanan' => $isKetuaUmum,
             'kelola_bantuan_masuk' => false,
             'santri' => false,
-            'santri_read' => $isKetuaUmum || $isKetua1 || $isKetua2,
+            'santri_read' => $isKetuaUmum || $isKetua1 || $isKetua2 || $isKetua3,
             'pengurus' => false,
-            'pengurus_read' => $isKetuaUmum || $isKetua1 || $isKetua2,
+            'pengurus_read' => $isKetuaUmum || $isKetua1 || $isKetua2 || $isKetua3,
             'surat_masuk' => false,
             'surat_masuk_read' => $isKetuaUmum,
             'surat_keluar' => false,
             'surat_keluar_read' => $isKetuaUmum,
             'surat_uks' => false,
-            'surat_uks_read' => $isKetuaUmum,
-            'agenda' => $isKetua1 || $isKetua2,
-            'agenda_read' => $isBendahara || $isKetuaUmum || $isKetua1 || $isKetua2,
-            'arsip' => $isKetua1 || $isKetua2,
+            'surat_uks_read' => $isKetuaUmum || $isKetua3,
+            'agenda' => $isKetua1 || $isKetua2 || $isKetua3,
+            'agenda_read' => $isBendahara || $isKetuaUmum || $isKetua1 || $isKetua2 || $isKetua3,
+            'arsip' => $isKetua1 || $isKetua2 || $isKetua3,
             'absensi_sholat' => $isKetua2,
-            'absensi_sholat_read' => $isKetua1 || $isKetua2,
+            'absensi_sholat_read' => $isKetua1 || $isKetua2 || $isKetua3,
             'bendahara' => $isBendahara,
             'bendahara_read' => $isBendahara || $isKetuaUmum,
             'pengumuman' => false,
