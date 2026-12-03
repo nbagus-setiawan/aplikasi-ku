@@ -3,29 +3,39 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AbsensiSholat;
 use App\Models\Agenda;
 use App\Models\Arsip;
+use App\Models\BantuanPesan;
 use App\Models\KasTransaksi;
 use App\Models\KategoriSurat;
+use App\Models\LaporanBulanan;
 use App\Models\Notifikasi;
 use App\Models\Pengaturan;
+use App\Models\Pengumuman;
 use App\Models\Pengurus;
 use App\Models\Santri;
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
 use App\Models\SuratUks;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
     /**
-     * Ambil ringkasan data dashboard dan badge modul untuk aplikasi mobile.
+     * Ambil ringkasan data dashboard, tren persuratan & presensi korlap,
+     * serta daftar aktivitas terbaru lintas modul untuk aplikasi mobile.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $now = Carbon::now();
+        $user = $request->user();
+        $isAdminSuper = $user?->isAdminSuper() ?? false;
 
         $totalSantriAktif = Santri::where('status', 'aktif')->count();
         $totalPengurusAktif = Pengurus::where('is_aktif', true)->count();
@@ -68,10 +78,12 @@ class DashboardController extends Controller
             ->map(fn (Agenda $agenda) => $this->formatAgenda($agenda))
             ->values();
 
-        $suratMasukTerbaru = SuratMasuk::with('kategori:id,nama,kode')
-            ->latest('tgl_diterima')
+        $suratMasukRows = SuratMasuk::with('kategori:id,nama,kode')
+            ->latest('updated_at')
             ->take(5)
-            ->get()
+            ->get();
+
+        $suratMasukTerbaru = $suratMasukRows
             ->map(fn (SuratMasuk $surat) => [
                 'id' => $surat->id,
                 'jenis' => 'masuk',
@@ -84,10 +96,12 @@ class DashboardController extends Controller
             ])
             ->values();
 
-        $suratKeluarTerbaru = SuratKeluar::with('kategori:id,nama,kode')
-            ->latest('tgl_surat')
+        $suratKeluarRows = SuratKeluar::with('kategori:id,nama,kode')
+            ->latest('updated_at')
             ->take(5)
-            ->get()
+            ->get();
+
+        $suratKeluarTerbaru = $suratKeluarRows
             ->map(fn (SuratKeluar $surat) => [
                 'id' => $surat->id,
                 'jenis' => 'keluar',
@@ -114,6 +128,31 @@ class DashboardController extends Controller
                     ->count(),
             ];
         }
+
+        // Tren Presensi Korlap Sholat 7 hari terakhir
+        $trenPresensiKorlap = [];
+        if (Schema::hasTable('absensi_sholats')) {
+            for ($i = 6; $i >= 0; $i--) {
+                $tgl = Carbon::today()->subDays($i);
+                $dayRows = AbsensiSholat::whereDate('tanggal', $tgl->toDateString())
+                    ->get(['status']);
+
+                $trenPresensiKorlap[] = [
+                    'label' => $tgl->format('d/m'),
+                    'hari' => $tgl->translatedFormat('D'),
+                    'hadir' => $dayRows->where('status', 'hadir')->count(),
+                    'izin_sakit' => $dayRows->whereIn('status', ['izin', 'sakit'])->count(),
+                    'alfa' => $dayRows->where('status', 'alfa')->count(),
+                ];
+            }
+        }
+
+        $aktivitasTerbaru = $this->kumpulkanAktivitasTerbaru(
+            $user,
+            $isAdminSuper,
+            $suratMasukRows,
+            $suratKeluarRows
+        );
 
         $pengaturans = Pengaturan::getAllKeyValues();
 
@@ -146,7 +185,212 @@ class DashboardController extends Controller
             'surat_masuk_terbaru' => $suratMasukTerbaru,
             'surat_keluar_terbaru' => $suratKeluarTerbaru,
             'tren_persuratan' => $trenPersuratan,
+            'tren_presensi_korlap' => $trenPresensiKorlap,
+            'aktivitas_terbaru' => $aktivitasTerbaru,
         ]);
+    }
+
+    /**
+     * Kumpulkan aktivitas terbaru lintas modul dan urutkan dari yang paling baru.
+     */
+    private function kumpulkanAktivitasTerbaru(
+        ?User $user,
+        bool $isAdminSuper,
+        $suratMasukRows,
+        $suratKeluarRows
+    ): array {
+        $items = [];
+
+        // 1. Laporan Bulanan (dari pengguna lain untuk Admin Super, atau milik sendiri)
+        if (Schema::hasTable('laporan_bulanans') && $user) {
+            $lapQuery = LaporanBulanan::with('user:id,name,role')
+                ->latest('updated_at');
+
+            if ($isAdminSuper) {
+                $lapQuery->where(function ($q) use ($user) {
+                    $q->where('status', '!=', 'draft')
+                        ->orWhere('user_id', $user->id);
+                });
+            } else {
+                $lapQuery->where('user_id', $user->id);
+            }
+
+            foreach ($lapQuery->take(6)->get() as $lap) {
+                $dt = $lap->dikirim_at ?? $lap->updated_at ?? $lap->created_at;
+                $periode = str_pad((string) $lap->bulan, 2, '0', STR_PAD_LEFT) . '/' . $lap->tahun;
+                $pengirim = $lap->user?->name ?? 'Pengguna';
+                $peran = User::ROLES[$lap->user?->role ?? $lap->role_saat_kirim] ?? $lap->role_saat_kirim;
+
+                $items[] = [
+                    'uid' => 'laporan-' . $lap->id,
+                    'target_id' => $lap->id,
+                    'tipe' => 'laporan_bulanan',
+                    'label_tipe' => 'Laporan Bulanan',
+                    'judul' => $lap->judul,
+                    'subjudul' => "{$pengirim} ({$peran}) • Periode {$periode}",
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $lap->status,
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
+        }
+
+        // 2. Pesan Bantuan Masuk
+        if (Schema::hasTable('bantuan_pesans') && $user) {
+            $bantuanQuery = BantuanPesan::with('user:id,name,role')
+                ->latest('created_at');
+
+            if ($isAdminSuper) {
+                $bantuanQuery->where('is_from_admin', false);
+            } else {
+                $bantuanQuery->where('user_id', $user->id)->where('is_from_admin', true);
+            }
+
+            foreach ($bantuanQuery->take(4)->get() as $pesan) {
+                $dt = $pesan->created_at;
+                $pengirim = $isAdminSuper
+                    ? ($pesan->user?->name ?? 'Pengguna')
+                    : 'Admin Super (Sekretaris)';
+
+                $items[] = [
+                    'uid' => 'bantuan-' . $pesan->id,
+                    'target_id' => $pesan->user_id,
+                    'tipe' => 'bantuan',
+                    'label_tipe' => 'Bantuan',
+                    'judul' => Str::limit($pesan->pesan, 60),
+                    'subjudul' => "Pesan dari {$pengirim}",
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $pesan->is_read ? 'dibaca' : 'baru',
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
+        }
+
+        // 3. Surat Masuk & Keluar
+        foreach ($suratMasukRows as $surat) {
+            $dt = $surat->updated_at ?? $surat->created_at;
+            $items[] = [
+                'uid' => 'sm-' . $surat->id,
+                'target_id' => $surat->id,
+                'tipe' => 'surat_masuk',
+                'label_tipe' => 'Surat Masuk',
+                'judul' => $surat->perihal,
+                'subjudul' => ($surat->no_agenda ?: ($surat->no_surat ?: '-')) . ' • ' . ($surat->pengirim ?: '-'),
+                'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                'status' => $surat->status_disposisi,
+                'sort_ts' => $dt ? $dt->timestamp : 0,
+            ];
+        }
+
+        foreach ($suratKeluarRows as $surat) {
+            $dt = $surat->updated_at ?? $surat->created_at;
+            $items[] = [
+                'uid' => 'sk-' . $surat->id,
+                'target_id' => $surat->id,
+                'tipe' => 'surat_keluar',
+                'label_tipe' => 'Surat Keluar',
+                'judul' => $surat->perihal,
+                'subjudul' => ($surat->no_surat ?: '-') . ' • ' . ($surat->tujuan ?: '-'),
+                'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                'status' => $surat->status,
+                'sort_ts' => $dt ? $dt->timestamp : 0,
+            ];
+        }
+
+        // 4. Keuangan (Kas Bendahara)
+        if (Schema::hasTable('kas_transaksis')) {
+            foreach (KasTransaksi::latest('updated_at')->take(4)->get() as $kas) {
+                $dt = $kas->updated_at ?? $kas->created_at;
+                $tanda = $kas->jenis === 'debit' ? '+' : '-';
+                $nominal = 'Rp ' . number_format((float) $kas->nominal, 0, ',', '.');
+                $items[] = [
+                    'uid' => 'kas-' . $kas->id,
+                    'target_id' => $kas->id,
+                    'tipe' => 'kas',
+                    'label_tipe' => 'Kas',
+                    'judul' => "{$kas->kategori} ({$tanda}{$nominal})",
+                    'subjudul' => Str::limit($kas->keterangan ?: ($kas->nama_pihak ?: $kas->kode_transaksi), 55),
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $kas->jenis,
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
+        }
+
+        // 5. Surat Izin UKS
+        if (Schema::hasTable('surat_uks')) {
+            foreach (SuratUks::latest('updated_at')->take(4)->get() as $uks) {
+                $dt = $uks->updated_at ?? $uks->created_at;
+                $items[] = [
+                    'uid' => 'uks-' . $uks->id,
+                    'target_id' => $uks->id,
+                    'tipe' => 'surat_uks',
+                    'label_tipe' => 'UKS',
+                    'judul' => $uks->nama_santri . ($uks->kelas ? " ({$uks->kelas})" : ''),
+                    'subjudul' => Str::limit($uks->keperluan ?: ($uks->diagnosa ?: $uks->nomor_surat), 55),
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $uks->status,
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
+        }
+
+        // 6. Agenda, Arsip & Pengumuman
+        foreach (Agenda::latest('updated_at')->take(3)->get() as $ag) {
+            $dt = $ag->updated_at ?? $ag->created_at;
+            $items[] = [
+                'uid' => 'agenda-' . $ag->id,
+                'target_id' => $ag->id,
+                'tipe' => 'agenda',
+                'label_tipe' => 'Agenda',
+                'judul' => $ag->judul,
+                'subjudul' => ($ag->mulai ? $ag->mulai->format('d-m-Y H:i') : '-') . ($ag->lokasi ? ' • ' . $ag->lokasi : ''),
+                'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                'status' => $ag->status,
+                'sort_ts' => $dt ? $dt->timestamp : 0,
+            ];
+        }
+
+        if (Schema::hasTable('arsips')) {
+            foreach (Arsip::latest('updated_at')->take(3)->get() as $arsip) {
+                $dt = $arsip->updated_at ?? $arsip->created_at;
+                $items[] = [
+                    'uid' => 'arsip-' . $arsip->id,
+                    'target_id' => $arsip->id,
+                    'tipe' => 'arsip',
+                    'label_tipe' => 'Arsip',
+                    'judul' => $arsip->judul,
+                    'subjudul' => ($arsip->kategori ?: 'Dokumen') . ' • Tahun ' . $arsip->tahun,
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => 'arsip',
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
+        }
+
+        if (Schema::hasTable('pengumumans')) {
+            foreach (Pengumuman::latest('updated_at')->take(3)->get() as $pengumuman) {
+                $dt = $pengumuman->updated_at ?? $pengumuman->created_at;
+                $items[] = [
+                    'uid' => 'pengumuman-' . $pengumuman->id,
+                    'target_id' => $pengumuman->id,
+                    'tipe' => 'pengumuman',
+                    'label_tipe' => 'Warta',
+                    'judul' => $pengumuman->judul,
+                    'subjudul' => ($pengumuman->kategori ?: 'Pengumuman') . ' • ' . ($pengumuman->tgl_tayang ? $pengumuman->tgl_tayang->format('d-m-Y') : '-'),
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $pengumuman->status,
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
+        }
+
+        usort($items, fn (array $a, array $b) => $b['sort_ts'] <=> $a['sort_ts']);
+
+        return array_map(function (array $row) {
+            unset($row['sort_ts']);
+            return $row;
+        }, array_slice($items, 0, 12));
     }
 
     private function formatAgenda(Agenda $agenda): array
@@ -158,7 +402,7 @@ class DashboardController extends Controller
             'mulai' => $agenda->mulai ? $agenda->mulai->format('d-m-Y H:i') : '-',
             'selesai' => $agenda->selesai ? $agenda->selesai->format('d-m-Y H:i') : '-',
             'status' => $agenda->status,
-            'penanggung_jawab' => $agenda->pj?->nama,
+            'pj' => $agenda->pj?->nama,
         ];
     }
 }

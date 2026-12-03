@@ -189,4 +189,64 @@ class FaseGApiTest extends TestCase
         $this->assertStringContainsString('<svg', $viewHtml);
         $this->assertStringContainsString('KODE 403', $viewHtml);
     }
+
+    public function test_dashboard_memuat_aktivitas_lintas_modul_dan_tren_presensi_korlap(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_SUPER]);
+        $bendahara = User::factory()->create([
+            'name' => 'Bendahara Pondok',
+            'role' => User::ROLE_BENDAHARA,
+        ]);
+
+        $bendaharaToken = $bendahara->createToken('bendahara')->plainTextToken;
+        $adminToken = $admin->createToken('admin')->plainTextToken;
+
+        // Bendahara kirim laporan bulanan dan pesan bantuan
+        $this->asToken($bendaharaToken)->postJson('/api/v1/laporan-bulanan', [
+            'bulan' => 12,
+            'tahun' => 2026,
+            'judul' => 'Laporan Kas Desember 2026',
+            'ringkasan_kegiatan' => 'Rekap pemasukan dan pengeluaran kas Desember.',
+            'status' => 'terkirim',
+        ])->assertStatus(201);
+
+        $this->asToken($bendaharaToken)->postJson('/api/v1/bantuan', [
+            'pesan' => 'Mohon cek laporan Desember.',
+        ])->assertStatus(201);
+
+        // Buat catatan presensi korlap hari ini
+        $petugas = \App\Models\AbsensiPetugas::create([
+            'nama' => 'Korlap Uji',
+            'jabatan' => 'Koordinator Sholat',
+            'aktif' => true,
+        ]);
+        \App\Models\AbsensiSholat::create([
+            'tanggal' => now()->toDateString(),
+            'waktu_sholat' => 'subuh',
+            'petugas_id' => $petugas->id,
+            'jam_absen' => '04:45:00',
+            'status' => 'hadir',
+            'kategori_waktu' => 'tepat_waktu',
+        ]);
+
+        $res = $this->asToken($adminToken)->getJson('/api/v1/dashboard')
+            ->assertOk()
+            ->assertJsonStructure([
+                'success',
+                'tren_presensi_korlap' => [
+                    '*' => ['label', 'hari', 'hadir', 'izin_sakit', 'alfa'],
+                ],
+                'aktivitas_terbaru' => [
+                    '*' => ['uid', 'target_id', 'tipe', 'label_tipe', 'judul', 'subjudul', 'waktu', 'status'],
+                ],
+            ]);
+
+        $korlapTrend = $res->json('tren_presensi_korlap');
+        $this->assertCount(7, $korlapTrend);
+        $this->assertSame(1, $korlapTrend[6]['hadir']);
+
+        $aktivitas = collect($res->json('aktivitas_terbaru'));
+        $this->assertTrue($aktivitas->contains('tipe', 'laporan_bulanan'));
+        $this->assertTrue($aktivitas->contains('tipe', 'bantuan'));
+    }
 }
