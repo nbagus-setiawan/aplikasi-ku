@@ -101,15 +101,15 @@
 
 ## Fase F — Modul Pengumuman, Editor Beranda, Pengaturan & Laporan
 ### Backend Laravel (`/api/v1`)
-- [ ] Buat `Api\PengumumanController` (admin CRUD pengumuman, sematkan, tanggal tayang/kedaluwarsa).
-- [ ] Buat `Api\HalamanController` (ambil blok beranda, simpan draft/terbit dengan sanitasi HTML, riwayat & pulihkan revisi).
-- [ ] Buat `Api\LaporanController` (data ringkasan JSON + endpoint unduh PDF rekap surat masuk, surat keluar, santri, agenda).
-- [ ] Buat `Api\PengaturanController` & `Api\KategoriSuratController` (lihat & ubah pengaturan situs/kop/pola nomor, CRUD kategori surat, backup/unduh backup).
-- [ ] Buat Feature Test API Pengumuman, Editor Beranda, Laporan, Pengaturan, dan Kategori Surat.
-- [ ] Jalankan `php artisan test` dan pastikan semua lulus.
+- [x] Buat `Api\PengumumanController` (admin CRUD pengumuman, sematkan, tanggal tayang/kedaluwarsa).
+- [x] Buat `Api\HalamanController` (ambil blok beranda, simpan draft/terbit dengan sanitasi HTML, riwayat & pulihkan revisi).
+- [x] Buat `Api\LaporanController` (data ringkasan JSON + endpoint unduh PDF rekap surat masuk, surat keluar, santri, agenda).
+- [x] Buat `Api\PengaturanController` & `Api\KategoriSuratController` (lihat & ubah pengaturan situs/kop/pola nomor, CRUD kategori surat, backup/unduh backup).
+- [x] Buat Feature Test API Pengumuman, Editor Beranda, Laporan, Pengaturan, dan Kategori Surat.
+- [x] Jalankan `php artisan test` dan pastikan semua lulus.
 
 ### Aplikasi Android React Native (`mobile/`)
-- [ ] Layar **Pengumuman Admin** (daftar, buat/edit, unggah gambar, pin/publish).
-- [ ] Layar **Editor Beranda** (kelola urutan & isi blok beranda, simpan draft/terbit, riwayat revisi).
-- [ ] Layar **Rekapitulasi & Laporan** (pilih periode & jenis, lihat ringkasan, unduh/bagikan PDF).
-- [ ] Layar **Pengaturan & Kategori Surat** (ubah identitas situs/kop/pola nomor, kelola kategori surat, backup).
+- [x] Layar **Pengumuman Admin** (daftar, buat/edit, unggah gambar, pin/publish).
+- [x] Layar **Editor Beranda** (kelola urutan & isi blok beranda, simpan draft/terbit, riwayat revisi).
+- [x] Layar **Rekapitulasi & Laporan** (pilih periode & jenis, lihat ringkasan, unduh/bagikan PDF).
+- [x] Layar **Pengaturan & Kategori Surat** (ubah identitas situs/kop/pola nomor, kelola kategori surat, backup).

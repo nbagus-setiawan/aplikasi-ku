@@ -7,7 +7,12 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BendaharaController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DokumenLampiranController;
+use App\Http\Controllers\Api\HalamanController;
+use App\Http\Controllers\Api\KategoriSuratController;
+use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\NotifikasiController;
+use App\Http\Controllers\Api\PengaturanController;
+use App\Http\Controllers\Api\PengumumanController;
 use App\Http\Controllers\Api\PengurusController;
 use App\Http\Controllers\Api\SantriController;
 use App\Http\Controllers\Api\SuratKeluarController;
@@ -154,5 +159,35 @@ Route::prefix('v1')->group(function () {
         Route::put('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'updateStatusLog'])->name('api.v1.absensi-sholat.log.update');
         Route::get('/absensi-sholat/cetak-harian', [AbsensiSholatController::class, 'cetakHarianPdf'])->name('api.v1.absensi-sholat.cetak-harian');
         Route::get('/absensi-sholat/cetak-rekap', [AbsensiSholatController::class, 'cetakRekapPdf'])->name('api.v1.absensi-sholat.cetak-rekap');
+
+        // Modul Pengumuman Admin (Fase F)
+        Route::get('/pengumuman', [PengumumanController::class, 'index'])->name('api.v1.pengumuman.index');
+        Route::post('/pengumuman', [PengumumanController::class, 'store'])->name('api.v1.pengumuman.store');
+        Route::get('/pengumuman/{pengumuman}', [PengumumanController::class, 'show'])->name('api.v1.pengumuman.show');
+        Route::match(['put', 'patch', 'post'], '/pengumuman/{pengumuman}', [PengumumanController::class, 'update'])->name('api.v1.pengumuman.update');
+        Route::delete('/pengumuman/{pengumuman}', [PengumumanController::class, 'destroy'])->name('api.v1.pengumuman.destroy');
+
+        // Modul Editor Beranda (Fase F)
+        Route::get('/halaman/beranda', [HalamanController::class, 'beranda'])->name('api.v1.halaman.beranda');
+        Route::post('/halaman/beranda', [HalamanController::class, 'updateBeranda'])->name('api.v1.halaman.beranda.update');
+        Route::post('/halaman/{halaman}/revisi/{revisi}/pulihkan', [HalamanController::class, 'restoreRevisi'])->name('api.v1.halaman.revisi.restore');
+
+        // Modul Rekap Laporan PDF (Fase F)
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('api.v1.laporan.index');
+        Route::get('/laporan/surat-masuk/cetak', [LaporanController::class, 'cetakSuratMasuk'])->name('api.v1.laporan.surat-masuk');
+        Route::get('/laporan/surat-keluar/cetak', [LaporanController::class, 'cetakSuratKeluar'])->name('api.v1.laporan.surat-keluar');
+        Route::get('/laporan/santri/cetak', [LaporanController::class, 'cetakSantri'])->name('api.v1.laporan.santri');
+        Route::get('/laporan/agenda/cetak', [LaporanController::class, 'cetakAgenda'])->name('api.v1.laporan.agenda');
+
+        // Modul Pengaturan & Kategori Surat (Fase F)
+        Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('api.v1.pengaturan.index');
+        Route::match(['put', 'patch', 'post'], '/pengaturan', [PengaturanController::class, 'update'])->name('api.v1.pengaturan.update');
+        Route::post('/pengaturan/backup', [PengaturanController::class, 'backupNow'])->name('api.v1.pengaturan.backup');
+        Route::get('/pengaturan/backup/unduh', [PengaturanController::class, 'downloadBackup'])->name('api.v1.pengaturan.backup.download');
+
+        Route::get('/kategori-surat', [KategoriSuratController::class, 'index'])->name('api.v1.kategori-surat.index');
+        Route::post('/kategori-surat', [KategoriSuratController::class, 'store'])->name('api.v1.kategori-surat.store');
+        Route::put('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'update'])->name('api.v1.kategori-surat.update');
+        Route::delete('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'destroy'])->name('api.v1.kategori-surat.destroy');
     });
 });
