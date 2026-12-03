@@ -351,21 +351,49 @@ class DashboardController extends Controller
             }
         }
 
-        // 5. Surat Izin UKS
+        // 5. Surat Izin UKS (ringkas 1 item per penerbitan blangko; terjual/kembali khusus Sekretaris)
         if (Schema::hasTable('surat_uks') && ($isAdminSuper || ($perms['surat_uks'] ?? false) || ($perms['surat_uks_read'] ?? false))) {
-            foreach (SuratUks::latest('updated_at')->take($perSource)->get() as $uks) {
-                $dt = $uks->updated_at ?? $uks->created_at;
+            $latestTersedia = SuratUks::where('status', 'tersedia')->latest('created_at')->first();
+            if ($latestTersedia) {
+                $batchTime = $latestTersedia->created_at;
+                $batchCount = SuratUks::where('status', 'tersedia')
+                    ->where('jenis', $latestTersedia->jenis)
+                    ->when($batchTime, fn ($q) => $q->whereBetween('created_at', [
+                        $batchTime->copy()->subMinutes(2),
+                        $batchTime->copy()->addMinutes(2),
+                    ]))
+                    ->count();
+                $jenisSingkat = $latestTersedia->jenis === 'pulang' ? 'SIP' : 'SIS';
                 $items[] = [
-                    'uid' => 'uks-' . $uks->id,
-                    'target_id' => $uks->id,
+                    'uid' => 'uks-batch-' . $latestTersedia->id,
+                    'target_id' => $latestTersedia->id,
                     'tipe' => 'surat_uks',
                     'label_tipe' => 'UKS',
-                    'judul' => $uks->nama_santri . ($uks->kelas ? " ({$uks->kelas})" : ''),
-                    'subjudul' => Str::limit($uks->keperluan ?: ($uks->diagnosa ?: $uks->nomor_surat), 55),
-                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
-                    'status' => $uks->status,
-                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                    'judul' => "Penerbitan {$batchCount} lbr {$jenisSingkat}",
+                    'subjudul' => $latestTersedia->jenis === 'pulang'
+                        ? 'Stok blangko Surat Izin Pulang UKS'
+                        : 'Stok blangko Surat Izin Sakit UKS',
+                    'waktu' => $batchTime ? $batchTime->format('d-m-Y H:i') : '-',
+                    'status' => 'tersedia',
+                    'sort_ts' => $batchTime ? $batchTime->timestamp : 0,
                 ];
+            }
+
+            if ($isAdminSuper) {
+                foreach (SuratUks::whereIn('status', ['terjual', 'kembali'])->latest('updated_at')->take(3)->get() as $uks) {
+                    $dt = $uks->updated_at ?? $uks->created_at;
+                    $items[] = [
+                        'uid' => 'uks-' . $uks->id,
+                        'target_id' => $uks->id,
+                        'tipe' => 'surat_uks',
+                        'label_tipe' => 'UKS',
+                        'judul' => ($uks->nama_santri ?: 'Santri') . ($uks->kelas ? " ({$uks->kelas})" : ''),
+                        'subjudul' => Str::limit($uks->keperluan ?: ($uks->diagnosa ?: $uks->nomor_surat), 55),
+                        'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                        'status' => $uks->status,
+                        'sort_ts' => $dt ? $dt->timestamp : 0,
+                    ];
+                }
             }
         }
 
