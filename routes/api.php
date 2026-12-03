@@ -80,6 +80,30 @@ Route::prefix('v1')->group(function () {
         Route::get('/bantuan', [BantuanChatController::class, 'myMessages'])->name('api.v1.bantuan.index');
         Route::post('/bantuan', [BantuanChatController::class, 'sendMyMessage'])->name('api.v1.bantuan.send');
 
+        // Dashboard & Ringkasan Modul (data disesuaikan dengan peran)
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
+
+        // Akses Admin Super & Bendahara (Keuangan + Agenda baca-saja)
+        Route::middleware('role:admin_super,bendahara')->group(function () {
+            Route::get('/agenda', [AgendaController::class, 'index'])->name('api.v1.agenda.index');
+            Route::get('/agenda/{agenda}', [AgendaController::class, 'show'])->name('api.v1.agenda.show');
+
+            // Modul Bendahara / Buku Kas & Laporan Keuangan (Fase E)
+            Route::get('/bendahara/cetak', [BendaharaController::class, 'cetak'])->name('api.v1.bendahara.cetak');
+            Route::get('/bendahara/laba-rugi', [BendaharaController::class, 'labaRugi'])->name('api.v1.bendahara.laba-rugi');
+            Route::get('/bendahara/laba-rugi/cetak', [BendaharaController::class, 'cetakLabaRugi'])->name('api.v1.bendahara.laba-rugi.cetak');
+            Route::get('/bendahara/neraca', [BendaharaController::class, 'neraca'])->name('api.v1.bendahara.neraca');
+            Route::get('/bendahara/neraca/cetak', [BendaharaController::class, 'cetakNeraca'])->name('api.v1.bendahara.neraca.cetak');
+            Route::post('/bendahara/tutup-buku', [BendaharaController::class, 'tutupBuku'])->name('api.v1.bendahara.tutup-buku');
+            Route::post('/bendahara/buka-kunci', [BendaharaController::class, 'bukaKunci'])->name('api.v1.bendahara.buka-kunci');
+            Route::get('/bendahara', [BendaharaController::class, 'index'])->name('api.v1.bendahara.index');
+            Route::post('/bendahara', [BendaharaController::class, 'store'])->name('api.v1.bendahara.store');
+            Route::get('/bendahara/{bendahara}', [BendaharaController::class, 'show'])->name('api.v1.bendahara.show');
+            Route::get('/bendahara/{bendahara}/lampiran', [BendaharaController::class, 'unduhLampiran'])->name('api.v1.bendahara.lampiran');
+            Route::match(['put', 'patch', 'post'], '/bendahara/{bendahara}', [BendaharaController::class, 'update'])->name('api.v1.bendahara.update');
+            Route::delete('/bendahara/{bendahara}', [BendaharaController::class, 'destroy'])->name('api.v1.bendahara.destroy');
+        });
+
         // Rute khusus Admin Super (Sekretaris) — peran lain dibuka bertahap pada Fase H & I
         Route::middleware('role:admin_super')->group(function () {
             Route::post('/laporan-bulanan/{laporanBulanan}/tinjau', [LaporanBulananController::class, 'tinjau'])->name('api.v1.laporan-bulanan.tinjau');
@@ -97,9 +121,6 @@ Route::prefix('v1')->group(function () {
             Route::get('/bantuan/threads', [BantuanChatController::class, 'threads'])->name('api.v1.bantuan.threads');
             Route::get('/bantuan/threads/{targetUser}', [BantuanChatController::class, 'threadMessages'])->name('api.v1.bantuan.threads.show');
             Route::post('/bantuan/threads/{targetUser}', [BantuanChatController::class, 'replyThread'])->name('api.v1.bantuan.threads.reply');
-
-            // Dashboard & Ringkasan Modul
-            Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 
         // Modul Santri (Fase B)
         Route::get('/santri/cetak', [SantriController::class, 'cetakDaftar'])->name('api.v1.santri.cetak');
@@ -150,10 +171,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/surat-uks/{suratUk}/cetak', [SuratUksController::class, 'cetakPdf'])->name('api.v1.surat-uks.cetak');
         Route::delete('/surat-uks/{suratUk}', [SuratUksController::class, 'destroy'])->name('api.v1.surat-uks.destroy');
 
-        // Modul Agenda Kegiatan (Fase D)
-        Route::get('/agenda', [AgendaController::class, 'index'])->name('api.v1.agenda.index');
+        // Modul Agenda Kegiatan (tulis khusus Admin Super)
         Route::post('/agenda', [AgendaController::class, 'store'])->name('api.v1.agenda.store');
-        Route::get('/agenda/{agenda}', [AgendaController::class, 'show'])->name('api.v1.agenda.show');
         Route::put('/agenda/{agenda}', [AgendaController::class, 'update'])->name('api.v1.agenda.update');
         Route::delete('/agenda/{agenda}', [AgendaController::class, 'destroy'])->name('api.v1.agenda.destroy');
 
@@ -171,21 +190,6 @@ Route::prefix('v1')->group(function () {
         Route::delete('/dokumen-lampiran/{lampiran}', [DokumenLampiranController::class, 'destroy'])->name('api.v1.dokumen-lampiran.destroy');
         Route::get('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'index'])->name('api.v1.dokumen-lampiran.index');
         Route::post('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'store'])->name('api.v1.dokumen-lampiran.store');
-
-        // Modul Bendahara / Buku Kas & Laporan Keuangan (Fase E)
-        Route::get('/bendahara/cetak', [BendaharaController::class, 'cetak'])->name('api.v1.bendahara.cetak');
-        Route::get('/bendahara/laba-rugi', [BendaharaController::class, 'labaRugi'])->name('api.v1.bendahara.laba-rugi');
-        Route::get('/bendahara/laba-rugi/cetak', [BendaharaController::class, 'cetakLabaRugi'])->name('api.v1.bendahara.laba-rugi.cetak');
-        Route::get('/bendahara/neraca', [BendaharaController::class, 'neraca'])->name('api.v1.bendahara.neraca');
-        Route::get('/bendahara/neraca/cetak', [BendaharaController::class, 'cetakNeraca'])->name('api.v1.bendahara.neraca.cetak');
-        Route::post('/bendahara/tutup-buku', [BendaharaController::class, 'tutupBuku'])->name('api.v1.bendahara.tutup-buku');
-        Route::post('/bendahara/buka-kunci', [BendaharaController::class, 'bukaKunci'])->name('api.v1.bendahara.buka-kunci');
-        Route::get('/bendahara', [BendaharaController::class, 'index'])->name('api.v1.bendahara.index');
-        Route::post('/bendahara', [BendaharaController::class, 'store'])->name('api.v1.bendahara.store');
-        Route::get('/bendahara/{bendahara}', [BendaharaController::class, 'show'])->name('api.v1.bendahara.show');
-        Route::get('/bendahara/{bendahara}/lampiran', [BendaharaController::class, 'unduhLampiran'])->name('api.v1.bendahara.lampiran');
-        Route::match(['put', 'patch', 'post'], '/bendahara/{bendahara}', [BendaharaController::class, 'update'])->name('api.v1.bendahara.update');
-        Route::delete('/bendahara/{bendahara}', [BendaharaController::class, 'destroy'])->name('api.v1.bendahara.destroy');
 
         // Modul Absensi Korlap Sholat Admin (Fase E)
         Route::get('/absensi-sholat', [AbsensiSholatController::class, 'index'])->name('api.v1.absensi-sholat.index');

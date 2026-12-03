@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Agenda;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class FaseHRoleBendaharaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_bendahara_permissions_and_allowed_modules(): void
+    {
+        $bendahara = User::factory()->create([
+            'role' => User::ROLE_BENDAHARA,
+            'is_active' => true,
+        ]);
+        $token = $bendahara->createToken('bendahara-test')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/auth/me')
+            ->assertOk()
+            ->assertJsonPath('user.role', 'bendahara')
+            ->assertJsonPath('user.permissions.bendahara', true)
+            ->assertJsonPath('user.permissions.agenda_read', true)
+            ->assertJsonPath('user.permissions.agenda', false)
+            ->assertJsonPath('user.permissions.santri', false)
+            ->assertJsonPath('user.permissions.surat_masuk', false)
+            ->assertJsonPath('user.permissions.kelola_pengguna', false);
+
+        $this->withToken($token)->getJson('/api/v1/dashboard')
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Bendahara dapat membaca dan mencatat kas
+        $this->withToken($token)->postJson('/api/v1/bendahara', [
+            'tanggal' => now()->format('Y-m-d'),
+            'jenis' => 'debit',
+            'kategori' => 'Iuran Bulanan',
+            'nominal' => 250000,
+            'keterangan' => 'Setoran kas bendahara',
+        ])->assertCreated()
+            ->assertJsonPath('transaksi.jenis', 'debit');
+
+        $this->withToken($token)->getJson('/api/v1/bendahara')
+            ->assertOk();
+        $this->withToken($token)->getJson('/api/v1/bendahara/laba-rugi')
+            ->assertOk();
+        $this->withToken($token)->getJson('/api/v1/bendahara/neraca')
+            ->assertOk();
+    }
+
+    public function test_bendahara_has_read_only_agenda_and_is_blocked_from_admin_modules(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN_SUPER,
+            'is_active' => true,
+        ]);
+        $bendahara = User::factory()->create([
+            'role' => User::ROLE_BENDAHARA,
+            'is_active' => true,
+        ]);
+
+        $agenda = Agenda::create([
+            'judul' => 'Rapat Bulanan Pengurus',
+            'deskripsi' => 'Evaluasi bulanan',
+            'mulai' => now()->addDay(),
+            'selesai' => now()->addDay()->addHours(2),
+            'lokasi' => 'Aula Pondok',
+            'status' => 'draft',
+            'user_id' => $admin->id,
+        ]);
+
+        $token = $bendahara->createToken('bendahara-test')->plainTextToken;
+
+        // Read-only agenda diizinkan
+        $this->withToken($token)->getJson('/api/v1/agenda')
+            ->assertOk();
+        $this->withToken($token)->getJson("/api/v1/agenda/{$agenda->id}")
+            ->assertOk()
+            ->assertJsonPath('agenda.judul', 'Rapat Bulanan Pengurus');
+
+        // Tulis/ubah/hapus agenda ditolak 403
+        $this->withToken($token)->postJson('/api/v1/agenda', [
+            'judul' => 'Agenda Ilegal',
+            'mulai' => now()->addDays(2)->format('Y-m-d H:i:s'),
+        ])->assertStatus(403)
+            ->assertJsonPath('code', 'FORBIDDEN_ROLE');
+
+        $this->withToken($token)->putJson("/api/v1/agenda/{$agenda->id}", [
+            'judul' => 'Diubah Bendahara',
+            'mulai' => now()->addDay()->format('Y-m-d H:i:s'),
+        ])->assertStatus(403)
+            ->assertJsonPath('code', 'FORBIDDEN_ROLE');
+
+        $this->withToken($token)->deleteJson("/api/v1/agenda/{$agenda->id}")
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'FORBIDDEN_ROLE');
+
+        // Modul admin_super lainnya tetap ditolak 403
+        $this->withToken($token)->getJson('/api/v1/santri')->assertStatus(403);
+        $this->withToken($token)->getJson('/api/v1/pengurus')->assertStatus(403);
+        $this->withToken($token)->getJson('/api/v1/surat-masuk')->assertStatus(403);
+        $this->withToken($token)->getJson('/api/v1/users')->assertStatus(403);
+        $this->withToken($token)->getJson('/api/v1/pengaturan')->assertStatus(403);
+    }
+}

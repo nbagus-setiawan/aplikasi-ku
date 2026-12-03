@@ -271,39 +271,45 @@ class DashboardController extends Controller
             }
         }
 
-        // 3. Surat Masuk & Keluar
-        foreach ($suratMasukRows as $surat) {
-            $dt = $surat->updated_at ?? $surat->created_at;
-            $items[] = [
-                'uid' => 'sm-' . $surat->id,
-                'target_id' => $surat->id,
-                'tipe' => 'surat_masuk',
-                'label_tipe' => 'Surat Masuk',
-                'judul' => $surat->perihal,
-                'subjudul' => ($surat->no_agenda ?: ($surat->no_surat ?: '-')) . ' • ' . ($surat->pengirim ?: '-'),
-                'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
-                'status' => $surat->status_disposisi,
-                'sort_ts' => $dt ? $dt->timestamp : 0,
-            ];
+        $perms = $user?->permissions() ?? [];
+
+        // 3. Surat Masuk & Keluar (khusus yang punya izin persuratan)
+        if ($isAdminSuper || ($perms['surat_masuk'] ?? false)) {
+            foreach ($suratMasukRows as $surat) {
+                $dt = $surat->updated_at ?? $surat->created_at;
+                $items[] = [
+                    'uid' => 'sm-' . $surat->id,
+                    'target_id' => $surat->id,
+                    'tipe' => 'surat_masuk',
+                    'label_tipe' => 'Surat Masuk',
+                    'judul' => $surat->perihal,
+                    'subjudul' => ($surat->no_agenda ?: ($surat->no_surat ?: '-')) . ' • ' . ($surat->pengirim ?: '-'),
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $surat->status_disposisi,
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
         }
 
-        foreach ($suratKeluarRows as $surat) {
-            $dt = $surat->updated_at ?? $surat->created_at;
-            $items[] = [
-                'uid' => 'sk-' . $surat->id,
-                'target_id' => $surat->id,
-                'tipe' => 'surat_keluar',
-                'label_tipe' => 'Surat Keluar',
-                'judul' => $surat->perihal,
-                'subjudul' => ($surat->no_surat ?: '-') . ' • ' . ($surat->tujuan ?: '-'),
-                'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
-                'status' => $surat->status,
-                'sort_ts' => $dt ? $dt->timestamp : 0,
-            ];
+        if ($isAdminSuper || ($perms['surat_keluar'] ?? false)) {
+            foreach ($suratKeluarRows as $surat) {
+                $dt = $surat->updated_at ?? $surat->created_at;
+                $items[] = [
+                    'uid' => 'sk-' . $surat->id,
+                    'target_id' => $surat->id,
+                    'tipe' => 'surat_keluar',
+                    'label_tipe' => 'Surat Keluar',
+                    'judul' => $surat->perihal,
+                    'subjudul' => ($surat->no_surat ?: '-') . ' • ' . ($surat->tujuan ?: '-'),
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $surat->status,
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
         }
 
         // 4. Keuangan (Kas Bendahara)
-        if (Schema::hasTable('kas_transaksis')) {
+        if (Schema::hasTable('kas_transaksis') && ($isAdminSuper || ($perms['bendahara'] ?? false))) {
             foreach (KasTransaksi::latest('updated_at')->take($perSource)->get() as $kas) {
                 $dt = $kas->updated_at ?? $kas->created_at;
                 $tanda = $kas->jenis === 'debit' ? '+' : '-';
@@ -323,7 +329,7 @@ class DashboardController extends Controller
         }
 
         // 5. Surat Izin UKS
-        if (Schema::hasTable('surat_uks')) {
+        if (Schema::hasTable('surat_uks') && ($isAdminSuper || ($perms['surat_uks'] ?? false))) {
             foreach (SuratUks::latest('updated_at')->take($perSource)->get() as $uks) {
                 $dt = $uks->updated_at ?? $uks->created_at;
                 $items[] = [
@@ -341,22 +347,24 @@ class DashboardController extends Controller
         }
 
         // 6. Agenda, Arsip & Pengumuman
-        foreach (Agenda::latest('updated_at')->take($perSource)->get() as $ag) {
-            $dt = $ag->updated_at ?? $ag->created_at;
-            $items[] = [
-                'uid' => 'agenda-' . $ag->id,
-                'target_id' => $ag->id,
-                'tipe' => 'agenda',
-                'label_tipe' => 'Agenda',
-                'judul' => $ag->judul,
-                'subjudul' => ($ag->mulai ? $ag->mulai->format('d-m-Y H:i') : '-') . ($ag->lokasi ? ' • ' . $ag->lokasi : ''),
-                'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
-                'status' => $ag->status,
-                'sort_ts' => $dt ? $dt->timestamp : 0,
-            ];
+        if ($isAdminSuper || ($perms['agenda'] ?? false) || ($perms['agenda_read'] ?? false)) {
+            foreach (Agenda::latest('updated_at')->take($perSource)->get() as $ag) {
+                $dt = $ag->updated_at ?? $ag->created_at;
+                $items[] = [
+                    'uid' => 'agenda-' . $ag->id,
+                    'target_id' => $ag->id,
+                    'tipe' => 'agenda',
+                    'label_tipe' => 'Agenda',
+                    'judul' => $ag->judul,
+                    'subjudul' => ($ag->mulai ? $ag->mulai->format('d-m-Y H:i') : '-') . ($ag->lokasi ? ' • ' . $ag->lokasi : ''),
+                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
+                    'status' => $ag->status,
+                    'sort_ts' => $dt ? $dt->timestamp : 0,
+                ];
+            }
         }
 
-        if (Schema::hasTable('arsips')) {
+        if (Schema::hasTable('arsips') && ($isAdminSuper || ($perms['arsip'] ?? false))) {
             foreach (Arsip::latest('updated_at')->take($perSource)->get() as $arsip) {
                 $dt = $arsip->updated_at ?? $arsip->created_at;
                 $items[] = [
@@ -373,7 +381,7 @@ class DashboardController extends Controller
             }
         }
 
-        if (Schema::hasTable('pengumumans')) {
+        if (Schema::hasTable('pengumumans') && ($isAdminSuper || ($perms['pengumuman'] ?? false))) {
             foreach (Pengumuman::latest('updated_at')->take($perSource)->get() as $pengumuman) {
                 $dt = $pengumuman->updated_at ?? $pengumuman->created_at;
                 $items[] = [

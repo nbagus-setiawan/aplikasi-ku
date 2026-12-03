@@ -101,6 +101,7 @@ class User extends Authenticatable
                 'surat_keluar' => true,
                 'surat_uks' => true,
                 'agenda' => true,
+                'agenda_read' => true,
                 'arsip' => true,
                 'absensi_sholat' => true,
                 'bendahara' => true,
@@ -111,7 +112,8 @@ class User extends Authenticatable
             ];
         }
 
-        // Hak akses peran lainnya akan diperluas bertahap pada Fase H & I
+        $role = $this->resolvedRole();
+
         return [
             'kelola_pengguna' => false,
             'tinjau_laporan_bulanan' => false,
@@ -122,9 +124,10 @@ class User extends Authenticatable
             'surat_keluar' => false,
             'surat_uks' => false,
             'agenda' => false,
+            'agenda_read' => $role === self::ROLE_BENDAHARA,
             'arsip' => false,
             'absensi_sholat' => false,
-            'bendahara' => false,
+            'bendahara' => $role === self::ROLE_BENDAHARA,
             'pengumuman' => false,
             'editor_beranda' => false,
             'laporan_rekap' => false,
