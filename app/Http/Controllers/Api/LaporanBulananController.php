@@ -103,7 +103,7 @@ class LaporanBulananController extends Controller
             'tahun' => ['required', 'integer', 'min:2020', 'max:2100'],
             'judul' => ['required', 'string', 'max:255'],
             'ringkasan_kegiatan' => ['required', 'string'],
-            'kendala' => ['nullable', 'string'],
+            'kendala' => ['required', 'string'],
             'rencana_bulan_depan' => ['nullable', 'string'],
             'status' => ['nullable', 'in:draft,terkirim'],
             'lampiran' => ['nullable', 'file', 'extensions:pdf,doc,docx,jpg,jpeg,png,webp', 'max:5120'],
@@ -112,6 +112,7 @@ class LaporanBulananController extends Controller
             'tahun.required' => 'Tahun laporan wajib diisi.',
             'judul.required' => 'Judul laporan bulanan wajib diisi.',
             'ringkasan_kegiatan.required' => 'Ringkasan kegiatan wajib diisi.',
+            'kendala.required' => 'Kendala atau evaluasi wajib diisi.',
             'lampiran.max' => 'Ukuran file lampiran maksimal 5 MB.',
         ]);
 
@@ -197,11 +198,12 @@ class LaporanBulananController extends Controller
             'tahun' => ['required', 'integer', 'min:2020', 'max:2100'],
             'judul' => ['required', 'string', 'max:255'],
             'ringkasan_kegiatan' => ['required', 'string'],
-            'kendala' => ['nullable', 'string'],
+            'kendala' => ['required', 'string'],
             'rencana_bulan_depan' => ['nullable', 'string'],
             'status' => ['nullable', 'in:draft,terkirim'],
             'lampiran' => ['nullable', 'file', 'extensions:pdf,doc,docx,jpg,jpeg,png,webp', 'max:5120'],
         ], [
+            'kendala.required' => 'Kendala atau evaluasi wajib diisi.',
             'lampiran.max' => 'Ukuran file lampiran maksimal 5 MB.',
         ]);
 

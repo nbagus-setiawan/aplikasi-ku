@@ -153,13 +153,22 @@ class FaseJRoleKetua1Test extends TestCase
         $this->withToken($token)->getJson('/api/v1/absensi-sholat')->assertOk();
         $this->withToken($token)->get('/api/v1/absensi-sholat/cetak-harian')->assertOk();
 
-        // Laporan Bulanan per bidang atas nama Ketua 1 pada bulan & tahun sama
+        // Laporan Bulanan per bidang atas nama Ketua 1 pada bulan & tahun sama (kendala wajib)
+        $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
+            'bidang' => 'Ubudiyah',
+            'bulan' => 12,
+            'tahun' => 2026,
+            'judul' => 'Tanpa Kendala',
+            'ringkasan_kegiatan' => 'Test validasi kendala.',
+        ])->assertStatus(422);
+
         $lap1 = $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
             'bidang' => 'Ubudiyah',
             'bulan' => 12,
             'tahun' => 2026,
             'judul' => 'Laporan Bidang Ubudiyah',
             'ringkasan_kegiatan' => 'Sholat berjamaah berjalan tertib.',
+            'kendala' => 'Beberapa santri terlambat sholat subuh.',
             'status' => 'terkirim',
         ])->assertCreated()
             ->assertJsonPath('laporan.bidang', 'Ubudiyah');
@@ -170,6 +179,7 @@ class FaseJRoleKetua1Test extends TestCase
             'tahun' => 2026,
             'judul' => 'Laporan Bidang Pendidikan',
             'ringkasan_kegiatan' => 'KBM diniyah berjalan lancar.',
+            'kendala' => 'Perlu tambahan papan tulis kelas 1B.',
             'status' => 'terkirim',
         ])->assertCreated()
             ->assertJsonPath('laporan.bidang', 'Pendidikan');

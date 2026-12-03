@@ -164,6 +164,7 @@ class FaseGApiTest extends TestCase
             'tahun' => 2026,
             'judul' => 'Laporan Foto Kegiatan',
             'ringkasan_kegiatan' => 'Dokumentasi kegiatan santri.',
+            'kendala' => 'Cuaca mendung saat kegiatan berlangsung.',
             'status' => 'terkirim',
             'lampiran' => UploadedFile::fake()->image('kegiatan.png', 600, 400),
         ], ['Accept' => 'application/json']);
@@ -235,6 +236,7 @@ class FaseGApiTest extends TestCase
             'tahun' => 2026,
             'judul' => 'Laporan Kas Desember 2026',
             'ringkasan_kegiatan' => 'Rekap pemasukan dan pengeluaran kas Desember.',
+            'kendala' => 'Ada beberapa kwitansi menyusul.',
             'status' => 'terkirim',
         ])->assertStatus(201);
 
