@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class BantuanChatController extends Controller
 {
@@ -40,7 +41,63 @@ class BantuanChatController extends Controller
     }
 
     /**
-     * Ambil riwayat chat "Butuh Bantuan" untuk akun yang sedang login (pengguna <-> Admin Super).
+     * Validasi dan buat pesan teks/suara (VN) beserta referensi balasan.
+     */
+    private function createChatMessage(
+        Request $request,
+        int $threadUserId,
+        User $sender,
+        bool $isFromAdmin
+    ): BantuanPesan {
+        $validated = $request->validate([
+            'pesan' => ['nullable', 'string', 'max:2000'],
+            'audio' => ['nullable', 'file', 'mimes:m4a,mp3,aac,wav,ogg,mp4,3gp,webm', 'max:5120'],
+            'audio_durasi' => ['nullable', 'integer', 'min:0', 'max:600'],
+            'reply_to_id' => ['nullable', 'integer', 'exists:bantuan_pesans,id'],
+        ], [
+            'audio.mimes' => 'Format audio tidak didukung.',
+            'audio.max' => 'Ukuran rekaman suara maksimal 5 MB.',
+        ]);
+
+        $teks = trim((string) ($validated['pesan'] ?? ''));
+        $hasAudio = $request->hasFile('audio');
+
+        if ($teks === '' && ! $hasAudio) {
+            abort(response()->json([
+                'success' => false,
+                'message' => 'Pesan atau rekaman suara tidak boleh kosong.',
+            ], 422));
+        }
+
+        $replyToId = null;
+        if (! empty($validated['reply_to_id'])) {
+            $belongs = BantuanPesan::where('id', (int) $validated['reply_to_id'])
+                ->where('user_id', $threadUserId)
+                ->exists();
+            if ($belongs) {
+                $replyToId = (int) $validated['reply_to_id'];
+            }
+        }
+
+        $audioPath = null;
+        if ($hasAudio) {
+            $audioPath = Storage::disk('public')->putFile('pesan-vn', $request->file('audio'));
+        }
+
+        return BantuanPesan::create([
+            'user_id' => $threadUserId,
+            'sender_id' => $sender->id,
+            'pesan' => $teks,
+            'audio_path' => $audioPath,
+            'audio_durasi' => $hasAudio ? (int) ($validated['audio_durasi'] ?? 0) : null,
+            'reply_to_id' => $replyToId,
+            'is_from_admin' => $isFromAdmin,
+            'is_read' => false,
+        ]);
+    }
+
+    /**
+     * Ambil riwayat chat untuk akun yang sedang login (pengguna <-> Admin Super).
      */
     public function myMessages(Request $request): JsonResponse
     {
@@ -55,7 +112,7 @@ class BantuanChatController extends Controller
                 'read_at' => Carbon::now(),
             ]);
 
-        $messages = BantuanPesan::with('sender:id,name,role')
+        $messages = BantuanPesan::with(['sender:id,name,role', 'replyTo.sender:id,name'])
             ->where('user_id', $user->id)
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
@@ -72,24 +129,16 @@ class BantuanChatController extends Controller
     }
 
     /**
-     * Kirim pesan bantuan ke Admin Super (+ push notification pop-up).
+     * Kirim pesan teks atau VN ke Admin Super (+ push notification).
      */
     public function sendMyMessage(Request $request, PushNotificationService $push): JsonResponse
     {
         $user = $request->user();
-        $validated = $request->validate([
-            'pesan' => ['required', 'string', 'max:2000'],
-        ], [
-            'pesan.required' => 'Pesan bantuan tidak boleh kosong.',
-        ]);
+        $msg = $this->createChatMessage($request, $user->id, $user, false);
 
-        $msg = BantuanPesan::create([
-            'user_id' => $user->id,
-            'sender_id' => $user->id,
-            'pesan' => trim($validated['pesan']),
-            'is_from_admin' => false,
-            'is_read' => false,
-        ]);
+        $previewBody = $msg->pesan !== ''
+            ? mb_strimwidth($msg->pesan, 0, 110, '...')
+            : '🎤 Pesan suara';
 
         $admins = User::where('role', User::ROLE_ADMIN_SUPER)->where('is_active', true)->get();
         foreach ($admins as $admin) {
@@ -98,26 +147,26 @@ class BantuanChatController extends Controller
             }
             $push->notifyUser(
                 $admin,
-                "Pesan Bantuan: {$user->name}",
-                mb_strimwidth($msg->pesan, 0, 110, '...'),
+                "Pesan Baru: {$user->name}",
+                $previewBody,
                 'bantuan_chat',
                 "/bantuan/{$user->id}",
                 ['target_user_id' => $user->id, 'pesan_id' => $msg->id]
             );
         }
 
-        $msg->load('sender:id,name,role');
+        $msg->load(['sender:id,name,role', 'replyTo.sender:id,name']);
         Cache::forget("bantuan_typing_user_{$user->id}");
 
         return response()->json([
             'success' => true,
-            'message' => 'Pesan bantuan terkirim.',
+            'message' => 'Pesan terkirim.',
             'data' => $this->formatPesan($msg),
         ], 201);
     }
 
     /**
-     * Daftar percakapan bantuan dari seluruh pengguna (khusus Admin Super).
+     * Daftar percakapan pesan dari seluruh pengguna (khusus Admin Super).
      */
     public function threads(Request $request): JsonResponse
     {
@@ -134,6 +183,11 @@ class BantuanChatController extends Controller
                 ->where('is_read', false)
                 ->count();
 
+            $lastMsg = $last?->pesan;
+            if ((! $lastMsg || $lastMsg === '') && $last?->audio_path) {
+                $lastMsg = '🎤 Pesan suara';
+            }
+
             return [
                 'user_id' => $u->id,
                 'name' => $u->name,
@@ -141,7 +195,7 @@ class BantuanChatController extends Controller
                 'role_label' => $u->roleLabel(),
                 'foto_url' => $u->foto ? asset('storage/' . $u->foto) : null,
                 'unread_count' => $unread,
-                'last_message' => $last?->pesan,
+                'last_message' => $lastMsg,
                 'last_time_formatted' => $last?->created_at?->format('d-m-Y H:i'),
                 'last_sort' => $last?->id ?? 0,
             ];
@@ -154,7 +208,7 @@ class BantuanChatController extends Controller
     }
 
     /**
-     * Ambil pesan bantuan dari pengguna tertentu (khusus Admin Super).
+     * Ambil pesan dari pengguna tertentu (khusus Admin Super).
      */
     public function threadMessages(Request $request, User $targetUser): JsonResponse
     {
@@ -168,7 +222,7 @@ class BantuanChatController extends Controller
                 'read_at' => Carbon::now(),
             ]);
 
-        $messages = BantuanPesan::with('sender:id,name,role')
+        $messages = BantuanPesan::with(['sender:id,name,role', 'replyTo.sender:id,name'])
             ->where('user_id', $targetUser->id)
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
@@ -186,42 +240,59 @@ class BantuanChatController extends Controller
     }
 
     /**
-     * Admin Super membalas pesan bantuan pengguna (+ push notification pop-up ala WA).
+     * Admin Super membalas pesan pengguna (+ push notification).
      */
     public function replyThread(Request $request, User $targetUser, PushNotificationService $push): JsonResponse
     {
         $admin = $request->user();
-        $validated = $request->validate([
-            'pesan' => ['required', 'string', 'max:2000'],
-        ], [
-            'pesan.required' => 'Balasan pesan tidak boleh kosong.',
-        ]);
+        $msg = $this->createChatMessage($request, $targetUser->id, $admin, true);
 
-        $msg = BantuanPesan::create([
-            'user_id' => $targetUser->id,
-            'sender_id' => $admin->id,
-            'pesan' => trim($validated['pesan']),
-            'is_from_admin' => true,
-            'is_read' => false,
-        ]);
+        $previewBody = $msg->pesan !== ''
+            ? mb_strimwidth($msg->pesan, 0, 110, '...')
+            : '🎤 Pesan suara';
 
         $push->notifyUser(
             $targetUser,
-            'Balasan Admin SAP Al-Falah',
-            mb_strimwidth($msg->pesan, 0, 110, '...'),
+            'Pesan dari Admin',
+            $previewBody,
             'bantuan_chat',
             '/bantuan',
             ['pesan_id' => $msg->id]
         );
 
-        $msg->load('sender:id,name,role');
+        $msg->load(['sender:id,name,role', 'replyTo.sender:id,name']);
         Cache::forget("bantuan_typing_admin_{$targetUser->id}");
 
         return response()->json([
             'success' => true,
-            'message' => 'Balasan terkirim.',
+            'message' => 'Pesan terkirim.',
             'data' => $this->formatPesan($msg),
         ], 201);
+    }
+
+    /**
+     * Hapus satu pesan (pengirim sendiri atau Admin Super).
+     */
+    public function destroyMessage(Request $request, BantuanPesan $bantuanPesan): JsonResponse
+    {
+        $user = $request->user();
+        if ($bantuanPesan->sender_id !== $user->id && ! $user->isAdminSuper()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak berhak menghapus pesan ini.',
+            ], 403);
+        }
+
+        if ($bantuanPesan->audio_path) {
+            Storage::disk('public')->delete($bantuanPesan->audio_path);
+        }
+
+        $bantuanPesan->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesan dihapus.',
+        ]);
     }
 
     /**
@@ -260,7 +331,7 @@ class BantuanChatController extends Controller
     }
 
     /**
-     * Hitung pesan bantuan & notifikasi belum dibaca untuk pop-up real-time di app.
+     * Hitung pesan & notifikasi belum dibaca untuk pop-up real-time di app.
      */
     public function unreadCount(Request $request): JsonResponse
     {
@@ -278,8 +349,8 @@ class BantuanChatController extends Controller
                 ->first();
             $latestPayload = $latest ? [
                 'id' => $latest->id,
-                'title' => 'Butuh Bantuan: ' . ($latest->user?->name ?? 'Pengguna'),
-                'body' => mb_strimwidth($latest->pesan, 0, 100, '...'),
+                'title' => 'Pesan: ' . ($latest->user?->name ?? 'Pengguna'),
+                'body' => $latest->pesan !== '' ? mb_strimwidth($latest->pesan, 0, 100, '...') : '🎤 Pesan suara',
                 'user_id' => $latest->user_id,
             ] : null;
         } else {
@@ -294,8 +365,8 @@ class BantuanChatController extends Controller
                 ->first();
             $latestPayload = $latest ? [
                 'id' => $latest->id,
-                'title' => 'Balasan Admin SAP Al-Falah',
-                'body' => mb_strimwidth($latest->pesan, 0, 100, '...'),
+                'title' => 'Pesan dari Admin',
+                'body' => $latest->pesan !== '' ? mb_strimwidth($latest->pesan, 0, 100, '...') : '🎤 Pesan suara',
                 'user_id' => $user->id,
             ] : null;
         }
@@ -312,6 +383,8 @@ class BantuanChatController extends Controller
 
     private function formatPesan(BantuanPesan $m): array
     {
+        $reply = $m->replyTo;
+
         return [
             'id' => $m->id,
             'user_id' => $m->user_id,
@@ -319,7 +392,15 @@ class BantuanChatController extends Controller
             'sender_name' => $m->sender?->name ?? '-',
             'is_from_admin' => (bool) $m->is_from_admin,
             'is_read' => (bool) $m->is_read,
-            'pesan' => $m->pesan,
+            'pesan' => $m->pesan ?? '',
+            'audio_url' => $m->audio_path ? asset('storage/' . $m->audio_path) : null,
+            'audio_durasi' => (int) ($m->audio_durasi ?? 0),
+            'reply_to' => $reply ? [
+                'id' => $reply->id,
+                'sender_name' => $reply->sender?->name ?? '-',
+                'pesan' => $reply->pesan ?? '',
+                'has_audio' => (bool) $reply->audio_path,
+            ] : null,
             'waktu_formatted' => $m->created_at?->format('d-m-Y H:i') ?? '-',
             'jam' => $m->created_at?->format('H:i') ?? '-',
         ];

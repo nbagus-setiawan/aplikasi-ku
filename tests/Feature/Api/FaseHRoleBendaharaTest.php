@@ -5,6 +5,8 @@ namespace Tests\Feature\Api;
 use App\Models\Agenda;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FaseHRoleBendaharaTest extends TestCase
@@ -167,5 +169,54 @@ class FaseHRoleBendaharaTest extends TestCase
         $this->withToken($bendaharaToken)->getJson('/api/v1/bantuan')
             ->assertOk()
             ->assertJsonPath('messages.0.is_read', true);
+    }
+
+    public function test_bantuan_chat_voice_note_reply_and_delete(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN_SUPER,
+            'is_active' => true,
+        ]);
+        $bendahara = User::factory()->create([
+            'role' => User::ROLE_BENDAHARA,
+            'is_active' => true,
+        ]);
+
+        $adminToken = $admin->createToken('admin')->plainTextToken;
+        $bendaharaToken = $bendahara->createToken('bendahara')->plainTextToken;
+
+        // Bendahara kirim VN
+        $vnFile = UploadedFile::fake()->create('rekaman.m4a', 128, 'audio/mp4');
+        $vnResp = $this->withToken($bendaharaToken)->post('/api/v1/bantuan', [
+            'audio' => $vnFile,
+            'audio_durasi' => 9,
+        ])->assertCreated()
+            ->assertJsonPath('data.audio_durasi', 9);
+
+        $vnId = $vnResp->json('data.id');
+        $this->assertNotNull($vnResp->json('data.audio_url'));
+
+        // Admin membalas VN dengan reply_to_id
+        $this->app['auth']->forgetGuards();
+        $replyResp = $this->withToken($adminToken)->postJson("/api/v1/bantuan/threads/{$bendahara->id}", [
+            'pesan' => 'Baik, sudah saya dengarkan.',
+            'reply_to_id' => $vnId,
+        ])->assertCreated()
+            ->assertJsonPath('data.reply_to.id', $vnId)
+            ->assertJsonPath('data.reply_to.has_audio', true);
+
+        $replyId = $replyResp->json('data.id');
+
+        // Bendahara tidak boleh menghapus pesan milik Admin
+        $this->app['auth']->forgetGuards();
+        $this->withToken($bendaharaToken)->deleteJson("/api/v1/bantuan/{$replyId}")
+            ->assertStatus(403);
+
+        // Bendahara boleh menghapus VN miliknya sendiri
+        $this->withToken($bendaharaToken)->deleteJson("/api/v1/bantuan/{$vnId}")
+            ->assertOk()
+            ->assertJsonPath('success', true);
     }
 }

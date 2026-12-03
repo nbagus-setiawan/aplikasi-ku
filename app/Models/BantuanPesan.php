@@ -16,6 +16,9 @@ class BantuanPesan extends Model
         'user_id',
         'sender_id',
         'pesan',
+        'audio_path',
+        'audio_durasi',
+        'reply_to_id',
         'is_from_admin',
         'is_read',
         'read_at',
@@ -25,6 +28,7 @@ class BantuanPesan extends Model
         'is_from_admin' => 'boolean',
         'is_read' => 'boolean',
         'read_at' => 'datetime',
+        'audio_durasi' => 'integer',
     ];
 
     public function user(): BelongsTo
@@ -35,5 +39,10 @@ class BantuanPesan extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    public function replyTo(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reply_to_id');
     }
 }

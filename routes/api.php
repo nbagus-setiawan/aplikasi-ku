@@ -80,6 +80,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/bantuan', [BantuanChatController::class, 'myMessages'])->name('api.v1.bantuan.index');
         Route::post('/bantuan', [BantuanChatController::class, 'sendMyMessage'])->name('api.v1.bantuan.send');
         Route::post('/bantuan/typing', [BantuanChatController::class, 'setTyping'])->name('api.v1.bantuan.typing');
+        Route::delete('/bantuan/{bantuanPesan}', [BantuanChatController::class, 'destroyMessage'])->name('api.v1.bantuan.destroy');
 
         // Dashboard & Ringkasan Modul (data disesuaikan dengan peran)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
