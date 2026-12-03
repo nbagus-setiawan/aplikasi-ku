@@ -178,7 +178,7 @@ class BendaharaController extends WebBendaharaController
 
         return response()->json([
             'success' => true,
-            'transaksi' => $this->formatTransaksi($bendahara, $tutupBulanList),
+            'transaksi' => $this->formatTransaksi($bendahara, $tutupBulanList, true),
         ]);
     }
 
@@ -283,6 +283,7 @@ class BendaharaController extends WebBendaharaController
             if ($lampiranPath && Storage::disk('public')->exists($lampiranPath)) {
                 Storage::disk('public')->delete($lampiranPath);
             }
+            app(\App\Services\DocxSuratParserService::class)->deletePreviewDirectory('bendahara-preview/' . $bendahara->id);
             $lampiranPath = $request->file('lampiran')->store('kas-bukti', 'public');
         }
 
@@ -302,7 +303,7 @@ class BendaharaController extends WebBendaharaController
         return response()->json([
             'success' => true,
             'message' => "Data transaksi {$bendahara->kode_transaksi} berhasil diperbarui.",
-            'transaksi' => $this->formatTransaksi($bendahara, $tutupBulanList),
+            'transaksi' => $this->formatTransaksi($bendahara, $tutupBulanList, true),
         ]);
     }
 
@@ -323,6 +324,7 @@ class BendaharaController extends WebBendaharaController
         if ($bendahara->lampiran && Storage::disk('public')->exists($bendahara->lampiran)) {
             Storage::disk('public')->delete($bendahara->lampiran);
         }
+        app(\App\Services\DocxSuratParserService::class)->deletePreviewDirectory('bendahara-preview/' . $bendahara->id);
 
         $bendahara->forceDelete();
 
@@ -588,11 +590,11 @@ class BendaharaController extends WebBendaharaController
         return 'Rp ' . number_format($amount, 0, ',', '.');
     }
 
-    private function formatTransaksi(KasTransaksi $t, array $tutupBulanList): array
+    private function formatTransaksi(KasTransaksi $t, array $tutupBulanList, bool $withPreview = false): array
     {
         $ym = $t->tanggal ? $t->tanggal->format('Y-m') : '';
 
-        return [
+        $data = [
             'id' => $t->id,
             'kode_transaksi' => $t->kode_transaksi,
             'tanggal' => $t->tanggal?->toDateString(),
@@ -605,9 +607,17 @@ class BendaharaController extends WebBendaharaController
             'keterangan' => $t->keterangan,
             'nama_pihak' => $t->nama_pihak,
             'has_lampiran' => ! empty($t->lampiran),
+            'lampiran_ext' => $t->lampiran ? strtolower(pathinfo($t->lampiran, PATHINFO_EXTENSION)) : null,
             'lampiran_url' => $t->lampiran ? asset('storage/' . $t->lampiran) : null,
             'is_locked' => in_array($ym, $tutupBulanList, true),
             'pembuat' => $t->user?->name,
         ];
+
+        if ($withPreview) {
+            $data['lampiran_preview_urls'] = app(\App\Services\DocxSuratParserService::class)
+                ->renderDocumentPreviewUrls($t->lampiran, 'bendahara-preview/' . $t->id);
+        }
+
+        return $data;
     }
 }
