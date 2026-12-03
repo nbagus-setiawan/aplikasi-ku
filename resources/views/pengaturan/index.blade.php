@@ -13,75 +13,26 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900">Pengaturan Sistem</h1>
-                <p class="text-sm text-gray-500 mt-1">Kelola identitas pesantren, pengaturan standar kertas & orientasi dokumen, serta backup harian sistem.</p>
+                <p class="text-sm text-gray-500 mt-1">Kelola pengaturan standar kertas & orientasi dokumen serta cadangan harian database.</p>
             </div>
         </div>
 
-        <!-- Form Bagian 1 & 2: Identitas Pesantren + Standar Kertas & Orientasi Dokumen -->
+        <!-- Form Standar Kertas & Orientasi Dokumen -->
         <form action="{{ route('admin.pengaturan.update') }}" method="POST" class="space-y-6">
             @csrf
+            <input type="hidden" name="nama_situs" value="{{ $pengaturans['nama_situs'] ?? 'SAP | SEKRETARIS AL-FALAH PUTRA' }}">
+            <input type="hidden" name="nama_lembaga" value="{{ $pengaturans['nama_lembaga'] ?? 'Pondok Pesantren Al Falah Putra' }}">
+            <input type="hidden" name="kode_lembaga" value="{{ $pengaturans['kode_lembaga'] ?? 'AF-PA' }}">
             <input type="hidden" name="pola_nomor_surat" value="{{ $pengaturans['pola_nomor_surat'] ?? '{urut}/{jenis}/{lembaga}/{bulan}/{tahun}' }}">
 
-            <!-- BAGIAN 1: Identitas Pesantren -->
-            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-                <div class="border-b border-gray-100 pb-3 mb-5">
-                    <h2 class="text-base font-extrabold text-gray-900 flex items-center gap-2">
-                        <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                        </svg>
-                        1. Identitas Pesantren
-                    </h2>
-                    <p class="text-xs text-gray-500 mt-0.5">Informasi nama aplikasi dan identitas resmi Pondok Pesantren Al Falah Putra.</p>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Nama Aplikasi Web <span class="text-red-500">*</span></label>
-                        <input type="text" name="nama_situs" value="{{ old('nama_situs', $pengaturans['nama_situs'] ?? 'SAP | SEKRETARIS AL-FALAH PUTRA') }}" required
-                               class="w-full text-sm rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 shadow-sm">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Nama Lembaga <span class="text-red-500">*</span></label>
-                        <input type="text" name="nama_lembaga" value="{{ old('nama_lembaga', $pengaturans['nama_lembaga'] ?? 'Pondok Pesantren Al Falah Putra') }}" required
-                               class="w-full text-sm rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 shadow-sm">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Kode Lembaga <span class="text-red-500">*</span></label>
-                        <input type="text" name="kode_lembaga" value="{{ old('kode_lembaga', $pengaturans['kode_lembaga'] ?? 'AF-PA') }}" required
-                               class="w-full text-sm rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 shadow-sm font-mono uppercase">
-                        <p class="text-[11px] text-gray-400 mt-1">Digunakan pada nomor surat resmi (misal: AF-PA).</p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Nomor Telepon</label>
-                        <input type="text" name="telepon" value="{{ old('telepon', $pengaturans['telepon'] ?? '0812-7890-3117') }}"
-                               class="w-full text-sm rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 shadow-sm">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Email Resmi</label>
-                        <input type="email" name="email" value="{{ old('email', $pengaturans['email'] ?? 'sekretariat@alfalahputra.sch.id') }}"
-                               class="w-full text-sm rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 shadow-sm">
-                    </div>
-
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Alamat Lembaga</label>
-                        <textarea name="alamat" rows="2"
-                                  class="w-full text-sm rounded-lg border-gray-300 focus:border-emerald-500 focus:ring-emerald-500 shadow-sm">{{ old('alamat', $pengaturans['alamat'] ?? 'Desa Putak, Kecamatan Gelumbang, Kabupaten Muara Enim, Sumatera Selatan 31171') }}</textarea>
-                    </div>
-                </div>
-            </div>
-
-            <!-- BAGIAN 2: Pengaturan Standar Kertas & Orientasi Dokumen -->
+            <!-- Pengaturan Standar Kertas & Orientasi Dokumen -->
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
                 <div class="border-b border-gray-100 pb-3 mb-5">
                     <h2 class="text-base font-extrabold text-gray-900 flex items-center gap-2">
                         <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
-                        2. Pengaturan Standar Kertas & Orientasi Dokumen
+                        1. Pengaturan Standar Kertas & Orientasi Dokumen
                     </h2>
                     <p class="text-xs text-gray-500 mt-0.5">Standarisasi ukuran kertas, arah cetak, dan batas tepi (margin) seluruh dokumen pesantren.</p>
                 </div>

@@ -3,17 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
     /**
-     * Autentikasi akun Sekretaris dan terbitkan token Sanctum.
+     * Autentikasi akun pengguna dan terbitkan token Sanctum.
      */
     public function login(Request $request): JsonResponse
     {
@@ -37,6 +39,14 @@ class AuthController extends Controller
                     'email' => ['Email atau kata sandi tidak sesuai.'],
                 ],
             ], 422);
+        }
+
+        if ($user->is_active === false) {
+            return response()->json([
+                'success' => false,
+                'code' => 'ACCOUNT_INACTIVE',
+                'message' => 'Akun Anda sedang dinonaktifkan oleh Admin Super.',
+            ], 403);
         }
 
         $deviceName = trim((string) ($validated['device_name'] ?? 'android-sap'));
@@ -72,7 +82,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Ambil profil akun Sekretaris yang sedang masuk.
+     * Ambil profil akun pengguna yang sedang masuk beserta peran & hak akses.
      */
     public function me(Request $request): JsonResponse
     {
@@ -83,28 +93,65 @@ class AuthController extends Controller
     }
 
     /**
-     * Perbarui nama dan email akun Sekretaris.
+     * Perbarui profil pengguna (nama, email, jabatan tampil, foto, preferensi pop-up).
      */
-    public function updateProfile(ProfileUpdateRequest $request): JsonResponse
+    public function updateProfile(Request $request): JsonResponse
     {
         $user = $request->user();
-        $user->fill($request->validated());
 
-        if ($user->isDirty('email')) {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'jabatan_tampil' => ['nullable', 'string', 'max:100'],
+            'notifikasi_popup' => ['nullable', 'boolean'],
+            'foto' => ['nullable', 'file', 'extensions:jpeg,jpg,png,webp', 'max:5120'],
+            'hapus_foto' => ['nullable', 'boolean'],
+        ], [
+            'name.required' => 'Nama pengguna wajib diisi.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
+            'email.unique' => 'Alamat email sudah digunakan akun lain.',
+            'foto.max' => 'Ukuran foto profil maksimal 5 MB.',
+        ]);
+
+        $user->name = trim($validated['name']);
+        $newEmail = strtolower(trim($validated['email']));
+        if ($user->email !== $newEmail) {
+            $user->email = $newEmail;
             $user->email_verified_at = null;
+        }
+        if (array_key_exists('jabatan_tampil', $validated)) {
+            $user->jabatan_tampil = $validated['jabatan_tampil'] ? trim((string) $validated['jabatan_tampil']) : null;
+        }
+        if ($request->has('notifikasi_popup')) {
+            $user->notifikasi_popup = $request->boolean('notifikasi_popup');
+        }
+
+        if ($request->boolean('hapus_foto')) {
+            if ($user->foto && Storage::disk('public')->exists($user->foto)) {
+                Storage::disk('public')->delete($user->foto);
+            }
+            $user->foto = null;
+        } elseif ($request->hasFile('foto') && $request->file('foto')->isValid()) {
+            if ($user->foto && Storage::disk('public')->exists($user->foto)) {
+                Storage::disk('public')->delete($user->foto);
+            }
+            Storage::disk('public')->makeDirectory('profil-user');
+            $ext = strtolower($request->file('foto')->getClientOriginalExtension()) ?: 'jpg';
+            $user->foto = $request->file('foto')->storeAs('profil-user', Str::random(36) . '.' . $ext, 'public');
         }
 
         $user->save();
 
         return response()->json([
             'success' => true,
-            'message' => 'Profil sekretaris berhasil diperbarui.',
-            'user' => $this->formatUser($user),
+            'message' => 'Profil pengguna berhasil diperbarui.',
+            'user' => $this->formatUser($user->fresh()),
         ]);
     }
 
     /**
-     * Perbarui kata sandi akun Sekretaris.
+     * Perbarui kata sandi pengguna.
      */
     public function updatePassword(Request $request): JsonResponse
     {
@@ -128,13 +175,96 @@ class AuthController extends Controller
         ]);
     }
 
-    private function formatUser(User $user): array
+    /**
+     * Simpan token Push Notification (Expo / FCM) perangkat.
+     */
+    public function updatePushToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'push_token' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $request->user()->update([
+            'push_token' => $validated['push_token'] ? trim($validated['push_token']) : null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Token notifikasi perangkat diperbarui.',
+        ]);
+    }
+
+    /**
+     * Daftar sesi login (token perangkat aktif) untuk menu Keamanan.
+     */
+    public function sessions(Request $request): JsonResponse
+    {
+        $currentId = $request->user()->currentAccessToken()?->id;
+        $tokens = $request->user()->tokens()
+            ->orderByDesc('last_used_at')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn ($t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'is_current' => $t->id === $currentId,
+                'last_used_at' => $t->last_used_at?->format('d-m-Y H:i') ?? 'Belum pernah',
+                'created_at' => $t->created_at?->format('d-m-Y H:i') ?? '-',
+            ])
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'sessions' => $tokens,
+        ]);
+    }
+
+    /**
+     * Cabut salah satu sesi login perangkat lain.
+     */
+    public function revokeSession(Request $request, int $tokenId): JsonResponse
+    {
+        $currentId = $request->user()->currentAccessToken()?->id;
+        if ($tokenId === $currentId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gunakan tombol Keluar untuk mengakhiri sesi perangkat saat ini.',
+            ], 422);
+        }
+
+        $deleted = $request->user()->tokens()->where('id', $tokenId)->delete();
+        if (! $deleted) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sesi perangkat berhasil diputuskan.',
+        ]);
+    }
+
+    public static function formatUserData(User $user): array
     {
         return [
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'role' => $user->resolvedRole(),
+            'role_label' => $user->roleLabel(),
+            'jabatan_tampil' => $user->jabatan_tampil ?: $user->roleLabel(),
+            'foto_url' => $user->foto ? asset('storage/' . $user->foto) : null,
+            'is_active' => $user->is_active ?? true,
+            'notifikasi_popup' => $user->notifikasi_popup ?? true,
+            'permissions' => $user->permissions(),
             'updated_at' => $user->updated_at?->format('d-m-Y H:i'),
         ];
+    }
+
+    private function formatUser(User $user): array
+    {
+        return self::formatUserData($user);
     }
 }

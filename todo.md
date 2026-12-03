@@ -113,3 +113,33 @@
 - [x] Layar **Editor Beranda** (kelola urutan & isi blok beranda, simpan draft/terbit, riwayat revisi).
 - [x] Layar **Rekapitulasi & Laporan** (pilih periode & jenis, lihat ringkasan, unduh/bagikan PDF).
 - [x] Layar **Pengaturan & Kategori Surat** (ubah identitas situs/kop/pola nomor, kelola kategori surat, backup).
+
+---
+
+## Fase G — Multi-Peran (7 Role), Redesign Navigasi & Fitur Lengkap Admin Super (Sekretaris)
+### Backend Laravel (`/api/v1` & Database)
+- [x] Tambah kolom `role` (`admin_super`, `bendahara`, `petugas_uks`, `ketua_umum`, `ketua_1`, `ketua_2`, `ketua_3`), `jabatan_tampil`, `is_active`, `push_token`, `notifikasi_popup`, dan `foto` pada tabel `users` (migrasi aman tanpa reset database).
+- [x] Buat middleware keamanan RBAC (`EnsureRole`) + pembatasan akses per peran pada setiap route API `/api/v1` (termasuk status `403 Forbidden` jika peran tidak berhak dan blokir akun nonaktif).
+- [x] Buat halaman `403 Forbidden` kustom berilustrasi SVG (`resources/views/errors/403.blade.php`), serta hapus tampilan Identitas/Kop & Jenis Surat dari pengaturan web.
+- [x] Buat `Api\UserManagementController` (khusus `admin_super`): CRUD akun pengguna, ubah peran, reset kata sandi, aktif/nonaktifkan akun.
+- [x] Buat modul **Laporan Bulanan Pengguna** (`laporan_bulanans` + `Api\LaporanBulananController`): setiap pengguna wajib kirim laporan bulanan (periode, judul, ringkasan, kendala, lampiran maks. 5 MB, status draft/terkirim/disetujui/revisi); `admin_super` dapat meninjau seluruh laporan & ubah status/catatan tinjauan.
+- [x] Buat modul **Butuh Bantuan (In-App Chat)** (`bantuan_pesans` + `Api\BantuanChatController` + `PushNotificationService`): percakapan dalam aplikasi antara pengguna dan `admin_super`, status terbaca, serta pengiriman **Push Notification pop-up** gratis (Expo Push / Android channel head-up) untuk pesan baru & notifikasi penting.
+- [x] Perbarui `Api\AuthController` (sertakan `role`, `role_label`, `permissions`, `foto_url`, upload/hapus foto profil, `notifikasi_popup`, endpoint simpan `push_token`, dan manajemen sesi aktif).
+- [x] Buat Feature Test API RBAC, Manajemen Pengguna, Laporan Bulanan, dan Chat Bantuan (`FaseGApiTest.php`), seluruh 303 test lulus (`php artisan test`).
+
+### Aplikasi Android React Native (`mobile/`)
+- [x] Redesign **Bottom Navigation Bar (5 Tab)**: `Home`, `Persuratan`, **`Data Santri`** *(menonjol di tengah agar elegan)*, `Agenda`, `Pengaturan`.
+- [x] Redesign tab **`Pengaturan`** (hapus menu Identitas/Kop & Jenis Surat dari mobile; isi dengan **Profil Pengguna (CRUD + foto)**, **Notifikasi + toggle pop-up**, **Keamanan (kata sandi, login sidik jari `expo-local-authentication`, sesi perangkat)**, **Kebijakan Privasi**, **Tentang SAP AL-FALAH**, **Butuh Bantuan (In-App Chat)**, dan **Keluar / Masuk**).
+- [x] Tambah layar **403 Forbidden** kustom berilustrasi SVG (`Forbidden403Screen.tsx`) & dukungan login **Sidik Jari (Biometrik)** di `LoginScreen.tsx`.
+- [x] Integrasi **Notifikasi Pop-Up ala WhatsApp** (foreground banner & background/killed push notification via `expo-notifications` + Android notification channel head-up).
+- [x] Tambah layar khusus **Admin Super**: **Kelola Pengguna & Peran**, **Laporan Bulanan (Kirim & Rekap Semua Peran)**, **Kotak Masuk Bantuan (Chat Pengguna)**, dan **Cadangan Database (.SQL)** (`BackupDatabaseScreen.tsx`), serta rapikan `Home` & `Semua Menu` untuk sisa modul lainnya.
+
+---
+
+## Fase H — Peran Bendahara & Petugas UKS *(dirinci setelah konfirmasi Admin Super)*
+- [ ] Rancang & terapkan pembatasan menu, dashboard khusus, dan laporan bulanan untuk **Bendahara** & **Petugas UKS**.
+
+---
+
+## Fase I — Peran Ketua Umum, Ketua 1, Ketua 2 & Ketua 3 *(dirinci setelah konfirmasi Fase H)*
+- [ ] Rancang & terapkan pembatasan menu, dashboard monitoring/persetujuan, dan laporan bulanan untuk **Ketua Umum, Ketua 1, Ketua 2, Ketua 3**.

@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\AbsensiSholatController;
 use App\Http\Controllers\Api\AgendaController;
 use App\Http\Controllers\Api\ArsipController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BantuanChatController;
 use App\Http\Controllers\Api\BendaharaController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DokumenLampiranController;
 use App\Http\Controllers\Api\HalamanController;
 use App\Http\Controllers\Api\KategoriSuratController;
+use App\Http\Controllers\Api\LaporanBulananController;
 use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\NotifikasiController;
 use App\Http\Controllers\Api\PengaturanController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\Api\SantriController;
 use App\Http\Controllers\Api\SuratKeluarController;
 use App\Http\Controllers\Api\SuratMasukController;
 use App\Http\Controllers\Api\SuratUksController;
+use App\Http\Controllers\Api\UserManagementController;
 use App\Models\Pengaturan;
 use Illuminate\Support\Facades\Route;
 
@@ -34,7 +37,7 @@ Route::prefix('v1')->group(function () {
         ]);
     })->name('api.v1.app-info');
 
-    // Autentikasi Sekretaris (Pendaftaran publik dinonaktifkan)
+    // Autentikasi Pengguna (Pendaftaran publik dinonaktifkan)
     Route::post('/auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:15,1')
         ->name('api.v1.auth.login');
@@ -43,23 +46,58 @@ Route::prefix('v1')->group(function () {
     Route::get('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapForm'])->name('api.v1.absensi-sholat.korlap.form');
     Route::post('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapStore'])->name('api.v1.absensi-sholat.korlap.store');
 
-    // Rute terproteksi Laravel Sanctum
-    Route::middleware('auth:sanctum')->group(function () {
+    // Rute terproteksi Laravel Sanctum + status aktif pengguna
+    Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
-        Route::put('/auth/profile', [AuthController::class, 'updateProfile'])->name('api.v1.auth.profile');
+        Route::match(['put', 'patch', 'post'], '/auth/profile', [AuthController::class, 'updateProfile'])->name('api.v1.auth.profile');
         Route::put('/auth/password', [AuthController::class, 'updatePassword'])->name('api.v1.auth.password');
+        Route::post('/auth/push-token', [AuthController::class, 'updatePushToken'])->name('api.v1.auth.push-token');
+        Route::get('/auth/sessions', [AuthController::class, 'sessions'])->name('api.v1.auth.sessions');
+        Route::delete('/auth/sessions/{tokenId}', [AuthController::class, 'revokeSession'])->name('api.v1.auth.sessions.revoke');
 
-        // Dashboard & Ringkasan Modul
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
-
-        // Notifikasi Sekretaris
+        // Notifikasi
         Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('api.v1.notifikasi.index');
         Route::patch('/notifikasi/{notifikasi}/baca', [NotifikasiController::class, 'markAsRead'])->name('api.v1.notifikasi.baca');
         Route::post('/notifikasi/baca-semua', [NotifikasiController::class, 'markAllRead'])->name('api.v1.notifikasi.baca-semua');
         Route::delete('/notifikasi/{notifikasi}', [NotifikasiController::class, 'destroy'])->name('api.v1.notifikasi.destroy');
         Route::post('/notifikasi/hapus-banyak', [NotifikasiController::class, 'destroyBatch'])->name('api.v1.notifikasi.hapus-banyak');
         Route::post('/notifikasi/hapus-semua', [NotifikasiController::class, 'destroyAll'])->name('api.v1.notifikasi.hapus-semua');
+
+        // Laporan Bulanan Wajib Setiap Pengguna (Fase G)
+        Route::get('/laporan-bulanan', [LaporanBulananController::class, 'index'])->name('api.v1.laporan-bulanan.index');
+        Route::post('/laporan-bulanan', [LaporanBulananController::class, 'store'])->name('api.v1.laporan-bulanan.store');
+        Route::get('/laporan-bulanan/{laporanBulanan}', [LaporanBulananController::class, 'show'])->name('api.v1.laporan-bulanan.show');
+        Route::get('/laporan-bulanan/{laporanBulanan}/lampiran', [LaporanBulananController::class, 'unduhLampiran'])->name('api.v1.laporan-bulanan.lampiran');
+        Route::match(['put', 'patch', 'post'], '/laporan-bulanan/{laporanBulanan}', [LaporanBulananController::class, 'update'])->name('api.v1.laporan-bulanan.update');
+        Route::post('/laporan-bulanan/{laporanBulanan}/kirim', [LaporanBulananController::class, 'kirim'])->name('api.v1.laporan-bulanan.kirim');
+        Route::delete('/laporan-bulanan/{laporanBulanan}', [LaporanBulananController::class, 'destroy'])->name('api.v1.laporan-bulanan.destroy');
+
+        // Butuh Bantuan / In-App Chat Pengguna <-> Admin Super (Fase G)
+        Route::get('/bantuan/unread-count', [BantuanChatController::class, 'unreadCount'])->name('api.v1.bantuan.unread');
+        Route::get('/bantuan', [BantuanChatController::class, 'myMessages'])->name('api.v1.bantuan.index');
+        Route::post('/bantuan', [BantuanChatController::class, 'sendMyMessage'])->name('api.v1.bantuan.send');
+
+        // Rute khusus Admin Super (Sekretaris) — peran lain dibuka bertahap pada Fase H & I
+        Route::middleware('role:admin_super')->group(function () {
+            Route::post('/laporan-bulanan/{laporanBulanan}/tinjau', [LaporanBulananController::class, 'tinjau'])->name('api.v1.laporan-bulanan.tinjau');
+
+            // Kelola Pengguna & 7 Peran (Fase G)
+            Route::get('/users', [UserManagementController::class, 'index'])->name('api.v1.users.index');
+            Route::post('/users', [UserManagementController::class, 'store'])->name('api.v1.users.store');
+            Route::get('/users/{managedUser}', [UserManagementController::class, 'show'])->name('api.v1.users.show');
+            Route::put('/users/{managedUser}', [UserManagementController::class, 'update'])->name('api.v1.users.update');
+            Route::post('/users/{managedUser}/reset-password', [UserManagementController::class, 'resetPassword'])->name('api.v1.users.reset-password');
+            Route::patch('/users/{managedUser}/toggle-active', [UserManagementController::class, 'toggleActive'])->name('api.v1.users.toggle-active');
+            Route::delete('/users/{managedUser}', [UserManagementController::class, 'destroy'])->name('api.v1.users.destroy');
+
+            // Kotak Bantuan Admin Super (Fase G)
+            Route::get('/bantuan/threads', [BantuanChatController::class, 'threads'])->name('api.v1.bantuan.threads');
+            Route::get('/bantuan/threads/{targetUser}', [BantuanChatController::class, 'threadMessages'])->name('api.v1.bantuan.threads.show');
+            Route::post('/bantuan/threads/{targetUser}', [BantuanChatController::class, 'replyThread'])->name('api.v1.bantuan.threads.reply');
+
+            // Dashboard & Ringkasan Modul
+            Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 
         // Modul Santri (Fase B)
         Route::get('/santri/cetak', [SantriController::class, 'cetakDaftar'])->name('api.v1.santri.cetak');
@@ -189,5 +227,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/kategori-surat', [KategoriSuratController::class, 'store'])->name('api.v1.kategori-surat.store');
         Route::put('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'update'])->name('api.v1.kategori-surat.update');
         Route::delete('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'destroy'])->name('api.v1.kategori-surat.destroy');
+        });
     });
 });
