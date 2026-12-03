@@ -24,7 +24,7 @@ class SantriController extends Controller
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
 
         $query = $this->applyFilters(Santri::query(), $request);
-        $paginator = $query->latest()->paginate($perPage);
+        $paginator = $query->orderBy('nama', 'asc')->orderBy('id', 'asc')->paginate($perPage);
 
         $listKelas = Santri::whereNotNull('kelas')
             ->where('kelas', '!=', '')

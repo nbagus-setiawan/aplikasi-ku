@@ -84,6 +84,12 @@ class FaseBApiTest extends TestCase
         ]);
 
         $this->withToken($token)
+            ->getJson('/api/v1/santri')
+            ->assertOk()
+            ->assertJsonPath('santris.0.nama', 'Muhammad Ali')
+            ->assertJsonPath('santris.1.nama', 'Zaid Alumni');
+
+        $this->withToken($token)
             ->getJson('/api/v1/santri?q=Muhammad&status=aktif')
             ->assertOk()
             ->assertJsonCount(1, 'santris')
