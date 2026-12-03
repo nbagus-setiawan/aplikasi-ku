@@ -49,6 +49,7 @@ class FaseEApiTest extends TestCase
         $debitRes->assertStatus(201)
             ->assertJsonPath('success', true)
             ->assertJsonPath('transaksi.jenis', 'debit')
+            ->assertJsonPath('transaksi.jenis_label', 'Debit')
             ->assertJsonPath('transaksi.has_lampiran', true);
 
         $debitId = $debitRes->json('transaksi.id');
@@ -120,11 +121,16 @@ class FaseEApiTest extends TestCase
         // 8. Laba-Rugi & Neraca JSON + PDF
         $this->withToken($token)->getJson("/api/v1/bendahara/laba-rugi?filter_tipe=bulan&filter_bulan={$bulanIni}")
             ->assertOk()
+            ->assertJsonPath('data.label_saldo_awal', 'Bulan Lalu')
             ->assertJsonPath('data.total_pendapatan_periode', 1500000)
             ->assertJsonPath('data.total_beban', 0);
 
         $this->withToken($token)->getJson("/api/v1/bendahara/neraca?filter_tipe=bulan&filter_bulan={$bulanIni}")
             ->assertOk()
+            ->assertJsonPath('data.aset_lancar.0.nama', 'Kas Tunai')
+            ->assertJsonPath('data.ekuitas.0.nama', 'Bulan Lalu')
+            ->assertJsonPath('data.ekuitas.1.nama', 'Debit')
+            ->assertJsonPath('data.ekuitas.2.nama', 'Kredit')
             ->assertJsonPath('data.total_aset', 1500000)
             ->assertJsonPath('data.is_balance', true);
 

@@ -197,11 +197,11 @@ class BendaharaController extends WebBendaharaController
             'lampiran' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ], [
             'tanggal.required' => 'Tanggal transaksi wajib diisi.',
-            'jenis.required' => 'Jenis transaksi (Debit/Kredit) wajib dipilih.',
-            'kategori.required' => 'Pos Akun / Kategori wajib diisi.',
+            'jenis.required' => 'Jenis transaksi wajib dipilih.',
+            'kategori.required' => 'Pos akun wajib diisi.',
             'nominal.required' => 'Nominal transaksi wajib diisi.',
             'nominal.min' => 'Nominal minimal Rp 1.',
-            'lampiran.max' => 'Ukuran file bukti transaksi maksimal 5 MB.',
+            'lampiran.max' => 'Ukuran lampiran maksimal 5 MB.',
         ]);
 
         $tahunBulan = Carbon::parse($validated['tanggal'])->format('Y-m');
@@ -240,7 +240,7 @@ class BendaharaController extends WebBendaharaController
 
         return response()->json([
             'success' => true,
-            'message' => "Transaksi berhasil dibukukan dengan nomor bukti {$kodeTransaksi}.",
+            'message' => "Transaksi berhasil disimpan ({$kodeTransaksi}).",
             'transaksi' => $this->formatTransaksi($transaksi, $tutupBulanList),
         ], 201);
     }
@@ -261,9 +261,9 @@ class BendaharaController extends WebBendaharaController
         ], [
             'tanggal.required' => 'Tanggal transaksi wajib diisi.',
             'jenis.required' => 'Jenis transaksi wajib dipilih.',
-            'kategori.required' => 'Pos Akun / Kategori wajib diisi.',
+            'kategori.required' => 'Pos akun wajib diisi.',
             'nominal.required' => 'Nominal transaksi wajib diisi.',
-            'lampiran.max' => 'Ukuran file bukti transaksi maksimal 5 MB.',
+            'lampiran.max' => 'Ukuran lampiran maksimal 5 MB.',
         ]);
 
         $oldBulan = Carbon::parse($bendahara->tanggal)->format('Y-m');
@@ -437,6 +437,7 @@ class BendaharaController extends WebBendaharaController
     public function labaRugi(Request $request): JsonResponse
     {
         $data = $this->prepareLabaRugiData($request);
+        $shortSaldoAwal = $this->formatShortSaldoAwalLabel($data['filterTipe']);
 
         return response()->json([
             'success' => true,
@@ -447,7 +448,7 @@ class BendaharaController extends WebBendaharaController
                 'label_periode' => $data['labelPeriode'],
                 'tanggal_akhir_riil' => $data['tanggalAkhirRiil'],
                 'saldo_awal' => (float) $data['saldoAwal'],
-                'label_saldo_awal' => $data['labelSaldoAwal'],
+                'label_saldo_awal' => $shortSaldoAwal,
                 'persentase_saldo_awal' => $data['persentaseSaldoAwal'],
                 'total_pendapatan_periode' => (float) $data['totalPendapatanPeriode'],
                 'total_pendapatan' => (float) $data['totalPendapatan'],
@@ -492,6 +493,7 @@ class BendaharaController extends WebBendaharaController
     public function neraca(Request $request): JsonResponse
     {
         $data = $this->prepareNeracaData($request);
+        $shortSaldoAwal = $this->formatShortSaldoAwalLabel($data['filterTipe']);
 
         return response()->json([
             'success' => true,
@@ -506,14 +508,20 @@ class BendaharaController extends WebBendaharaController
                 'total_kredit_periode' => (float) $data['totalKreditPeriode'],
                 'surplus_defisit_periode' => (float) $data['surplusDefisitPeriode'],
                 'saldo_akhir_kas' => (float) $data['saldoAkhirKas'],
-                'aset_lancar' => $data['asetLancar'],
+                'aset_lancar' => [
+                    ['nama' => 'Kas Tunai', 'nominal' => (float) $data['saldoAkhirKas']],
+                ],
                 'total_aset_lancar' => (float) $data['totalAsetLancar'],
                 'aset_tetap' => $data['asetTetap'],
                 'total_aset_tetap' => (float) $data['totalAsetTetap'],
                 'total_aset' => (float) $data['totalAset'],
                 'kewajiban' => $data['kewajiban'],
                 'total_kewajiban' => (float) $data['totalKewajiban'],
-                'ekuitas' => $data['ekuitas'],
+                'ekuitas' => [
+                    ['nama' => $shortSaldoAwal, 'nominal' => (float) $data['saldoAwal']],
+                    ['nama' => 'Debit', 'nominal' => (float) $data['totalDebitPeriode']],
+                    ['nama' => 'Kredit', 'nominal' => (float) -$data['totalKreditPeriode']],
+                ],
                 'total_ekuitas' => (float) $data['totalEkuitas'],
                 'total_pasiva' => (float) $data['totalPasiva'],
                 'is_balance' => (bool) $data['isBalance'],
@@ -582,7 +590,17 @@ class BendaharaController extends WebBendaharaController
             return $cMin->translatedFormat('d F Y') . ' s.d. ' . $cMax->translatedFormat('d F Y');
         }
 
-        return $filterTipe === 'semua' ? 'Semua Transaksi Pembukuan' : 'Tidak Ada Transaksi pada Periode Ini';
+        return $filterTipe === 'semua' ? 'Semua Periode' : 'Belum Ada Transaksi';
+    }
+
+    private function formatShortSaldoAwalLabel(string $filterTipe): string
+    {
+        return match ($filterTipe) {
+            'bulan' => 'Bulan Lalu',
+            'tahun' => 'Tahun Lalu',
+            'kustom' => 'Sebelumnya',
+            default => 'Saldo Awal',
+        };
     }
 
     private function formatRupiah(float $amount): string
@@ -600,7 +618,7 @@ class BendaharaController extends WebBendaharaController
             'tanggal' => $t->tanggal?->toDateString(),
             'tanggal_formatted' => $t->formatted_tanggal,
             'jenis' => $t->jenis,
-            'jenis_label' => $t->jenis_label,
+            'jenis_label' => $t->jenis === 'debit' ? 'Debit' : 'Kredit',
             'kategori' => $t->kategori,
             'nominal' => (float) $t->nominal,
             'nominal_formatted' => $t->formatted_nominal,
