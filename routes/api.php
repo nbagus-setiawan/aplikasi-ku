@@ -91,31 +91,62 @@ Route::prefix('v1')->group(function () {
         // Dashboard & Ringkasan Modul (data disesuaikan dengan peran)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 
-        // Akses Admin Super & Bendahara (Keuangan + Agenda baca-saja)
-        Route::middleware('role:admin_super,bendahara')->group(function () {
+        // Akses Baca Bersama: Admin Super, Bendahara & Ketua Umum (Agenda & Keuangan baca-saja)
+        Route::middleware('role:admin_super,bendahara,ketua_umum')->group(function () {
             Route::get('/agenda', [AgendaController::class, 'index'])->name('api.v1.agenda.index');
             Route::get('/agenda/{agenda}', [AgendaController::class, 'show'])->name('api.v1.agenda.show');
 
-            // Modul Bendahara / Buku Kas & Laporan Keuangan (Fase E)
             Route::get('/bendahara/cetak', [BendaharaController::class, 'cetak'])->name('api.v1.bendahara.cetak');
             Route::get('/bendahara/laba-rugi', [BendaharaController::class, 'labaRugi'])->name('api.v1.bendahara.laba-rugi');
             Route::get('/bendahara/laba-rugi/cetak', [BendaharaController::class, 'cetakLabaRugi'])->name('api.v1.bendahara.laba-rugi.cetak');
             Route::get('/bendahara/neraca', [BendaharaController::class, 'neraca'])->name('api.v1.bendahara.neraca');
             Route::get('/bendahara/neraca/cetak', [BendaharaController::class, 'cetakNeraca'])->name('api.v1.bendahara.neraca.cetak');
+            Route::get('/bendahara', [BendaharaController::class, 'index'])->name('api.v1.bendahara.index');
+            Route::get('/bendahara/{bendahara}', [BendaharaController::class, 'show'])->whereNumber('bendahara')->name('api.v1.bendahara.show');
+            Route::get('/bendahara/{bendahara}/lampiran', [BendaharaController::class, 'unduhLampiran'])->whereNumber('bendahara')->name('api.v1.bendahara.lampiran');
+        });
+
+        // Akses Tulis Keuangan: Admin Super & Bendahara
+        Route::middleware('role:admin_super,bendahara')->group(function () {
             Route::post('/bendahara/tutup-buku', [BendaharaController::class, 'tutupBuku'])->name('api.v1.bendahara.tutup-buku');
             Route::post('/bendahara/buka-kunci', [BendaharaController::class, 'bukaKunci'])->name('api.v1.bendahara.buka-kunci');
-            Route::get('/bendahara', [BendaharaController::class, 'index'])->name('api.v1.bendahara.index');
             Route::post('/bendahara', [BendaharaController::class, 'store'])->name('api.v1.bendahara.store');
-            Route::get('/bendahara/{bendahara}', [BendaharaController::class, 'show'])->name('api.v1.bendahara.show');
-            Route::get('/bendahara/{bendahara}/lampiran', [BendaharaController::class, 'unduhLampiran'])->name('api.v1.bendahara.lampiran');
-            Route::match(['put', 'patch', 'post'], '/bendahara/{bendahara}', [BendaharaController::class, 'update'])->name('api.v1.bendahara.update');
-            Route::delete('/bendahara/{bendahara}', [BendaharaController::class, 'destroy'])->name('api.v1.bendahara.destroy');
+            Route::match(['put', 'patch', 'post'], '/bendahara/{bendahara}', [BendaharaController::class, 'update'])->whereNumber('bendahara')->name('api.v1.bendahara.update');
+            Route::delete('/bendahara/{bendahara}', [BendaharaController::class, 'destroy'])->whereNumber('bendahara')->name('api.v1.bendahara.destroy');
+        });
+
+        // Akses Ketua Umum & Admin Super (Tinjau Laporan Bulanan + Baca Santri/Pengurus/Persuratan/Laporan)
+        Route::middleware('role:admin_super,ketua_umum')->group(function () {
+            Route::post('/laporan-bulanan/{laporanBulanan}/tinjau', [LaporanBulananController::class, 'tinjau'])->name('api.v1.laporan-bulanan.tinjau');
+
+            Route::get('/santri', [SantriController::class, 'index'])->name('api.v1.santri.index');
+            Route::get('/santri/{santri}', [SantriController::class, 'show'])->whereNumber('santri')->name('api.v1.santri.show');
+
+            Route::get('/pengurus', [PengurusController::class, 'index'])->name('api.v1.pengurus.index');
+            Route::get('/pengurus/{pengurus}', [PengurusController::class, 'show'])->whereNumber('pengurus')->name('api.v1.pengurus.show');
+
+            Route::get('/surat-masuk', [SuratMasukController::class, 'index'])->name('api.v1.surat-masuk.index');
+            Route::get('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'show'])->whereNumber('suratMasuk')->name('api.v1.surat-masuk.show');
+
+            Route::get('/surat-keluar/options', [SuratKeluarController::class, 'options'])->name('api.v1.surat-keluar.options');
+            Route::get('/surat-keluar', [SuratKeluarController::class, 'index'])->name('api.v1.surat-keluar.index');
+            Route::get('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'show'])->whereNumber('suratKeluar')->name('api.v1.surat-keluar.show');
+            Route::get('/surat-keluar/{suratKeluar}/cetak', [SuratKeluarController::class, 'cetak'])->whereNumber('suratKeluar')->name('api.v1.surat-keluar.cetak');
+
+            Route::get('/surat-uks/stats', [SuratUksController::class, 'stats'])->name('api.v1.surat-uks.stats');
+            Route::get('/surat-uks', [SuratUksController::class, 'index'])->name('api.v1.surat-uks.index');
+            Route::get('/surat-uks/{suratUk}', [SuratUksController::class, 'show'])->whereNumber('suratUk')->name('api.v1.surat-uks.show');
+            Route::get('/surat-uks/{suratUk}/cetak', [SuratUksController::class, 'cetakPdf'])->whereNumber('suratUk')->name('api.v1.surat-uks.cetak');
+
+            Route::get('/laporan', [LaporanController::class, 'index'])->name('api.v1.laporan.index');
+            Route::get('/laporan/surat-masuk/cetak', [LaporanController::class, 'cetakSuratMasuk'])->name('api.v1.laporan.surat-masuk');
+            Route::get('/laporan/surat-keluar/cetak', [LaporanController::class, 'cetakSuratKeluar'])->name('api.v1.laporan.surat-keluar');
+            Route::get('/laporan/santri/cetak', [LaporanController::class, 'cetakSantri'])->name('api.v1.laporan.santri');
+            Route::get('/laporan/agenda/cetak', [LaporanController::class, 'cetakAgenda'])->name('api.v1.laporan.agenda');
         });
 
         // Rute khusus Admin Super (Sekretaris) — peran lain dibuka bertahap pada Fase H & I
         Route::middleware('role:admin_super')->group(function () {
-            Route::post('/laporan-bulanan/{laporanBulanan}/tinjau', [LaporanBulananController::class, 'tinjau'])->name('api.v1.laporan-bulanan.tinjau');
-
             // Kelola Pengguna & 7 Peran (Fase G)
             Route::get('/users', [UserManagementController::class, 'index'])->name('api.v1.users.index');
             Route::post('/users', [UserManagementController::class, 'store'])->name('api.v1.users.store');
@@ -131,53 +162,39 @@ Route::prefix('v1')->group(function () {
             Route::post('/bantuan/threads/{targetUser}', [BantuanChatController::class, 'replyThread'])->name('api.v1.bantuan.threads.reply');
             Route::post('/bantuan/threads/{targetUser}/typing', [BantuanChatController::class, 'setAdminTyping'])->name('api.v1.bantuan.threads.typing');
 
-        // Modul Santri (Fase B)
+        // Modul Santri (tulis & cetak penuh khusus Admin Super)
         Route::get('/santri/cetak', [SantriController::class, 'cetakDaftar'])->name('api.v1.santri.cetak');
-        Route::get('/santri', [SantriController::class, 'index'])->name('api.v1.santri.index');
         Route::post('/santri', [SantriController::class, 'store'])->name('api.v1.santri.store');
-        Route::get('/santri/{santri}', [SantriController::class, 'show'])->name('api.v1.santri.show');
         Route::get('/santri/{santri}/cetak', [SantriController::class, 'cetakBiodata'])->name('api.v1.santri.biodata');
         Route::match(['put', 'patch', 'post'], '/santri/{santri}', [SantriController::class, 'update'])->name('api.v1.santri.update');
         Route::delete('/santri/{santri}', [SantriController::class, 'destroy'])->name('api.v1.santri.destroy');
 
-        // Modul Pengurus (Fase B)
-        Route::get('/pengurus', [PengurusController::class, 'index'])->name('api.v1.pengurus.index');
+        // Modul Pengurus (tulis khusus Admin Super)
         Route::post('/pengurus', [PengurusController::class, 'store'])->name('api.v1.pengurus.store');
-        Route::get('/pengurus/{pengurus}', [PengurusController::class, 'show'])->name('api.v1.pengurus.show');
         Route::match(['put', 'patch', 'post'], '/pengurus/{pengurus}', [PengurusController::class, 'update'])->name('api.v1.pengurus.update');
         Route::delete('/pengurus/{pengurus}', [PengurusController::class, 'destroy'])->name('api.v1.pengurus.destroy');
 
-        // Modul Surat Masuk (Fase C)
-        Route::get('/surat-masuk', [SuratMasukController::class, 'index'])->name('api.v1.surat-masuk.index');
+        // Modul Surat Masuk (tulis khusus Admin Super)
         Route::post('/surat-masuk', [SuratMasukController::class, 'store'])->name('api.v1.surat-masuk.store');
-        Route::get('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'show'])->name('api.v1.surat-masuk.show');
         Route::match(['put', 'patch', 'post'], '/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'update'])->name('api.v1.surat-masuk.update');
         Route::patch('/surat-masuk/{suratMasuk}/disposisi', [SuratMasukController::class, 'updateDisposisi'])->name('api.v1.surat-masuk.disposisi');
         Route::delete('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'destroy'])->name('api.v1.surat-masuk.destroy');
 
-        // Modul Surat Keluar (Fase C)
-        Route::get('/surat-keluar/options', [SuratKeluarController::class, 'options'])->name('api.v1.surat-keluar.options');
-        Route::get('/surat-keluar', [SuratKeluarController::class, 'index'])->name('api.v1.surat-keluar.index');
+        // Modul Surat Keluar (tulis khusus Admin Super)
         Route::post('/surat-keluar', [SuratKeluarController::class, 'store'])->name('api.v1.surat-keluar.store');
-        Route::get('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'show'])->name('api.v1.surat-keluar.show');
         Route::match(['put', 'patch', 'post'], '/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'update'])->name('api.v1.surat-keluar.update');
-        Route::get('/surat-keluar/{suratKeluar}/cetak', [SuratKeluarController::class, 'cetak'])->name('api.v1.surat-keluar.cetak');
         Route::patch('/surat-keluar/{suratKeluar}/status', [SuratKeluarController::class, 'updateStatus'])->name('api.v1.surat-keluar.status');
         Route::delete('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'destroy'])->name('api.v1.surat-keluar.destroy');
 
-        // Modul Surat UKS (Fase C)
-        Route::get('/surat-uks/stats', [SuratUksController::class, 'stats'])->name('api.v1.surat-uks.stats');
+        // Modul Surat UKS (tulis khusus Admin Super)
         Route::get('/surat-uks/cek-kode', [SuratUksController::class, 'cekKode'])->name('api.v1.surat-uks.cek-kode');
         Route::post('/surat-uks/generate-blangko', [SuratUksController::class, 'generateBlangko'])->name('api.v1.surat-uks.generate-blangko');
         Route::post('/surat-uks/catat-terjual-kode', [SuratUksController::class, 'catatTerjualKode'])->name('api.v1.surat-uks.catat-terjual-kode');
         Route::post('/surat-uks/sync-kas', [SuratUksController::class, 'syncKas'])->name('api.v1.surat-uks.sync-kas');
-        Route::get('/surat-uks', [SuratUksController::class, 'index'])->name('api.v1.surat-uks.index');
         Route::post('/surat-uks', [SuratUksController::class, 'store'])->name('api.v1.surat-uks.store');
-        Route::get('/surat-uks/{suratUk}', [SuratUksController::class, 'show'])->name('api.v1.surat-uks.show');
         Route::match(['put', 'patch', 'post'], '/surat-uks/{suratUk}', [SuratUksController::class, 'update'])->name('api.v1.surat-uks.update');
         Route::post('/surat-uks/{suratUk}/kembali', [SuratUksController::class, 'tandaiKembali'])->name('api.v1.surat-uks.kembali');
         Route::post('/surat-uks/{suratUk}/lunasi', [SuratUksController::class, 'lunasi'])->name('api.v1.surat-uks.lunasi');
-        Route::get('/surat-uks/{suratUk}/cetak', [SuratUksController::class, 'cetakPdf'])->name('api.v1.surat-uks.cetak');
         Route::delete('/surat-uks/{suratUk}', [SuratUksController::class, 'destroy'])->name('api.v1.surat-uks.destroy');
 
         // Modul Agenda Kegiatan (tulis khusus Admin Super)
@@ -221,13 +238,6 @@ Route::prefix('v1')->group(function () {
         Route::get('/halaman/beranda', [HalamanController::class, 'beranda'])->name('api.v1.halaman.beranda');
         Route::post('/halaman/beranda', [HalamanController::class, 'updateBeranda'])->name('api.v1.halaman.beranda.update');
         Route::post('/halaman/{halaman}/revisi/{revisi}/pulihkan', [HalamanController::class, 'restoreRevisi'])->name('api.v1.halaman.revisi.restore');
-
-        // Modul Rekap Laporan PDF (Fase F)
-        Route::get('/laporan', [LaporanController::class, 'index'])->name('api.v1.laporan.index');
-        Route::get('/laporan/surat-masuk/cetak', [LaporanController::class, 'cetakSuratMasuk'])->name('api.v1.laporan.surat-masuk');
-        Route::get('/laporan/surat-keluar/cetak', [LaporanController::class, 'cetakSuratKeluar'])->name('api.v1.laporan.surat-keluar');
-        Route::get('/laporan/santri/cetak', [LaporanController::class, 'cetakSantri'])->name('api.v1.laporan.santri');
-        Route::get('/laporan/agenda/cetak', [LaporanController::class, 'cetakAgenda'])->name('api.v1.laporan.agenda');
 
         // Modul Pengaturan & Kategori Surat (Fase F)
         Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('api.v1.pengaturan.index');

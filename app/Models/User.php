@@ -83,6 +83,11 @@ class User extends Authenticatable
         return $this->resolvedRole() === self::ROLE_ADMIN_SUPER;
     }
 
+    public function canReviewLaporanBulanan(): bool
+    {
+        return $this->hasRole(self::ROLE_ADMIN_SUPER, self::ROLE_KETUA_UMUM);
+    }
+
     public function hasRole(string ...$roles): bool
     {
         return in_array($this->resolvedRole(), $roles, true);
@@ -96,15 +101,21 @@ class User extends Authenticatable
                 'tinjau_laporan_bulanan' => true,
                 'kelola_bantuan_masuk' => true,
                 'santri' => true,
+                'santri_read' => true,
                 'pengurus' => true,
+                'pengurus_read' => true,
                 'surat_masuk' => true,
+                'surat_masuk_read' => true,
                 'surat_keluar' => true,
+                'surat_keluar_read' => true,
                 'surat_uks' => true,
+                'surat_uks_read' => true,
                 'agenda' => true,
                 'agenda_read' => true,
                 'arsip' => true,
                 'absensi_sholat' => true,
                 'bendahara' => true,
+                'bendahara_read' => true,
                 'pengumuman' => true,
                 'editor_beranda' => true,
                 'laporan_rekap' => true,
@@ -113,24 +124,32 @@ class User extends Authenticatable
         }
 
         $role = $this->resolvedRole();
+        $isBendahara = $role === self::ROLE_BENDAHARA;
+        $isKetuaUmum = $role === self::ROLE_KETUA_UMUM;
 
         return [
             'kelola_pengguna' => false,
-            'tinjau_laporan_bulanan' => false,
+            'tinjau_laporan_bulanan' => $isKetuaUmum,
             'kelola_bantuan_masuk' => false,
             'santri' => false,
+            'santri_read' => $isKetuaUmum,
             'pengurus' => false,
+            'pengurus_read' => $isKetuaUmum,
             'surat_masuk' => false,
+            'surat_masuk_read' => $isKetuaUmum,
             'surat_keluar' => false,
+            'surat_keluar_read' => $isKetuaUmum,
             'surat_uks' => false,
+            'surat_uks_read' => $isKetuaUmum,
             'agenda' => false,
-            'agenda_read' => $role === self::ROLE_BENDAHARA,
+            'agenda_read' => $isBendahara || $isKetuaUmum,
             'arsip' => false,
             'absensi_sholat' => false,
-            'bendahara' => $role === self::ROLE_BENDAHARA,
+            'bendahara' => $isBendahara,
+            'bendahara_read' => $isBendahara || $isKetuaUmum,
             'pengumuman' => false,
             'editor_beranda' => false,
-            'laporan_rekap' => false,
+            'laporan_rekap' => $isKetuaUmum,
             'backup' => false,
         ];
     }

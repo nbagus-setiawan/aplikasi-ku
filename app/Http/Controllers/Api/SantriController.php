@@ -22,27 +22,32 @@ class SantriController extends Controller
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
+        $minimalOnly = ! ($request->user()?->permissions()['santri'] ?? false);
 
         $query = $this->applyFilters(Santri::query(), $request);
         $paginator = $query->orderBy('nama', 'asc')->orderBy('id', 'asc')->paginate($perPage);
 
-        $listKelas = Santri::whereNotNull('kelas')
-            ->where('kelas', '!=', '')
-            ->distinct()
-            ->pluck('kelas')
-            ->sort()
-            ->values();
+        $listKelas = $minimalOnly
+            ? collect()
+            : Santri::whereNotNull('kelas')
+                ->where('kelas', '!=', '')
+                ->distinct()
+                ->pluck('kelas')
+                ->sort()
+                ->values();
 
-        $listKamar = Santri::whereNotNull('kamar')
-            ->where('kamar', '!=', '')
-            ->distinct()
-            ->pluck('kamar')
-            ->sort()
-            ->values();
+        $listKamar = $minimalOnly
+            ? collect()
+            : Santri::whereNotNull('kamar')
+                ->where('kamar', '!=', '')
+                ->distinct()
+                ->pluck('kamar')
+                ->sort()
+                ->values();
 
         return response()->json([
             'success' => true,
-            'santris' => collect($paginator->items())->map(fn (Santri $santri) => $this->formatSantri($santri))->values(),
+            'santris' => collect($paginator->items())->map(fn (Santri $santri) => $this->formatSantri($santri, $minimalOnly))->values(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -83,11 +88,13 @@ class SantriController extends Controller
     /**
      * Tampilkan detail biodata santri.
      */
-    public function show(Santri $santri): JsonResponse
+    public function show(Request $request, Santri $santri): JsonResponse
     {
+        $minimalOnly = ! ($request->user()?->permissions()['santri'] ?? false);
+
         return response()->json([
             'success' => true,
-            'santri' => $this->formatSantri($santri),
+            'santri' => $this->formatSantri($santri, $minimalOnly),
         ]);
     }
 
@@ -190,8 +197,30 @@ class SantriController extends Controller
         return $foto->storeAs('foto-santri', $filename, 'public');
     }
 
-    private function formatSantri(Santri $santri): array
+    private function formatSantri(Santri $santri, bool $minimalOnly = false): array
     {
+        if ($minimalOnly) {
+            return [
+                'id' => $santri->id,
+                'nis' => $santri->nis,
+                'nama' => $santri->nama,
+                'tempat_lahir' => null,
+                'tanggal_lahir' => null,
+                'tanggal_lahir_formatted' => null,
+                'alamat' => null,
+                'nama_wali' => null,
+                'hp_wali' => null,
+                'kamar' => null,
+                'kelas' => null,
+                'tahun_masuk' => null,
+                'status' => $santri->status,
+                'foto' => null,
+                'foto_url' => null,
+                'updated_at' => null,
+                'is_minimal' => true,
+            ];
+        }
+
         return [
             'id' => $santri->id,
             'nis' => $santri->nis,

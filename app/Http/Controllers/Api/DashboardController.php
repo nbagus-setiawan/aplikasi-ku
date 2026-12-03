@@ -231,7 +231,7 @@ class DashboardController extends Controller
             $lapQuery = LaporanBulanan::with('user:id,name,role')
                 ->latest('updated_at');
 
-            if ($isAdminSuper) {
+            if ($isAdminSuper || $user->canReviewLaporanBulanan()) {
                 $lapQuery->where(function ($q) use ($user) {
                     $q->where('status', '!=', 'draft')
                         ->orWhere('user_id', $user->id);
@@ -294,7 +294,7 @@ class DashboardController extends Controller
         $perms = $user?->permissions() ?? [];
 
         // 3. Surat Masuk & Keluar (khusus yang punya izin persuratan)
-        if ($isAdminSuper || ($perms['surat_masuk'] ?? false)) {
+        if ($isAdminSuper || ($perms['surat_masuk'] ?? false) || ($perms['surat_masuk_read'] ?? false)) {
             foreach ($suratMasukRows as $surat) {
                 $dt = $surat->updated_at ?? $surat->created_at;
                 $items[] = [
@@ -311,7 +311,7 @@ class DashboardController extends Controller
             }
         }
 
-        if ($isAdminSuper || ($perms['surat_keluar'] ?? false)) {
+        if ($isAdminSuper || ($perms['surat_keluar'] ?? false) || ($perms['surat_keluar_read'] ?? false)) {
             foreach ($suratKeluarRows as $surat) {
                 $dt = $surat->updated_at ?? $surat->created_at;
                 $items[] = [
@@ -329,7 +329,7 @@ class DashboardController extends Controller
         }
 
         // 4. Keuangan (Kas Bendahara)
-        if (Schema::hasTable('kas_transaksis') && ($isAdminSuper || ($perms['bendahara'] ?? false))) {
+        if (Schema::hasTable('kas_transaksis') && ($isAdminSuper || ($perms['bendahara'] ?? false) || ($perms['bendahara_read'] ?? false))) {
             foreach (KasTransaksi::latest('updated_at')->take($perSource)->get() as $kas) {
                 $dt = $kas->updated_at ?? $kas->created_at;
                 $tanda = $kas->jenis === 'debit' ? '+' : '-';
@@ -349,7 +349,7 @@ class DashboardController extends Controller
         }
 
         // 5. Surat Izin UKS
-        if (Schema::hasTable('surat_uks') && ($isAdminSuper || ($perms['surat_uks'] ?? false))) {
+        if (Schema::hasTable('surat_uks') && ($isAdminSuper || ($perms['surat_uks'] ?? false) || ($perms['surat_uks_read'] ?? false))) {
             foreach (SuratUks::latest('updated_at')->take($perSource)->get() as $uks) {
                 $dt = $uks->updated_at ?? $uks->created_at;
                 $items[] = [

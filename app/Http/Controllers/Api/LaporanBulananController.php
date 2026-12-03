@@ -36,11 +36,13 @@ class LaporanBulananController extends Controller
         $scope = $request->input('scope', 'saya');
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
 
-        if ($scope === 'semua' && ! $user->isAdminSuper()) {
+        $canReview = $user->canReviewLaporanBulanan();
+
+        if ($scope === 'semua' && ! $canReview) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
-                'message' => 'Hanya Admin Super (Sekretaris) yang berhak meninjau laporan seluruh pengguna.',
+                'message' => 'Hanya Admin Super atau Ketua Umum yang berhak meninjau laporan seluruh pengguna.',
             ], 403);
         }
 
@@ -81,10 +83,10 @@ class LaporanBulananController extends Controller
             ],
             'statistik' => [
                 'saya_total' => LaporanBulanan::where('user_id', $user->id)->count(),
-                'semua_menunggu' => $user->isAdminSuper()
+                'semua_menunggu' => $canReview
                     ? LaporanBulanan::where('status', 'terkirim')->count()
                     : 0,
-                'semua_disetujui' => $user->isAdminSuper()
+                'semua_disetujui' => $canReview
                     ? LaporanBulanan::where('status', 'disetujui')->count()
                     : 0,
             ],
@@ -153,7 +155,7 @@ class LaporanBulananController extends Controller
     public function show(Request $request, LaporanBulanan $laporanBulanan): JsonResponse
     {
         $user = $request->user();
-        if ($laporanBulanan->user_id !== $user->id && ! $user->isAdminSuper()) {
+        if ($laporanBulanan->user_id !== $user->id && ! $user->canReviewLaporanBulanan()) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
@@ -278,6 +280,13 @@ class LaporanBulananController extends Controller
 
     public function tinjau(Request $request, LaporanBulanan $laporanBulanan, PushNotificationService $push): JsonResponse
     {
+        $user = $request->user();
+        if (! $user->isAdminSuper() && $laporanBulanan->user_id === $user->id) {
+            return response()->json([
+                'message' => 'Anda tidak dapat meninjau laporan milik sendiri.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'status' => ['required', 'in:disetujui,revisi'],
             'catatan_admin' => ['nullable', 'string', 'max:1000'],
@@ -316,7 +325,7 @@ class LaporanBulananController extends Controller
     public function unduhLampiran(Request $request, LaporanBulanan $laporanBulanan): Response
     {
         $user = $request->user();
-        if ($laporanBulanan->user_id !== $user->id && ! $user->isAdminSuper()) {
+        if ($laporanBulanan->user_id !== $user->id && ! $user->canReviewLaporanBulanan()) {
             abort(403, 'Anda tidak berhak mengunduh lampiran laporan ini.');
         }
 
@@ -333,7 +342,7 @@ class LaporanBulananController extends Controller
     public function destroy(Request $request, LaporanBulanan $laporanBulanan): JsonResponse
     {
         $user = $request->user();
-        if ($laporanBulanan->user_id !== $user->id && ! $user->isAdminSuper()) {
+        if ($laporanBulanan->user_id !== $user->id && ! $user->canReviewLaporanBulanan()) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
@@ -341,7 +350,7 @@ class LaporanBulananController extends Controller
             ], 403);
         }
 
-        if ($laporanBulanan->status === 'disetujui' && ! $user->isAdminSuper()) {
+        if ($laporanBulanan->status === 'disetujui' && ! $user->canReviewLaporanBulanan()) {
             return response()->json([
                 'success' => false,
                 'message' => 'Laporan yang telah disetujui tidak dapat dihapus.',
