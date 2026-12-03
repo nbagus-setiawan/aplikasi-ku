@@ -8,6 +8,7 @@ use App\Models\KasTransaksi;
 use App\Models\Pengaturan;
 use App\Models\Santri;
 use App\Models\SuratUks;
+use App\Models\UksTransaksi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -146,15 +147,13 @@ class SuratUksController extends Controller
                 'user_id' => $userId,
             ]);
 
-            if (Schema::hasTable('kas_transaksis')) {
-                WebSuratUksController::syncKasBulanan($validated['jenis'], (int) $tanggal->format('Y'), (int) $tanggal->format('m'));
-            }
+            $this->catatKeKasUks($item, $userId);
 
             return $item;
         });
 
         $pesanKas = ($validated['status_pembayaran'] === 'lunas')
-            ? ' Kas masuk (+Rp 5.000) tersinkronisasi ke Bendahara.'
+            ? ' Tercatat di Kas UKS (menunggu pengajuan ke Bendahara).'
             : ' Berstatus BON.';
 
         return response()->json([
@@ -211,15 +210,9 @@ class SuratUksController extends Controller
             $dataUpdate['file_surat'] = $request->file('file_surat')->store('surat-uks', 'public');
         }
 
-        DB::transaction(function () use ($suratUk, $dataUpdate, $jenisLama, $tanggalLama, $validated, $tanggalBaru) {
+        DB::transaction(function () use ($request, $suratUk, $dataUpdate) {
             $suratUk->update($dataUpdate);
-
-            if (Schema::hasTable('kas_transaksis')) {
-                if ($tanggalLama) {
-                    WebSuratUksController::syncKasBulanan($jenisLama, (int) $tanggalLama->format('Y'), (int) $tanggalLama->format('m'));
-                }
-                WebSuratUksController::syncKasBulanan($validated['jenis'], (int) $tanggalBaru->format('Y'), (int) $tanggalBaru->format('m'));
-            }
+            $this->catatKeKasUks($suratUk->fresh(), $request->user()?->id);
         });
 
         return response()->json([
@@ -351,9 +344,7 @@ class SuratUksController extends Controller
                 'batas_surat' => $batasSurat,
             ]);
 
-            if (Schema::hasTable('kas_transaksis')) {
-                WebSuratUksController::syncKasBulanan($suratUk->jenis, (int) $tanggalPembelian->format('Y'), (int) $tanggalPembelian->format('m'));
-            }
+            $this->catatKeKasUks($suratUk->fresh(), auth()->id());
         });
 
         return response()->json([
@@ -395,11 +386,7 @@ class SuratUksController extends Controller
 
         DB::transaction(function () use ($suratUk) {
             $suratUk->update(['status_pembayaran' => 'lunas']);
-
-            if (Schema::hasTable('kas_transaksis')) {
-                $tgl = $suratUk->tanggal_pembelian ?? Carbon::today();
-                WebSuratUksController::syncKasBulanan($suratUk->jenis, (int) $tgl->format('Y'), (int) $tgl->format('m'));
-            }
+            $this->catatKeKasUks($suratUk->fresh(), auth()->id());
         });
 
         return response()->json([
@@ -473,12 +460,10 @@ class SuratUksController extends Controller
             $suratUk->saveQuietly();
             $suratUk->delete();
 
-            if (Schema::hasTable('kas_transaksis')) {
-                if ($tgl) {
-                    WebSuratUksController::syncKasBulanan($jenis, (int) $tgl->format('Y'), (int) $tgl->format('m'));
-                } elseif ($kasId) {
-                    KasTransaksi::find($kasId)?->delete();
-                }
+            if (Schema::hasTable('uks_transaksis')) {
+                UksTransaksi::where('surat_uks_id', $suratUk->id)
+                    ->whereNull('laporan_keuangan_id')
+                    ->delete();
             }
         });
 
@@ -537,5 +522,40 @@ class SuratUksController extends Controller
             'file_url' => $s->file_url,
             'file_bukti_url' => $s->file_bukti_url,
         ];
+    }
+
+    private function catatKeKasUks(?SuratUks $surat, ?int $userId): void
+    {
+        if (! $surat || ! Schema::hasTable('uks_transaksis')) {
+            return;
+        }
+        if (! in_array($surat->status, ['terjual', 'kembali'], true)) {
+            return;
+        }
+        if (($surat->status_pembayaran ?? 'lunas') !== 'lunas') {
+            return;
+        }
+        if (UksTransaksi::where('surat_uks_id', $surat->id)->exists()) {
+            return;
+        }
+
+        $harga = (int) ($surat->harga ?? 5000);
+        $jenisLabel = $surat->jenis === 'pulang' ? 'Surat Izin Pulang UKS' : 'Surat Sakit UKS';
+        $nama = $surat->nama_santri ?: 'Santri';
+
+        UksTransaksi::create([
+            'user_id' => $userId ?? $surat->user_id,
+            'surat_uks_id' => $surat->id,
+            'santri_id' => $surat->santri_id,
+            'tanggal' => ($surat->tanggal_pembelian ?? Carbon::today())->toDateString(),
+            'jenis' => 'masuk',
+            'sumber' => 'surat',
+            'nama_item' => "{$jenisLabel} ({$nama})",
+            'jumlah' => 1,
+            'satuan' => 'pcs',
+            'harga_satuan' => $harga,
+            'total' => $harga,
+            'keterangan' => "Kode {$surat->kode_verifikasi} • Kelas " . ($surat->kelas ?: '-') . ' • Asrama ' . ($surat->asrama ?: '-'),
+        ]);
     }
 }

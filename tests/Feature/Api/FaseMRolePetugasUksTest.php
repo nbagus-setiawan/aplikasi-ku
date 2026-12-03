@@ -176,4 +176,26 @@ class FaseMRolePetugasUksTest extends TestCase
         $this->assertSame($ketua3->id, $forwarded->user_id);
         $this->assertSame($lapId, $forwarded->asal_laporan_id);
     }
+
+    public function test_surat_uks_api_tidak_langsung_masuk_buku_kas_bendahara(): void
+    {
+        $petugasUks = User::factory()->create(['role' => User::ROLE_PETUGAS_UKS, 'is_active' => true]);
+        $token = $petugasUks->createToken('uks')->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/v1/surat-uks', [
+            'nama_santri' => 'Santri Uji',
+            'kelas' => 'X A',
+            'asrama' => 'Al-Faruq 01',
+            'jenis' => 'sakit',
+            'status_pembayaran' => 'lunas',
+        ])->assertCreated();
+
+        // Tidak boleh langsung masuk ke buku kas Bendahara sebelum diajukan & disetujui
+        $this->assertSame(0, KasTransaksi::count());
+        $this->assertDatabaseHas('uks_transaksis', [
+            'sumber' => 'surat',
+            'jenis' => 'masuk',
+            'laporan_keuangan_id' => null,
+        ]);
+    }
 }
