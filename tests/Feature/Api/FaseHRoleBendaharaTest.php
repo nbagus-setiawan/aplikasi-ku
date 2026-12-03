@@ -219,4 +219,61 @@ class FaseHRoleBendaharaTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true);
     }
+
+    public function test_direct_user_to_user_messaging_and_privacy(): void
+    {
+        $admin = User::factory()->create([
+            'role' => User::ROLE_ADMIN_SUPER,
+            'is_active' => true,
+        ]);
+        $bendahara = User::factory()->create([
+            'role' => User::ROLE_BENDAHARA,
+            'is_active' => true,
+        ]);
+        $ketua = User::factory()->create([
+            'role' => User::ROLE_KETUA_UMUM,
+            'is_active' => true,
+        ]);
+
+        $adminToken = $admin->createToken('admin')->plainTextToken;
+        $bendaharaToken = $bendahara->createToken('bendahara')->plainTextToken;
+        $ketuaToken = $ketua->createToken('ketua')->plainTextToken;
+
+        // Bendahara melihat daftar kontak aktif lain
+        $this->withToken($bendaharaToken)->getJson('/api/v1/pesan/kontak')
+            ->assertOk()
+            ->assertJsonCount(2, 'threads');
+
+        // Bendahara kirim pesan langsung ke Ketua Umum
+        $sent = $this->withToken($bendaharaToken)->postJson("/api/v1/pesan/chat/{$ketua->id}", [
+            'pesan' => 'Assalamualaikum Ketua, laporan kas siap.',
+        ])->assertCreated()
+            ->assertJsonPath('data.pesan', 'Assalamualaikum Ketua, laporan kas siap.');
+
+        $msgId = $sent->json('data.id');
+
+        // Ketua Umum membaca pesan & terhitung di unread_count sebelumnya
+        $this->app['auth']->forgetGuards();
+        $this->withToken($ketuaToken)->getJson('/api/v1/bantuan/unread-count')
+            ->assertOk()
+            ->assertJsonPath('unread_bantuan', 1);
+
+        $this->withToken($ketuaToken)->getJson("/api/v1/pesan/chat/{$bendahara->id}")
+            ->assertOk()
+            ->assertJsonCount(1, 'messages')
+            ->assertJsonPath('messages.0.pesan', 'Assalamualaikum Ketua, laporan kas siap.');
+
+        // Privasi: Admin Super tidak melihat isi pesan pribadi Bendahara <-> Ketua Umum
+        $this->app['auth']->forgetGuards();
+        $this->withToken($adminToken)->getJson("/api/v1/pesan/chat/{$ketua->id}")
+            ->assertOk()
+            ->assertJsonCount(0, 'messages');
+        $this->withToken($adminToken)->getJson("/api/v1/bantuan/threads/{$bendahara->id}")
+            ->assertOk()
+            ->assertJsonCount(0, 'messages');
+
+        // Admin Super tidak berhak menghapus pesan pribadi antar pengguna lain
+        $this->withToken($adminToken)->deleteJson("/api/v1/bantuan/{$msgId}")
+            ->assertStatus(403);
+    }
 }

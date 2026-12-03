@@ -47,7 +47,8 @@ class BantuanChatController extends Controller
         Request $request,
         int $threadUserId,
         User $sender,
-        bool $isFromAdmin
+        bool $isFromAdmin,
+        ?int $recipientId = null
     ): BantuanPesan {
         $validated = $request->validate([
             'pesan' => ['nullable', 'string', 'max:2000'],
@@ -86,10 +87,19 @@ class BantuanChatController extends Controller
 
         $replyToId = null;
         if (! empty($validated['reply_to_id'])) {
-            $belongs = BantuanPesan::where('id', (int) $validated['reply_to_id'])
-                ->where('user_id', $threadUserId)
-                ->exists();
-            if ($belongs) {
+            $replyQuery = BantuanPesan::where('id', (int) $validated['reply_to_id']);
+            if ($recipientId !== null) {
+                $replyQuery->where(function ($q) use ($sender, $recipientId) {
+                    $q->where(function ($sub) use ($sender, $recipientId) {
+                        $sub->where('sender_id', $sender->id)->where('recipient_id', $recipientId);
+                    })->orWhere(function ($sub) use ($sender, $recipientId) {
+                        $sub->where('sender_id', $recipientId)->where('recipient_id', $sender->id);
+                    });
+                });
+            } else {
+                $replyQuery->whereNull('recipient_id')->where('user_id', $threadUserId);
+            }
+            if ($replyQuery->exists()) {
                 $replyToId = (int) $validated['reply_to_id'];
             }
         }
@@ -102,6 +112,7 @@ class BantuanChatController extends Controller
         return BantuanPesan::create([
             'user_id' => $threadUserId,
             'sender_id' => $sender->id,
+            'recipient_id' => $recipientId,
             'pesan' => $teks,
             'audio_path' => $audioPath,
             'audio_durasi' => $hasAudio ? (int) ($validated['audio_durasi'] ?? 0) : null,
@@ -120,6 +131,7 @@ class BantuanChatController extends Controller
         $this->markOnline($user);
 
         BantuanPesan::where('user_id', $user->id)
+            ->whereNull('recipient_id')
             ->where('is_from_admin', true)
             ->where('is_read', false)
             ->update([
@@ -129,6 +141,7 @@ class BantuanChatController extends Controller
 
         $messages = BantuanPesan::with(['sender:id,name,role', 'replyTo.sender:id,name'])
             ->where('user_id', $user->id)
+            ->whereNull('recipient_id')
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
             ->get()
@@ -230,6 +243,7 @@ class BantuanChatController extends Controller
         $this->markOnline($request->user());
 
         BantuanPesan::where('user_id', $targetUser->id)
+            ->whereNull('recipient_id')
             ->where('is_from_admin', false)
             ->where('is_read', false)
             ->update([
@@ -239,6 +253,7 @@ class BantuanChatController extends Controller
 
         $messages = BantuanPesan::with(['sender:id,name,role', 'replyTo.sender:id,name'])
             ->where('user_id', $targetUser->id)
+            ->whereNull('recipient_id')
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
             ->get()
@@ -286,12 +301,17 @@ class BantuanChatController extends Controller
     }
 
     /**
-     * Hapus satu pesan (pengirim sendiri atau Admin Super).
+     * Hapus satu pesan (untuk pesan langsung antar-pengguna hanya pengirim; pesan bantuan oleh pengirim/Admin Super).
      */
     public function destroyMessage(Request $request, BantuanPesan $bantuanPesan): JsonResponse
     {
         $user = $request->user();
-        if ($bantuanPesan->sender_id !== $user->id && ! $user->isAdminSuper()) {
+        $isPrivateDirect = $bantuanPesan->recipient_id !== null;
+        $allowed = $isPrivateDirect
+            ? $bantuanPesan->sender_id === $user->id
+            : ($bantuanPesan->sender_id === $user->id || $user->isAdminSuper());
+
+        if (! $allowed) {
             return response()->json([
                 'success' => false,
                 'message' => 'Anda tidak berhak menghapus pesan ini.',
@@ -346,6 +366,156 @@ class BantuanChatController extends Controller
     }
 
     /**
+     * Daftar seluruh pengguna aktif lain untuk langsung berkirim pesan.
+     */
+    public function contacts(Request $request): JsonResponse
+    {
+        $me = $request->user();
+        $this->markOnline($me);
+
+        $users = User::where('id', '!=', $me->id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'role', 'jabatan_tampil', 'foto', 'is_active']);
+
+        $contacts = $users->map(function (User $u) use ($me) {
+            $last = BantuanPesan::where(function ($q) use ($me, $u) {
+                $q->where('sender_id', $me->id)->where('recipient_id', $u->id);
+            })->orWhere(function ($q) use ($me, $u) {
+                $q->where('sender_id', $u->id)->where('recipient_id', $me->id);
+            })->latest('id')->first();
+
+            $unread = BantuanPesan::where('sender_id', $u->id)
+                ->where('recipient_id', $me->id)
+                ->where('is_read', false)
+                ->count();
+
+            $lastMsg = $last?->pesan;
+            if ((! $lastMsg || $lastMsg === '') && $last?->audio_path) {
+                $lastMsg = '🎤 Pesan suara';
+            }
+
+            return [
+                'user_id' => $u->id,
+                'name' => $u->name,
+                'role' => $u->resolvedRole(),
+                'role_label' => $u->roleLabel(),
+                'foto_url' => $u->foto ? asset('storage/' . $u->foto) : null,
+                'is_online' => $this->isUserOnline($u->id),
+                'unread_count' => $unread,
+                'last_message' => $lastMsg,
+                'last_time_formatted' => $last?->created_at?->format('d-m-Y H:i'),
+                'last_sort' => $last?->id ?? 0,
+            ];
+        })->sortByDesc('last_sort')->values();
+
+        return response()->json([
+            'success' => true,
+            'threads' => $contacts,
+        ]);
+    }
+
+    /**
+     * Ambil riwayat pesan pribadi antara pengguna login dan peer (tidak dapat dilihat pihak lain).
+     */
+    public function directMessages(Request $request, User $peer): JsonResponse
+    {
+        $me = $request->user();
+        if ($peer->id === $me->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak dapat membuka percakapan dengan diri sendiri.',
+            ], 422);
+        }
+
+        $this->markOnline($me);
+
+        BantuanPesan::where('sender_id', $peer->id)
+            ->where('recipient_id', $me->id)
+            ->where('is_read', false)
+            ->update([
+                'is_read' => true,
+                'read_at' => Carbon::now(),
+            ]);
+
+        $messages = BantuanPesan::with(['sender:id,name,role', 'replyTo.sender:id,name'])
+            ->where(function ($q) use ($me, $peer) {
+                $q->where('sender_id', $me->id)->where('recipient_id', $peer->id);
+            })->orWhere(function ($q) use ($me, $peer) {
+                $q->where('sender_id', $peer->id)->where('recipient_id', $me->id);
+            })
+            ->orderBy('created_at', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->map(fn (BantuanPesan $m) => $this->formatPesan($m))
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'peer' => AuthController::formatUserData($peer),
+            'messages' => $messages,
+            'peer_online' => $this->isUserOnline($peer->id),
+            'peer_typing' => Cache::has("pesan_typing_{$peer->id}_{$me->id}"),
+        ]);
+    }
+
+    /**
+     * Kirim pesan teks atau VN langsung ke pengguna lain.
+     */
+    public function sendDirectMessage(Request $request, User $peer, PushNotificationService $push): JsonResponse
+    {
+        $me = $request->user();
+        if ($peer->id === $me->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak dapat mengirim pesan ke diri sendiri.',
+            ], 422);
+        }
+
+        $msg = $this->createChatMessage($request, $me->id, $me, $me->isAdminSuper(), $peer->id);
+
+        $previewBody = $msg->pesan !== ''
+            ? mb_strimwidth($msg->pesan, 0, 110, '...')
+            : '🎤 Pesan suara';
+
+        $push->sendPushOnly(
+            $peer,
+            "Pesan Baru: {$me->name}",
+            $previewBody,
+            'bantuan_chat',
+            '/bantuan',
+            ['peer_user_id' => $me->id, 'pesan_id' => $msg->id]
+        );
+
+        $msg->load(['sender:id,name,role', 'replyTo.sender:id,name']);
+        Cache::forget("pesan_typing_{$me->id}_{$peer->id}");
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesan terkirim.',
+            'data' => $this->formatPesan($msg),
+        ], 201);
+    }
+
+    /**
+     * Status sedang mengetik untuk percakapan langsung antar-pengguna.
+     */
+    public function setDirectTyping(Request $request, User $peer): JsonResponse
+    {
+        $me = $request->user();
+        $this->markOnline($me);
+        $isTyping = $request->boolean('is_typing', true);
+
+        if ($isTyping) {
+            Cache::put("pesan_typing_{$me->id}_{$peer->id}", true, now()->addSeconds(5));
+        } else {
+            Cache::forget("pesan_typing_{$me->id}_{$peer->id}");
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
      * Hitung pesan & notifikasi belum dibaca untuk pop-up real-time di app.
      */
     public function unreadCount(Request $request): JsonResponse
@@ -353,37 +523,60 @@ class BantuanChatController extends Controller
         $user = $request->user();
         $this->markOnline($user);
 
+        $directUnread = BantuanPesan::where('recipient_id', $user->id)
+            ->where('is_read', false)
+            ->count();
+        $latestDirect = BantuanPesan::with('sender:id,name')
+            ->where('recipient_id', $user->id)
+            ->where('is_read', false)
+            ->latest('id')
+            ->first();
+
         if ($user->isAdminSuper()) {
-            $unreadBantuan = BantuanPesan::where('is_from_admin', false)
+            $legacyUnread = BantuanPesan::whereNull('recipient_id')
+                ->where('is_from_admin', false)
                 ->where('is_read', false)
                 ->count();
-            $latest = BantuanPesan::with('user:id,name')
+            $latestLegacy = BantuanPesan::with('user:id,name')
+                ->whereNull('recipient_id')
                 ->where('is_from_admin', false)
                 ->where('is_read', false)
                 ->latest('id')
                 ->first();
-            $latestPayload = $latest ? [
-                'id' => $latest->id,
-                'title' => 'Pesan: ' . ($latest->user?->name ?? 'Pengguna'),
-                'body' => $latest->pesan !== '' ? mb_strimwidth($latest->pesan, 0, 100, '...') : '🎤 Pesan suara',
-                'user_id' => $latest->user_id,
-            ] : null;
         } else {
-            $unreadBantuan = BantuanPesan::where('user_id', $user->id)
+            $legacyUnread = BantuanPesan::whereNull('recipient_id')
+                ->where('user_id', $user->id)
                 ->where('is_from_admin', true)
                 ->where('is_read', false)
                 ->count();
-            $latest = BantuanPesan::where('user_id', $user->id)
+            $latestLegacy = BantuanPesan::whereNull('recipient_id')
+                ->where('user_id', $user->id)
                 ->where('is_from_admin', true)
                 ->where('is_read', false)
                 ->latest('id')
                 ->first();
-            $latestPayload = $latest ? [
-                'id' => $latest->id,
-                'title' => 'Pesan dari Admin',
-                'body' => $latest->pesan !== '' ? mb_strimwidth($latest->pesan, 0, 100, '...') : '🎤 Pesan suara',
-                'user_id' => $user->id,
-            ] : null;
+        }
+
+        $unreadBantuan = $directUnread + $legacyUnread;
+
+        $latestPayload = null;
+        if ($latestDirect && (! $latestLegacy || $latestDirect->id >= $latestLegacy->id)) {
+            $latestPayload = [
+                'id' => $latestDirect->id,
+                'title' => 'Pesan: ' . ($latestDirect->sender?->name ?? 'Pengguna'),
+                'body' => $latestDirect->pesan !== '' ? mb_strimwidth($latestDirect->pesan, 0, 100, '...') : '🎤 Pesan suara',
+                'user_id' => $latestDirect->sender_id,
+                'peer_user_id' => $latestDirect->sender_id,
+            ];
+        } elseif ($latestLegacy) {
+            $latestPayload = [
+                'id' => $latestLegacy->id,
+                'title' => $user->isAdminSuper()
+                    ? 'Pesan: ' . ($latestLegacy->user?->name ?? 'Pengguna')
+                    : 'Pesan dari Admin',
+                'body' => $latestLegacy->pesan !== '' ? mb_strimwidth($latestLegacy->pesan, 0, 100, '...') : '🎤 Pesan suara',
+                'user_id' => $latestLegacy->user_id,
+            ];
         }
 
         $unreadNotif = $user->isAdminSuper() ? Notifikasi::belumDibaca()->count() : 0;

@@ -15,6 +15,7 @@ class BantuanPesan extends Model
     protected $fillable = [
         'user_id',
         'sender_id',
+        'recipient_id',
         'pesan',
         'audio_path',
         'audio_durasi',
@@ -39,6 +40,11 @@ class BantuanPesan extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id');
+    }
+
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recipient_id');
     }
 
     public function replyTo(): BelongsTo

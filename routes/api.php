@@ -82,6 +82,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/bantuan/typing', [BantuanChatController::class, 'setTyping'])->name('api.v1.bantuan.typing');
         Route::delete('/bantuan/{bantuanPesan}', [BantuanChatController::class, 'destroyMessage'])->name('api.v1.bantuan.destroy');
 
+        // Pesan Langsung Antar-Pengguna (untuk semua akun aktif)
+        Route::get('/pesan/kontak', [BantuanChatController::class, 'contacts'])->name('api.v1.pesan.kontak');
+        Route::get('/pesan/chat/{peer}', [BantuanChatController::class, 'directMessages'])->name('api.v1.pesan.chat.show');
+        Route::post('/pesan/chat/{peer}', [BantuanChatController::class, 'sendDirectMessage'])->name('api.v1.pesan.chat.send');
+        Route::post('/pesan/chat/{peer}/typing', [BantuanChatController::class, 'setDirectTyping'])->name('api.v1.pesan.chat.typing');
+
         // Dashboard & Ringkasan Modul (data disesuaikan dengan peran)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 
