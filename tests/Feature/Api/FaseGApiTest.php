@@ -248,5 +248,9 @@ class FaseGApiTest extends TestCase
         $aktivitas = collect($res->json('aktivitas_terbaru'));
         $this->assertTrue($aktivitas->contains('tipe', 'laporan_bulanan'));
         $this->assertTrue($aktivitas->contains('tipe', 'bantuan'));
+
+        $this->asToken($adminToken)->getJson('/api/v1/dashboard?limit_aktivitas=30')
+            ->assertOk()
+            ->assertJsonPath('success', true);
     }
 }

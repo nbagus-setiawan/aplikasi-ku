@@ -147,11 +147,14 @@ class DashboardController extends Controller
             }
         }
 
+        $limitAktivitas = min(max((int) $request->query('limit_aktivitas', 15), 5), 50);
+
         $aktivitasTerbaru = $this->kumpulkanAktivitasTerbaru(
             $user,
             $isAdminSuper,
             $suratMasukRows,
-            $suratKeluarRows
+            $suratKeluarRows,
+            $limitAktivitas
         );
 
         $pengaturans = Pengaturan::getAllKeyValues();
@@ -197,9 +200,11 @@ class DashboardController extends Controller
         ?User $user,
         bool $isAdminSuper,
         $suratMasukRows,
-        $suratKeluarRows
+        $suratKeluarRows,
+        int $limit = 15
     ): array {
         $items = [];
+        $perSource = $limit > 15 ? 10 : 5;
 
         // 1. Laporan Bulanan (dari pengguna lain untuk Admin Super, atau milik sendiri)
         if (Schema::hasTable('laporan_bulanans') && $user) {
@@ -215,7 +220,7 @@ class DashboardController extends Controller
                 $lapQuery->where('user_id', $user->id);
             }
 
-            foreach ($lapQuery->take(6)->get() as $lap) {
+            foreach ($lapQuery->take($perSource)->get() as $lap) {
                 $dt = $lap->dikirim_at ?? $lap->updated_at ?? $lap->created_at;
                 $periode = str_pad((string) $lap->bulan, 2, '0', STR_PAD_LEFT) . '/' . $lap->tahun;
                 $pengirim = $lap->user?->name ?? 'Pengguna';
@@ -246,7 +251,7 @@ class DashboardController extends Controller
                 $bantuanQuery->where('user_id', $user->id)->where('is_from_admin', true);
             }
 
-            foreach ($bantuanQuery->take(4)->get() as $pesan) {
+            foreach ($bantuanQuery->take($perSource)->get() as $pesan) {
                 $dt = $pesan->created_at;
                 $pengirim = $isAdminSuper
                     ? ($pesan->user?->name ?? 'Pengguna')
@@ -299,7 +304,7 @@ class DashboardController extends Controller
 
         // 4. Keuangan (Kas Bendahara)
         if (Schema::hasTable('kas_transaksis')) {
-            foreach (KasTransaksi::latest('updated_at')->take(4)->get() as $kas) {
+            foreach (KasTransaksi::latest('updated_at')->take($perSource)->get() as $kas) {
                 $dt = $kas->updated_at ?? $kas->created_at;
                 $tanda = $kas->jenis === 'debit' ? '+' : '-';
                 $nominal = 'Rp ' . number_format((float) $kas->nominal, 0, ',', '.');
@@ -319,7 +324,7 @@ class DashboardController extends Controller
 
         // 5. Surat Izin UKS
         if (Schema::hasTable('surat_uks')) {
-            foreach (SuratUks::latest('updated_at')->take(4)->get() as $uks) {
+            foreach (SuratUks::latest('updated_at')->take($perSource)->get() as $uks) {
                 $dt = $uks->updated_at ?? $uks->created_at;
                 $items[] = [
                     'uid' => 'uks-' . $uks->id,
@@ -336,7 +341,7 @@ class DashboardController extends Controller
         }
 
         // 6. Agenda, Arsip & Pengumuman
-        foreach (Agenda::latest('updated_at')->take(3)->get() as $ag) {
+        foreach (Agenda::latest('updated_at')->take($perSource)->get() as $ag) {
             $dt = $ag->updated_at ?? $ag->created_at;
             $items[] = [
                 'uid' => 'agenda-' . $ag->id,
@@ -352,7 +357,7 @@ class DashboardController extends Controller
         }
 
         if (Schema::hasTable('arsips')) {
-            foreach (Arsip::latest('updated_at')->take(3)->get() as $arsip) {
+            foreach (Arsip::latest('updated_at')->take($perSource)->get() as $arsip) {
                 $dt = $arsip->updated_at ?? $arsip->created_at;
                 $items[] = [
                     'uid' => 'arsip-' . $arsip->id,
@@ -369,7 +374,7 @@ class DashboardController extends Controller
         }
 
         if (Schema::hasTable('pengumumans')) {
-            foreach (Pengumuman::latest('updated_at')->take(3)->get() as $pengumuman) {
+            foreach (Pengumuman::latest('updated_at')->take($perSource)->get() as $pengumuman) {
                 $dt = $pengumuman->updated_at ?? $pengumuman->created_at;
                 $items[] = [
                     'uid' => 'pengumuman-' . $pengumuman->id,
@@ -390,7 +395,7 @@ class DashboardController extends Controller
         return array_map(function (array $row) {
             unset($row['sort_ts']);
             return $row;
-        }, array_slice($items, 0, 12));
+        }, array_slice($items, 0, $limit));
     }
 
     private function formatAgenda(Agenda $agenda): array
