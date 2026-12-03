@@ -175,15 +175,15 @@ class FaseKRoleKetua2Test extends TestCase
             ->assertJsonPath('laporan.bidang', 'Sie. Jamaah');
 
         $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
-            'bidang' => 'Kebersihan',
+            'bidang' => 'Sie. Kebersihan',
             'bulan' => 12,
             'tahun' => 2026,
-            'judul' => 'Laporan Bidang Kebersihan',
+            'judul' => 'Laporan Bidang Sie. Kebersihan',
             'ringkasan_kegiatan' => 'Kebersihan asrama dan masjid terjaga.',
             'kendala' => 'Perlu tambahan tempat sampah di lantai 2.',
             'status' => 'terkirim',
         ])->assertCreated()
-            ->assertJsonPath('laporan.bidang', 'Kebersihan');
+            ->assertJsonPath('laporan.bidang', 'Sie. Kebersihan');
 
         // Ketua 2 tidak boleh meninjau laporan
         $lap1Id = $lap1->json('laporan.id');

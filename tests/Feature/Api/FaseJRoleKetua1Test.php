@@ -157,7 +157,7 @@ class FaseJRoleKetua1Test extends TestCase
 
         // Laporan Bulanan per bidang atas nama Ketua 1 pada bulan & tahun sama (kendala wajib)
         $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
-            'bidang' => 'Ubudiyah',
+            'bidang' => 'Sie. Ubudiyah',
             'bulan' => 12,
             'tahun' => 2026,
             'judul' => 'Tanpa Kendala',
@@ -165,26 +165,26 @@ class FaseJRoleKetua1Test extends TestCase
         ])->assertStatus(422);
 
         $lap1 = $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
-            'bidang' => 'Ubudiyah',
+            'bidang' => 'Sie. Ubudiyah',
             'bulan' => 12,
             'tahun' => 2026,
-            'judul' => 'Laporan Bidang Ubudiyah',
+            'judul' => 'Laporan Bidang Sie. Ubudiyah',
             'ringkasan_kegiatan' => 'Sholat berjamaah berjalan tertib.',
             'kendala' => 'Beberapa santri terlambat sholat subuh.',
             'status' => 'terkirim',
         ])->assertCreated()
-            ->assertJsonPath('laporan.bidang', 'Ubudiyah');
+            ->assertJsonPath('laporan.bidang', 'Sie. Ubudiyah');
 
         $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [
-            'bidang' => 'Pendidikan',
+            'bidang' => 'Sie. Pendidikan',
             'bulan' => 12,
             'tahun' => 2026,
-            'judul' => 'Laporan Bidang Pendidikan',
+            'judul' => 'Laporan Bidang Sie. Pendidikan',
             'ringkasan_kegiatan' => 'KBM diniyah berjalan lancar.',
             'kendala' => 'Perlu tambahan papan tulis kelas 1B.',
             'status' => 'terkirim',
         ])->assertCreated()
-            ->assertJsonPath('laporan.bidang', 'Pendidikan');
+            ->assertJsonPath('laporan.bidang', 'Sie. Pendidikan');
 
         // Ketua 1 tidak boleh meninjau laporan
         $lap1Id = $lap1->json('laporan.id');
