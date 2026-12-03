@@ -151,10 +151,25 @@ class FaseGApiTest extends TestCase
             'status' => 'disetujui',
         ])->assertStatus(403);
 
-        // Admin Super melihat semua laporan & menyetujui
-        $this->asToken($adminToken)->getJson('/api/v1/laporan-bulanan?scope=semua')
+        // Admin Super melihat semua laporan dengan filter bulan & tahun serta menyetujui
+        $this->asToken($adminToken)->getJson('/api/v1/laporan-bulanan?scope=semua&bulan=12&tahun=2026')
             ->assertOk()
-            ->assertJsonPath('laporans.0.id', $id);
+            ->assertJsonPath('laporans.0.id', $id)
+            ->assertJsonPath('laporans.0.lampiran_ext', 'pdf')
+            ->assertJsonStructure(['laporans' => [['lampiran_nama', 'lampiran_ext', 'lampiran_preview_urls']]]);
+
+        // Unggah lampiran gambar harus langsung menyediakan URL pratinjau inline
+        $imgCreate = $this->asToken($ketuaToken)->post('/api/v1/laporan-bulanan', [
+            'bulan' => 11,
+            'tahun' => 2026,
+            'judul' => 'Laporan Foto Kegiatan',
+            'ringkasan_kegiatan' => 'Dokumentasi kegiatan santri.',
+            'status' => 'terkirim',
+            'lampiran' => UploadedFile::fake()->image('kegiatan.png', 600, 400),
+        ], ['Accept' => 'application/json']);
+        $imgCreate->assertStatus(201)
+            ->assertJsonPath('laporan.lampiran_ext', 'png')
+            ->assertJsonCount(1, 'laporan.lampiran_preview_urls');
 
         $this->asToken($adminToken)->postJson("/api/v1/laporan-bulanan/{$id}/tinjau", [
             'status' => 'disetujui',
