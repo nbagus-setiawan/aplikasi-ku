@@ -51,13 +51,28 @@ class BantuanChatController extends Controller
     ): BantuanPesan {
         $validated = $request->validate([
             'pesan' => ['nullable', 'string', 'max:2000'],
-            'audio' => ['nullable', 'file', 'mimes:m4a,mp3,aac,wav,ogg,mp4,3gp,webm', 'max:5120'],
+            'audio' => ['nullable', 'file', 'max:5120'],
             'audio_durasi' => ['nullable', 'integer', 'min:0', 'max:600'],
             'reply_to_id' => ['nullable', 'integer', 'exists:bantuan_pesans,id'],
         ], [
-            'audio.mimes' => 'Format audio tidak didukung.',
             'audio.max' => 'Ukuran rekaman suara maksimal 5 MB.',
         ]);
+
+        if ($request->hasFile('audio')) {
+            $audioFile = $request->file('audio');
+            $ext = strtolower((string) $audioFile->getClientOriginalExtension());
+            $mime = strtolower((string) $audioFile->getMimeType());
+            $allowedExt = ['m4a', 'mp3', 'aac', 'wav', 'ogg', 'mp4', '3gp', '3gpp', 'amr', 'caf', 'webm'];
+            $isAudioMime = str_starts_with($mime, 'audio/')
+                || in_array($mime, ['video/mp4', 'video/3gpp', 'application/octet-stream'], true);
+
+            if (! in_array($ext, $allowedExt, true) && ! $isAudioMime) {
+                abort(response()->json([
+                    'success' => false,
+                    'message' => 'Format audio tidak didukung.',
+                ], 422));
+            }
+        }
 
         $teks = trim((string) ($validated['pesan'] ?? ''));
         $hasAudio = $request->hasFile('audio');
