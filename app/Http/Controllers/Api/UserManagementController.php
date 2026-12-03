@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Pengurus;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,26 @@ class UserManagementController extends Controller
 
         $paginator = $query->paginate($perPage);
 
+        $penguruses = Pengurus::query()
+            ->orderByDesc('is_aktif')
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'jabatan', 'divisi', 'is_aktif']);
+
+        $pengurusOptions = $penguruses->map(fn (Pengurus $p) => [
+            'id' => $p->id,
+            'nama' => $p->nama,
+            'jabatan' => $p->jabatan,
+            'divisi' => $p->divisi,
+            'is_aktif' => (bool) $p->is_aktif,
+        ])->values();
+
+        $jabatanOptions = $penguruses
+            ->pluck('jabatan')
+            ->map(fn ($j) => trim((string) $j))
+            ->filter()
+            ->unique()
+            ->values();
+
         return response()->json([
             'success' => true,
             'users' => collect($paginator->items())->map(
@@ -56,6 +77,8 @@ class UserManagementController extends Controller
                 'key' => $key,
                 'label' => $label,
             ])->values(),
+            'pengurus_options' => $pengurusOptions,
+            'jabatan_options' => $jabatanOptions,
         ]);
     }
 

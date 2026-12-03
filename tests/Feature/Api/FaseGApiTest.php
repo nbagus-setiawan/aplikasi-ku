@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Pengurus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -90,6 +91,18 @@ class FaseGApiTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/users/{$newId}/toggle-active")
             ->assertOk()
             ->assertJsonPath('user.is_active', false);
+
+        Pengurus::create([
+            'nama' => 'Ustadz Fauzan',
+            'jabatan' => 'Kepala Sekretariat & Tata Usaha',
+            'divisi' => 'Sekretariat',
+            'is_aktif' => true,
+        ]);
+
+        $this->withToken($token)->getJson('/api/v1/users')
+            ->assertOk()
+            ->assertJsonPath('pengurus_options.0.nama', 'Ustadz Fauzan')
+            ->assertJsonPath('jabatan_options.0', 'Kepala Sekretariat & Tata Usaha');
 
         // Tidak boleh hapus diri sendiri
         $this->withToken($token)->deleteJson("/api/v1/users/{$admin->id}")
