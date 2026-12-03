@@ -64,8 +64,11 @@ class LaporanBulananController extends Controller
             $query->where('role_saat_kirim', User::ROLE_PETUGAS_UKS);
         } elseif ($scope !== 'semua') {
             $query->where('user_id', $user->id);
-        } elseif ($role = $request->input('role')) {
-            $query->where('role_saat_kirim', $role);
+        } else {
+            $query->where('role_saat_kirim', '!=', User::ROLE_PETUGAS_UKS);
+            if ($role = $request->input('role')) {
+                $query->where('role_saat_kirim', $role);
+            }
         }
 
         if ($bulan = $request->integer('bulan')) {
@@ -95,10 +98,14 @@ class LaporanBulananController extends Controller
             'statistik' => [
                 'saya_total' => LaporanBulanan::where('user_id', $user->id)->count(),
                 'semua_menunggu' => $canReview
-                    ? LaporanBulanan::where('status', 'terkirim')->count()
+                    ? LaporanBulanan::where('status', 'terkirim')
+                        ->where('role_saat_kirim', '!=', User::ROLE_PETUGAS_UKS)
+                        ->count()
                     : 0,
                 'semua_disetujui' => $canReview
-                    ? LaporanBulanan::where('status', 'disetujui')->count()
+                    ? LaporanBulanan::where('status', 'disetujui')
+                        ->where('role_saat_kirim', '!=', User::ROLE_PETUGAS_UKS)
+                        ->count()
                     : 0,
             ],
         ]);
@@ -157,10 +164,14 @@ class LaporanBulananController extends Controller
 
         $laporan->load(['user:id,name,role,jabatan_tampil', 'peninjau:id,name']);
 
+        $isPetugasUks = $user->resolvedRole() === User::ROLE_PETUGAS_UKS;
+
         return response()->json([
             'success' => true,
             'message' => $status === 'terkirim'
-                ? 'Laporan bulanan berhasil dikirim ke Admin Super.'
+                ? ($isPetugasUks
+                    ? 'Laporan kegiatan UKS berhasil dikirim ke Ketua 3.'
+                    : 'Laporan bulanan berhasil dikirim ke Admin Super.')
                 : 'Draf laporan bulanan berhasil disimpan.',
             'laporan' => $this->formatLaporan($laporan),
         ], 201);
@@ -169,7 +180,8 @@ class LaporanBulananController extends Controller
     public function show(Request $request, LaporanBulanan $laporanBulanan): JsonResponse
     {
         $user = $request->user();
-        if ($laporanBulanan->user_id !== $user->id && ! $user->canReviewLaporanBulanan()) {
+        $canKetua3ViewUks = $user->hasRole(User::ROLE_KETUA_3) && $laporanBulanan->role_saat_kirim === User::ROLE_PETUGAS_UKS;
+        if ($laporanBulanan->user_id !== $user->id && ! $user->canReviewLaporanBulanan() && ! $canKetua3ViewUks) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
@@ -292,7 +304,9 @@ class LaporanBulananController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Laporan bulanan berhasil dikirim ke Admin Super.',
+            'message' => $user->resolvedRole() === User::ROLE_PETUGAS_UKS
+                ? 'Laporan kegiatan UKS berhasil dikirim ke Ketua 3.'
+                : 'Laporan bulanan berhasil dikirim ke Admin Super.',
             'laporan' => $this->formatLaporan($laporanBulanan),
         ]);
     }
@@ -449,13 +463,17 @@ class LaporanBulananController extends Controller
 
     private function notifyAdminsNewReport(LaporanBulanan $laporan, User $sender, PushNotificationService $push): void
     {
-        $admins = User::where('role', User::ROLE_ADMIN_SUPER)->where('is_active', true)->get();
-        foreach ($admins as $admin) {
-            if ($admin->id === $sender->id) {
+        $targetRole = $laporan->role_saat_kirim === User::ROLE_PETUGAS_UKS
+            ? User::ROLE_KETUA_3
+            : User::ROLE_ADMIN_SUPER;
+
+        $recipients = User::where('role', $targetRole)->where('is_active', true)->get();
+        foreach ($recipients as $recipient) {
+            if ($recipient->id === $sender->id) {
                 continue;
             }
             $push->notifyUser(
-                $admin,
+                $recipient,
                 'Laporan Bulanan Baru Masuk',
                 "{$sender->name} ({$sender->roleLabel()}) mengirim laporan: {$laporan->judul}",
                 'laporan_bulanan',

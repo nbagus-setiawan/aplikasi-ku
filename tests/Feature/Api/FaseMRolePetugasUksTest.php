@@ -142,8 +142,10 @@ class FaseMRolePetugasUksTest extends TestCase
         $petugasUks = User::factory()->create(['role' => User::ROLE_PETUGAS_UKS, 'is_active' => true]);
         $ketua3 = User::factory()->create(['role' => User::ROLE_KETUA_3, 'is_active' => true]);
 
+        $adminSuper = User::factory()->create(['role' => User::ROLE_ADMIN_SUPER, 'is_active' => true]);
         $uksToken = $petugasUks->createToken('uks')->plainTextToken;
         $ketua3Token = $ketua3->createToken('ketua3')->plainTextToken;
+        $adminToken = $adminSuper->createToken('admin')->plainTextToken;
 
         $lap = $this->withToken($uksToken)->postJson('/api/v1/laporan-bulanan', [
             'bidang' => 'Sie. Kesehatan',
@@ -153,9 +155,17 @@ class FaseMRolePetugasUksTest extends TestCase
             'ringkasan_kegiatan' => 'Penanganan santri sakit dan pemeriksaan kebersihan kamar.',
             'kendala' => 'Stok vitamin menipis.',
             'status' => 'terkirim',
-        ])->assertCreated();
+        ])->assertCreated()
+            ->assertJsonPath('message', 'Laporan kegiatan UKS berhasil dikirim ke Ketua 3.');
 
         $lapId = $lap->json('laporan.id');
+
+        // Admin Super / Sekretaris BELUM boleh melihat laporan mentah dari Petugas UKS sebelum disetujui Ketua 3
+        $this->app['auth']->forgetGuards();
+        $adminListBefore = $this->withToken($adminToken)->getJson('/api/v1/laporan-bulanan?scope=semua')
+            ->assertOk();
+        $idsBefore = collect($adminListBefore->json('laporans'))->pluck('id')->all();
+        $this->assertNotContains($lapId, $idsBefore);
 
         // Ketua 3 melihat laporan UKS
         $this->app['auth']->forgetGuards();
@@ -175,6 +185,14 @@ class FaseMRolePetugasUksTest extends TestCase
         $forwarded = LaporanBulanan::findOrFail($forwardedId);
         $this->assertSame($ketua3->id, $forwarded->user_id);
         $this->assertSame($lapId, $forwarded->asal_laporan_id);
+
+        // Setelah diteruskan oleh Ketua 3, barulah masuk ke daftar Admin Super / Sekretaris
+        $this->app['auth']->forgetGuards();
+        $adminListAfter = $this->withToken($adminToken)->getJson('/api/v1/laporan-bulanan?scope=semua')
+            ->assertOk();
+        $idsAfter = collect($adminListAfter->json('laporans'))->pluck('id')->all();
+        $this->assertContains($forwardedId, $idsAfter);
+        $this->assertNotContains($lapId, $idsAfter);
     }
 
     public function test_surat_uks_api_tidak_langsung_masuk_buku_kas_bendahara(): void
