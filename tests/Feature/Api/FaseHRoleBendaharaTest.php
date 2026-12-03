@@ -104,5 +104,19 @@ class FaseHRoleBendaharaTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/surat-masuk')->assertStatus(403);
         $this->withToken($token)->getJson('/api/v1/users')->assertStatus(403);
         $this->withToken($token)->getJson('/api/v1/pengaturan')->assertStatus(403);
+
+        // Kirim pesan bantuan oleh Bendahara: notifikasi hanya masuk ke Admin Super, bukan ke pengirim sendiri
+        $this->withToken($token)->postJson('/api/v1/bantuan', [
+            'pesan' => 'Halo Admin, mohon dicek.',
+        ])->assertCreated();
+
+        $this->withToken($token)->getJson('/api/v1/dashboard')
+            ->assertOk()
+            ->assertJsonPath('badges.notifikasi_belum_dibaca', 0);
+
+        $this->withToken($token)->getJson('/api/v1/notifikasi')
+            ->assertOk()
+            ->assertJsonPath('unread_count', 0)
+            ->assertJsonCount(0, 'notifikasis');
     }
 }

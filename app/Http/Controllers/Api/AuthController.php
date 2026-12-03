@@ -69,7 +69,12 @@ class AuthController extends Controller
      */
     public function logout(Request $request): JsonResponse
     {
-        $token = $request->user()?->currentAccessToken();
+        $user = $request->user();
+        $token = $user?->currentAccessToken();
+
+        if ($user) {
+            $user->update(['push_token' => null]);
+        }
 
         if ($token && method_exists($token, 'delete')) {
             $token->delete();
@@ -186,9 +191,16 @@ class AuthController extends Controller
             'push_token' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $request->user()->update([
-            'push_token' => $validated['push_token'] ? trim($validated['push_token']) : null,
-        ]);
+        $token = $validated['push_token'] ? trim($validated['push_token']) : null;
+        $user = $request->user();
+
+        if ($token) {
+            User::where('id', '!=', $user->id)
+                ->where('push_token', $token)
+                ->update(['push_token' => null]);
+        }
+
+        $user->update(['push_token' => $token]);
 
         return response()->json([
             'success' => true,

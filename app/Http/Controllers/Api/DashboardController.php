@@ -51,17 +51,32 @@ class DashboardController extends Controller
         $totalKategoriSurat = KategoriSurat::count();
 
         $saldoKas = 0.0;
+        $kasDebitBulanIni = 0.0;
+        $kasKreditBulanIni = 0.0;
         if (Schema::hasTable('kas_transaksis')) {
             $totalDebit = (float) KasTransaksi::debit()->sum('nominal');
             $totalKredit = (float) KasTransaksi::kredit()->sum('nominal');
             $saldoKas = $totalDebit - $totalKredit;
+
+            $kasDebitBulanIni = (float) KasTransaksi::debit()
+                ->whereMonth('tanggal', $now->month)
+                ->whereYear('tanggal', $now->year)
+                ->sum('nominal');
+            $kasKreditBulanIni = (float) KasTransaksi::kredit()
+                ->whereMonth('tanggal', $now->month)
+                ->whereYear('tanggal', $now->year)
+                ->sum('nominal');
         }
+
+        $laporanBulananSaya = Schema::hasTable('laporan_bulanans') && $user
+            ? LaporanBulanan::where('user_id', $user->id)->count()
+            : 0;
 
         $suratUksAktif = Schema::hasTable('surat_uks')
             ? SuratUks::where('status', 'terjual')->count()
             : 0;
 
-        $unreadNotifikasi = Schema::hasTable('notifikasis')
+        $unreadNotifikasi = $isAdminSuper && Schema::hasTable('notifikasis')
             ? Notifikasi::belumDibaca()->count()
             : 0;
 
@@ -176,6 +191,11 @@ class DashboardController extends Controller
                 'total_kategori_surat' => $totalKategoriSurat,
                 'saldo_kas' => $saldoKas,
                 'saldo_kas_formatted' => 'Rp ' . number_format($saldoKas, 0, ',', '.'),
+                'kas_debit_bulan_ini' => $kasDebitBulanIni,
+                'kas_debit_bulan_ini_formatted' => 'Rp ' . number_format($kasDebitBulanIni, 0, ',', '.'),
+                'kas_kredit_bulan_ini' => $kasKreditBulanIni,
+                'kas_kredit_bulan_ini_formatted' => 'Rp ' . number_format($kasKreditBulanIni, 0, ',', '.'),
+                'laporan_bulanan_saya' => $laporanBulananSaya,
             ],
             'badges' => [
                 'notifikasi_belum_dibaca' => $unreadNotifikasi,

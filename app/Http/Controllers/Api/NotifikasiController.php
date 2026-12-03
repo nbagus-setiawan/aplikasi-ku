@@ -15,6 +15,19 @@ class NotifikasiController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        if (! $request->user()?->isAdminSuper()) {
+            return response()->json([
+                'success' => true,
+                'unread_count' => 0,
+                'notifikasis' => [],
+                'meta' => [
+                    'current_page' => 1,
+                    'last_page' => 1,
+                    'total' => 0,
+                ],
+            ]);
+        }
+
         $perPage = min(max((int) $request->integer('per_page', 20), 1), 50);
         $status = (string) $request->query('status', '');
 
