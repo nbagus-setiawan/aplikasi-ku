@@ -22,17 +22,23 @@ class PengurusController extends Controller
         'manaqib',
     ];
 
+    private const KETUA_2_KEYWORDS = [
+        'jamaah',
+        'keamanan',
+        'kebersihan',
+    ];
+
     /**
      * Tampilkan daftar pengurus dengan pencarian, filter periode/status, dan pagination.
      */
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
-        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
+        $scopeKeywords = $this->scopeKeywordsForUser($request->user());
 
         $baseQuery = Pengurus::query();
-        if ($isKetua1) {
-            $this->applyKetua1Scope($baseQuery);
+        if ($scopeKeywords !== null) {
+            $this->applyRoleScope($baseQuery, $scopeKeywords);
         }
 
         $query = (clone $baseQuery);
@@ -109,14 +115,12 @@ class PengurusController extends Controller
      */
     public function show(Request $request, Pengurus $pengurus): JsonResponse
     {
-        if (
-            $request->user()?->resolvedRole() === User::ROLE_KETUA_1
-            && ! $this->isUnderKetua1Scope($pengurus)
-        ) {
+        $scopeKeywords = $this->scopeKeywordsForUser($request->user());
+        if ($scopeKeywords !== null && ! $this->isUnderScope($pengurus, $scopeKeywords)) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
-                'message' => 'Pengurus ini berada di luar bidang naungan Ketua 1.',
+                'message' => 'Pengurus ini berada di luar bidang naungan Anda.',
             ], 403);
         }
 
@@ -195,20 +199,29 @@ class PengurusController extends Controller
         ];
     }
 
-    private function applyKetua1Scope($query): void
+    private function scopeKeywordsForUser(?User $user): ?array
     {
-        $query->where(function ($outer) {
-            foreach (self::KETUA_1_KEYWORDS as $kw) {
+        return match ($user?->resolvedRole()) {
+            User::ROLE_KETUA_1 => self::KETUA_1_KEYWORDS,
+            User::ROLE_KETUA_2 => self::KETUA_2_KEYWORDS,
+            default => null,
+        };
+    }
+
+    private function applyRoleScope($query, array $keywords): void
+    {
+        $query->where(function ($outer) use ($keywords) {
+            foreach ($keywords as $kw) {
                 $outer->orWhereRaw('LOWER(COALESCE(divisi, \'\')) LIKE ?', ["%{$kw}%"])
                     ->orWhereRaw('LOWER(COALESCE(jabatan, \'\')) LIKE ?', ["%{$kw}%"]);
             }
         });
     }
 
-    private function isUnderKetua1Scope(Pengurus $pengurus): bool
+    private function isUnderScope(Pengurus $pengurus, array $keywords): bool
     {
         $haystack = mb_strtolower(($pengurus->divisi ?? '') . ' ' . ($pengurus->jabatan ?? ''));
-        foreach (self::KETUA_1_KEYWORDS as $kw) {
+        foreach ($keywords as $kw) {
             if (str_contains($haystack, $kw)) {
                 return true;
             }

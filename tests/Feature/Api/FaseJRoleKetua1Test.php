@@ -27,7 +27,8 @@ class FaseJRoleKetua1Test extends TestCase
         $this->withToken($token)->getJson('/api/v1/auth/me')
             ->assertOk()
             ->assertJsonPath('user.role', 'ketua_1')
-            ->assertJsonPath('user.permissions.absensi_sholat', true)
+            ->assertJsonPath('user.permissions.absensi_sholat', false)
+            ->assertJsonPath('user.permissions.absensi_sholat_read', true)
             ->assertJsonPath('user.permissions.agenda', true)
             ->assertJsonPath('user.permissions.agenda_read', true)
             ->assertJsonPath('user.permissions.santri_read', true)
@@ -149,9 +150,10 @@ class FaseJRoleKetua1Test extends TestCase
         ])->assertOk();
         $this->withToken($token)->deleteJson("/api/v1/agenda/{$agendaId}")->assertOk();
 
-        // Kelola Absensi Sholat
+        // Absensi Sholat baca saja (GET & PDF ok, write 403)
         $this->withToken($token)->getJson('/api/v1/absensi-sholat')->assertOk();
         $this->withToken($token)->get('/api/v1/absensi-sholat/cetak-harian')->assertOk();
+        $this->withToken($token)->putJson('/api/v1/absensi-sholat/jadwal', [])->assertForbidden();
 
         // Laporan Bulanan per bidang atas nama Ketua 1 pada bulan & tahun sama (kendala wajib)
         $this->withToken($token)->postJson('/api/v1/laporan-bulanan', [

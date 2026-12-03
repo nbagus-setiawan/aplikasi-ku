@@ -91,8 +91,8 @@ Route::prefix('v1')->group(function () {
         // Dashboard & Ringkasan Modul (data disesuaikan dengan peran)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('api.v1.dashboard');
 
-        // Akses Baca Bersama: Admin Super, Bendahara, Ketua Umum & Ketua 1 (Agenda)
-        Route::middleware('role:admin_super,bendahara,ketua_umum,ketua_1')->group(function () {
+        // Akses Baca Bersama: Admin Super, Bendahara, Ketua Umum, Ketua 1 & Ketua 2 (Agenda)
+        Route::middleware('role:admin_super,bendahara,ketua_umum,ketua_1,ketua_2')->group(function () {
             Route::get('/agenda', [AgendaController::class, 'index'])->name('api.v1.agenda.index');
             Route::get('/agenda/{agenda}', [AgendaController::class, 'show'])->whereNumber('agenda')->name('api.v1.agenda.show');
         });
@@ -118,8 +118,8 @@ Route::prefix('v1')->group(function () {
             Route::delete('/bendahara/{bendahara}', [BendaharaController::class, 'destroy'])->whereNumber('bendahara')->name('api.v1.bendahara.destroy');
         });
 
-        // Akses Baca Santri & Pengurus: Admin Super, Ketua Umum & Ketua 1
-        Route::middleware('role:admin_super,ketua_umum,ketua_1')->group(function () {
+        // Akses Baca Santri & Pengurus: Admin Super, Ketua Umum, Ketua 1 & Ketua 2
+        Route::middleware('role:admin_super,ketua_umum,ketua_1,ketua_2')->group(function () {
             Route::get('/santri', [SantriController::class, 'index'])->name('api.v1.santri.index');
             Route::get('/santri/{santri}', [SantriController::class, 'show'])->whereNumber('santri')->name('api.v1.santri.show');
 
@@ -127,18 +127,13 @@ Route::prefix('v1')->group(function () {
             Route::get('/pengurus/{pengurus}', [PengurusController::class, 'show'])->whereNumber('pengurus')->name('api.v1.pengurus.show');
         });
 
-        // Akses Ketua 1 & Admin Super: Kelola Agenda & Absensi Korlap Sholat
-        Route::middleware('role:admin_super,ketua_1')->group(function () {
+        // Akses Ketua 1, Ketua 2 & Admin Super: Kelola Agenda, Baca Absensi Sholat & Arsip Foto
+        Route::middleware('role:admin_super,ketua_1,ketua_2')->group(function () {
             Route::post('/agenda', [AgendaController::class, 'store'])->name('api.v1.agenda.store');
             Route::put('/agenda/{agenda}', [AgendaController::class, 'update'])->whereNumber('agenda')->name('api.v1.agenda.update');
             Route::delete('/agenda/{agenda}', [AgendaController::class, 'destroy'])->whereNumber('agenda')->name('api.v1.agenda.destroy');
 
             Route::get('/absensi-sholat', [AbsensiSholatController::class, 'index'])->name('api.v1.absensi-sholat.index');
-            Route::put('/absensi-sholat/jadwal', [AbsensiSholatController::class, 'updateJadwal'])->name('api.v1.absensi-sholat.jadwal');
-            Route::post('/absensi-sholat/petugas', [AbsensiSholatController::class, 'storePetugas'])->name('api.v1.absensi-sholat.petugas.store');
-            Route::put('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'updatePetugas'])->name('api.v1.absensi-sholat.petugas.update');
-            Route::delete('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'destroyPetugas'])->name('api.v1.absensi-sholat.petugas.destroy');
-            Route::put('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'updateStatusLog'])->name('api.v1.absensi-sholat.log.update');
             Route::get('/absensi-sholat/cetak-harian', [AbsensiSholatController::class, 'cetakHarianPdf'])->name('api.v1.absensi-sholat.cetak-harian');
             Route::get('/absensi-sholat/cetak-rekap', [AbsensiSholatController::class, 'cetakRekapPdf'])->name('api.v1.absensi-sholat.cetak-rekap');
 
@@ -149,6 +144,15 @@ Route::prefix('v1')->group(function () {
             Route::get('/arsip/{arsip}/unduh', [ArsipController::class, 'unduh'])->whereNumber('arsip')->name('api.v1.arsip.unduh');
             Route::match(['put', 'patch', 'post'], '/arsip/{arsip}', [ArsipController::class, 'update'])->whereNumber('arsip')->name('api.v1.arsip.update');
             Route::delete('/arsip/{arsip}', [ArsipController::class, 'destroy'])->whereNumber('arsip')->name('api.v1.arsip.destroy');
+        });
+
+        // Akses Tulis Absensi Korlap Sholat: Admin Super & Ketua 2 (Sei. Jamaah)
+        Route::middleware('role:admin_super,ketua_2')->group(function () {
+            Route::put('/absensi-sholat/jadwal', [AbsensiSholatController::class, 'updateJadwal'])->name('api.v1.absensi-sholat.jadwal');
+            Route::post('/absensi-sholat/petugas', [AbsensiSholatController::class, 'storePetugas'])->name('api.v1.absensi-sholat.petugas.store');
+            Route::put('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'updatePetugas'])->name('api.v1.absensi-sholat.petugas.update');
+            Route::delete('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'destroyPetugas'])->name('api.v1.absensi-sholat.petugas.destroy');
+            Route::put('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'updateStatusLog'])->name('api.v1.absensi-sholat.log.update');
         });
 
         // Akses Ketua Umum & Admin Super (Tinjau Laporan Bulanan + Baca Persuratan/Laporan)

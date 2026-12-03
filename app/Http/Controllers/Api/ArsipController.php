@@ -24,7 +24,7 @@ class ArsipController extends Controller
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
-        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
+        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
 
         $query = Arsip::with([
             'suratMasuk:id,no_agenda,no_surat,perihal',
@@ -51,7 +51,7 @@ class ArsipController extends Controller
 
         return response()->json([
             'success' => true,
-            'arsips' => collect($paginator->items())->map(fn (Arsip $a) => $this->formatArsip($a, false, $isKetua1))->values(),
+            'arsips' => collect($paginator->items())->map(fn (Arsip $a) => $this->formatArsip($a, false, $isPhotoOnly))->values(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -78,7 +78,7 @@ class ArsipController extends Controller
      */
     public function options(Request $request): JsonResponse
     {
-        if ($request->user()?->resolvedRole() === User::ROLE_KETUA_1) {
+        if ($request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2)) {
             return response()->json([
                 'success' => true,
                 'surat_masuk_list' => [],
@@ -103,9 +103,9 @@ class ArsipController extends Controller
     public function store(ArsipRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
+        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
 
-        if ($isKetua1) {
+        if ($isPhotoOnly) {
             $validated['surat_masuk_id'] = null;
             $validated['surat_keluar_id'] = null;
 
@@ -115,7 +115,7 @@ class ArsipController extends Controller
                 if (! in_array($ext, self::IMAGE_EXTENSIONS, true)) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'Ketua 1 hanya dapat mengunggah foto dokumentasi kegiatan (JPG, JPEG, PNG, WEBP).',
+                        'message' => 'Hanya dapat mengunggah foto dokumentasi kegiatan (JPG, JPEG, PNG, WEBP).',
                     ], 422);
                 }
             }
@@ -160,7 +160,7 @@ class ArsipController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Dokumen arsip berhasil disimpan.',
-            'arsip' => $this->formatArsip($arsip, true, $isKetua1),
+            'arsip' => $this->formatArsip($arsip, true, $isPhotoOnly),
         ], 201);
     }
 
@@ -169,7 +169,7 @@ class ArsipController extends Controller
      */
     public function show(Request $request, Arsip $arsip): JsonResponse
     {
-        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
+        $isPhotoOnly = $request->user()?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
         $arsip->loadMissing([
             'user:id,name',
             'suratMasuk:id,no_agenda,no_surat,perihal',
@@ -179,7 +179,7 @@ class ArsipController extends Controller
 
         return response()->json([
             'success' => true,
-            'arsip' => $this->formatArsip($arsip, true, $isKetua1),
+            'arsip' => $this->formatArsip($arsip, true, $isPhotoOnly),
         ]);
     }
 
@@ -189,9 +189,9 @@ class ArsipController extends Controller
     public function update(ArsipRequest $request, Arsip $arsip): JsonResponse
     {
         $user = $request->user();
-        $isKetua1 = $user?->resolvedRole() === User::ROLE_KETUA_1;
+        $isPhotoOnly = $user?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false;
 
-        if ($isKetua1 && $arsip->user_id !== $user->id) {
+        if ($isPhotoOnly && $arsip->user_id !== $user->id) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
@@ -201,7 +201,7 @@ class ArsipController extends Controller
 
         $validated = $request->validated();
 
-        if ($isKetua1) {
+        if ($isPhotoOnly) {
             $validated['surat_masuk_id'] = null;
             $validated['surat_keluar_id'] = null;
         }
@@ -209,10 +209,10 @@ class ArsipController extends Controller
         if ($request->hasFile('file') && $request->file('file')->isValid()) {
             $file = $request->file('file');
             $ext = strtolower($file->getClientOriginalExtension()) ?: 'pdf';
-            if ($isKetua1 && ! in_array($ext, self::IMAGE_EXTENSIONS, true)) {
+            if ($isPhotoOnly && ! in_array($ext, self::IMAGE_EXTENSIONS, true)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Ketua 1 hanya dapat mengunggah foto dokumentasi kegiatan (JPG, JPEG, PNG, WEBP).',
+                    'message' => 'Hanya dapat mengunggah foto dokumentasi kegiatan (JPG, JPEG, PNG, WEBP).',
                 ], 422);
             }
             if ($arsip->file && Storage::disk('public')->exists($arsip->file)) {
@@ -233,7 +233,7 @@ class ArsipController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Data dokumen arsip berhasil diperbarui.',
-            'arsip' => $this->formatArsip($arsip, true, $isKetua1),
+            'arsip' => $this->formatArsip($arsip, true, $isPhotoOnly),
         ]);
     }
 
@@ -261,7 +261,7 @@ class ArsipController extends Controller
     public function destroy(Request $request, Arsip $arsip): JsonResponse
     {
         $user = $request->user();
-        if ($user?->resolvedRole() === User::ROLE_KETUA_1 && $arsip->user_id !== $user->id) {
+        if (($user?->hasRole(User::ROLE_KETUA_1, User::ROLE_KETUA_2) ?? false) && $arsip->user_id !== $user->id) {
             return response()->json([
                 'success' => false,
                 'code' => 'FORBIDDEN_ROLE',
