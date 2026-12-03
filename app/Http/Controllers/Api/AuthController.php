@@ -222,6 +222,33 @@ class AuthController extends Controller
     }
 
     /**
+     * Verifikasi kata sandi akun aktif (misalnya untuk aktivasi sidik jari) tanpa membuat sesi/token baru.
+     */
+    public function verifyPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string'],
+        ], [
+            'password.required' => 'Kata sandi wajib diisi.',
+        ]);
+
+        if (! Hash::check($validated['password'], $request->user()->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kata sandi tidak sesuai.',
+                'errors' => [
+                    'password' => ['Kata sandi tidak sesuai.'],
+                ],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kata sandi terverifikasi.',
+        ]);
+    }
+
+    /**
      * Cabut salah satu sesi login perangkat lain.
      */
     public function revokeSession(Request $request, int $tokenId): JsonResponse
@@ -245,6 +272,26 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Sesi perangkat berhasil diputuskan.',
+        ]);
+    }
+
+    /**
+     * Cabut semua sesi login pada perangkat lain sekaligus (kecuali sesi aktif saat ini).
+     */
+    public function revokeOtherSessions(Request $request): JsonResponse
+    {
+        $currentId = $request->user()->currentAccessToken()?->id;
+
+        $deletedCount = $request->user()->tokens()
+            ->when($currentId, fn ($q) => $q->where('id', '!=', $currentId))
+            ->delete();
+
+        return response()->json([
+            'success' => true,
+            'deleted_count' => $deletedCount,
+            'message' => $deletedCount > 0
+                ? "{$deletedCount} sesi perangkat lain berhasil diputuskan."
+                : 'Tidak ada sesi perangkat lain yang aktif.',
         ]);
     }
 

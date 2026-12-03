@@ -243,4 +243,40 @@ class FaseAApiTest extends TestCase
 
         $this->assertDatabaseCount('notifikasis', 0);
     }
+
+    public function test_verify_password_and_revoke_other_sessions_keep_current_session(): void
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('rahasia123'),
+        ]);
+
+        $currentToken = $user->createToken('android-saat-ini')->plainTextToken;
+        $user->createToken('android-cadangan-1');
+        $user->createToken('android-cadangan-2');
+
+        $this->assertDatabaseCount('personal_access_tokens', 3);
+
+        // Kata sandi salah -> 422
+        $this->withToken($currentToken)
+            ->postJson('/api/v1/auth/verify-password', ['password' => 'salah'])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        // Kata sandi benar -> 200 tanpa membuat token tambahan
+        $this->withToken($currentToken)
+            ->postJson('/api/v1/auth/verify-password', ['password' => 'rahasia123'])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $this->assertDatabaseCount('personal_access_tokens', 3);
+
+        // Putuskan semua sesi lain -> menyisakan token saat ini
+        $this->withToken($currentToken)
+            ->deleteJson('/api/v1/auth/sessions')
+            ->assertOk()
+            ->assertJsonPath('deleted_count', 2);
+
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+        $this->assertDatabaseHas('personal_access_tokens', ['name' => 'android-saat-ini']);
+    }
 }

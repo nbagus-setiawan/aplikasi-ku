@@ -52,8 +52,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
         Route::match(['put', 'patch', 'post'], '/auth/profile', [AuthController::class, 'updateProfile'])->name('api.v1.auth.profile');
         Route::put('/auth/password', [AuthController::class, 'updatePassword'])->name('api.v1.auth.password');
+        Route::post('/auth/verify-password', [AuthController::class, 'verifyPassword'])->name('api.v1.auth.verify-password');
         Route::post('/auth/push-token', [AuthController::class, 'updatePushToken'])->name('api.v1.auth.push-token');
         Route::get('/auth/sessions', [AuthController::class, 'sessions'])->name('api.v1.auth.sessions');
+        Route::delete('/auth/sessions', [AuthController::class, 'revokeOtherSessions'])->name('api.v1.auth.sessions.revoke-others');
         Route::delete('/auth/sessions/{tokenId}', [AuthController::class, 'revokeSession'])->name('api.v1.auth.sessions.revoke');
 
         // Notifikasi
