@@ -3,10 +3,13 @@
 namespace Tests\Feature\Api;
 
 use App\Models\Agenda;
+use App\Models\Arsip;
 use App\Models\Pengurus;
 use App\Models\Santri;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FaseJRoleKetua1Test extends TestCase
@@ -185,8 +188,39 @@ class FaseJRoleKetua1Test extends TestCase
         $this->withToken($token)->getJson('/api/v1/laporan')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/users')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/pengaturan')->assertForbidden();
-        $this->withToken($token)->getJson('/api/v1/arsip')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/pengumuman')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/halaman/beranda')->assertForbidden();
+
+        // Arsip foto dokumentasi kegiatan (hanya foto, tidak bisa PDF/Word, hanya ubah/hapus milik sendiri)
+        Storage::fake('public');
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_SUPER, 'is_active' => true]);
+        $arsipAdmin = Arsip::create([
+            'judul' => 'Arsip Resmi Sekretaris',
+            'kategori' => 'SK & Keputusan',
+            'tahun' => 2026,
+            'file' => 'arsip/resmi.pdf',
+            'user_id' => $admin->id,
+        ]);
+
+        $this->withToken($token)->post('/api/v1/arsip', [
+            'judul' => 'Upload PDF Ditolak',
+            'kategori' => 'Dokumentasi Kegiatan',
+            'tahun' => 2026,
+            'file' => UploadedFile::fake()->create('dokumen.pdf', 50, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertStatus(422);
+
+        $arsipFoto = $this->withToken($token)->post('/api/v1/arsip', [
+            'judul' => 'Dokumentasi Khitobiah',
+            'kategori' => 'Dokumentasi Kegiatan',
+            'tahun' => 2026,
+            'file' => UploadedFile::fake()->image('kegiatan.jpg', 400, 300),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('arsip.file_ext', 'jpg');
+
+        $arsipFotoId = $arsipFoto->json('arsip.id');
+        $this->withToken($token)->getJson('/api/v1/arsip')->assertOk();
+        $this->withToken($token)->deleteJson("/api/v1/arsip/{$arsipFotoId}")->assertOk();
+        $this->withToken($token)->deleteJson("/api/v1/arsip/{$arsipAdmin->id}")->assertForbidden();
     }
 }

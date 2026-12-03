@@ -141,6 +141,14 @@ Route::prefix('v1')->group(function () {
             Route::put('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'updateStatusLog'])->name('api.v1.absensi-sholat.log.update');
             Route::get('/absensi-sholat/cetak-harian', [AbsensiSholatController::class, 'cetakHarianPdf'])->name('api.v1.absensi-sholat.cetak-harian');
             Route::get('/absensi-sholat/cetak-rekap', [AbsensiSholatController::class, 'cetakRekapPdf'])->name('api.v1.absensi-sholat.cetak-rekap');
+
+            Route::get('/arsip/options', [ArsipController::class, 'options'])->name('api.v1.arsip.options');
+            Route::get('/arsip', [ArsipController::class, 'index'])->name('api.v1.arsip.index');
+            Route::post('/arsip', [ArsipController::class, 'store'])->name('api.v1.arsip.store');
+            Route::get('/arsip/{arsip}', [ArsipController::class, 'show'])->whereNumber('arsip')->name('api.v1.arsip.show');
+            Route::get('/arsip/{arsip}/unduh', [ArsipController::class, 'unduh'])->whereNumber('arsip')->name('api.v1.arsip.unduh');
+            Route::match(['put', 'patch', 'post'], '/arsip/{arsip}', [ArsipController::class, 'update'])->whereNumber('arsip')->name('api.v1.arsip.update');
+            Route::delete('/arsip/{arsip}', [ArsipController::class, 'destroy'])->whereNumber('arsip')->name('api.v1.arsip.destroy');
         });
 
         // Akses Ketua Umum & Admin Super (Tinjau Laporan Bulanan + Baca Persuratan/Laporan)
@@ -218,15 +226,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/surat-uks/{suratUk}/kembali', [SuratUksController::class, 'tandaiKembali'])->name('api.v1.surat-uks.kembali');
         Route::post('/surat-uks/{suratUk}/lunasi', [SuratUksController::class, 'lunasi'])->name('api.v1.surat-uks.lunasi');
         Route::delete('/surat-uks/{suratUk}', [SuratUksController::class, 'destroy'])->name('api.v1.surat-uks.destroy');
-
-        // Modul Arsip Dokumen (Fase D)
-        Route::get('/arsip/options', [ArsipController::class, 'options'])->name('api.v1.arsip.options');
-        Route::get('/arsip', [ArsipController::class, 'index'])->name('api.v1.arsip.index');
-        Route::post('/arsip', [ArsipController::class, 'store'])->name('api.v1.arsip.store');
-        Route::get('/arsip/{arsip}', [ArsipController::class, 'show'])->name('api.v1.arsip.show');
-        Route::get('/arsip/{arsip}/unduh', [ArsipController::class, 'unduh'])->name('api.v1.arsip.unduh');
-        Route::match(['put', 'patch', 'post'], '/arsip/{arsip}', [ArsipController::class, 'update'])->name('api.v1.arsip.update');
-        Route::delete('/arsip/{arsip}', [ArsipController::class, 'destroy'])->name('api.v1.arsip.destroy');
 
         // Lampiran Multi-File (Fase D)
         Route::get('/dokumen-lampiran/file/{lampiran}/unduh', [DokumenLampiranController::class, 'unduh'])->name('api.v1.dokumen-lampiran.unduh');

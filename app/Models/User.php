@@ -144,7 +144,7 @@ class User extends Authenticatable
             'surat_uks_read' => $isKetuaUmum,
             'agenda' => $isKetua1,
             'agenda_read' => $isBendahara || $isKetuaUmum || $isKetua1,
-            'arsip' => false,
+            'arsip' => $isKetua1,
             'absensi_sholat' => $isKetua1,
             'bendahara' => $isBendahara,
             'bendahara_read' => $isBendahara || $isKetuaUmum,

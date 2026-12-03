@@ -7,6 +7,7 @@ use App\Http\Requests\ArsipRequest;
 use App\Models\Arsip;
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -15,12 +16,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ArsipController extends Controller
 {
+    private const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+
     /**
      * Tampilkan daftar arsip dokumen dengan pencarian, filter kategori/tahun, dan pagination.
      */
     public function index(Request $request): JsonResponse
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 50);
+        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
 
         $query = Arsip::with([
             'suratMasuk:id,no_agenda,no_surat,perihal',
@@ -47,7 +51,7 @@ class ArsipController extends Controller
 
         return response()->json([
             'success' => true,
-            'arsips' => collect($paginator->items())->map(fn (Arsip $a) => $this->formatArsip($a))->values(),
+            'arsips' => collect($paginator->items())->map(fn (Arsip $a) => $this->formatArsip($a, false, $isKetua1))->values(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -72,8 +76,16 @@ class ArsipController extends Controller
     /**
      * Ambil daftar surat masuk dan surat keluar terbaru untuk tautan arsip.
      */
-    public function options(): JsonResponse
+    public function options(Request $request): JsonResponse
     {
+        if ($request->user()?->resolvedRole() === User::ROLE_KETUA_1) {
+            return response()->json([
+                'success' => true,
+                'surat_masuk_list' => [],
+                'surat_keluar_list' => [],
+            ]);
+        }
+
         return response()->json([
             'success' => true,
             'surat_masuk_list' => SuratMasuk::latest('tgl_diterima')
@@ -91,6 +103,23 @@ class ArsipController extends Controller
     public function store(ArsipRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
+
+        if ($isKetua1) {
+            $validated['surat_masuk_id'] = null;
+            $validated['surat_keluar_id'] = null;
+
+            $uploadedFile = $request->file('file');
+            if ($uploadedFile && $uploadedFile->isValid()) {
+                $ext = strtolower($uploadedFile->getClientOriginalExtension());
+                if (! in_array($ext, self::IMAGE_EXTENSIONS, true)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Ketua 1 hanya dapat mengunggah foto dokumentasi kegiatan (JPG, JPEG, PNG, WEBP).',
+                    ], 422);
+                }
+            }
+        }
 
         $filePath = '';
         $file = $request->file('file');
@@ -131,15 +160,16 @@ class ArsipController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Dokumen arsip berhasil disimpan.',
-            'arsip' => $this->formatArsip($arsip, true),
+            'arsip' => $this->formatArsip($arsip, true, $isKetua1),
         ], 201);
     }
 
     /**
      * Tampilkan detail arsip beserta tautan surat dan lampiran multi-file.
      */
-    public function show(Arsip $arsip): JsonResponse
+    public function show(Request $request, Arsip $arsip): JsonResponse
     {
+        $isKetua1 = $request->user()?->resolvedRole() === User::ROLE_KETUA_1;
         $arsip->loadMissing([
             'user:id,name',
             'suratMasuk:id,no_agenda,no_surat,perihal',
@@ -149,7 +179,7 @@ class ArsipController extends Controller
 
         return response()->json([
             'success' => true,
-            'arsip' => $this->formatArsip($arsip, true),
+            'arsip' => $this->formatArsip($arsip, true, $isKetua1),
         ]);
     }
 
@@ -158,15 +188,37 @@ class ArsipController extends Controller
      */
     public function update(ArsipRequest $request, Arsip $arsip): JsonResponse
     {
+        $user = $request->user();
+        $isKetua1 = $user?->resolvedRole() === User::ROLE_KETUA_1;
+
+        if ($isKetua1 && $arsip->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'code' => 'FORBIDDEN_ROLE',
+                'message' => 'Anda hanya dapat mengubah dokumentasi yang Anda unggah sendiri.',
+            ], 403);
+        }
+
         $validated = $request->validated();
 
+        if ($isKetua1) {
+            $validated['surat_masuk_id'] = null;
+            $validated['surat_keluar_id'] = null;
+        }
+
         if ($request->hasFile('file') && $request->file('file')->isValid()) {
+            $file = $request->file('file');
+            $ext = strtolower($file->getClientOriginalExtension()) ?: 'pdf';
+            if ($isKetua1 && ! in_array($ext, self::IMAGE_EXTENSIONS, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Ketua 1 hanya dapat mengunggah foto dokumentasi kegiatan (JPG, JPEG, PNG, WEBP).',
+                ], 422);
+            }
             if ($arsip->file && Storage::disk('public')->exists($arsip->file)) {
                 Storage::disk('public')->delete($arsip->file);
             }
             app(\App\Services\DocxSuratParserService::class)->deletePreviewDirectory('arsip-preview/' . $arsip->id);
-            $file = $request->file('file');
-            $ext = strtolower($file->getClientOriginalExtension()) ?: 'pdf';
             $validated['file'] = $file->storeAs('arsip', Str::uuid() . '.' . $ext, 'public');
         }
 
@@ -181,7 +233,7 @@ class ArsipController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Data dokumen arsip berhasil diperbarui.',
-            'arsip' => $this->formatArsip($arsip, true),
+            'arsip' => $this->formatArsip($arsip, true, $isKetua1),
         ]);
     }
 
@@ -206,8 +258,17 @@ class ArsipController extends Controller
     /**
      * Hapus lunak (soft delete) arsip dokumen.
      */
-    public function destroy(Arsip $arsip): JsonResponse
+    public function destroy(Request $request, Arsip $arsip): JsonResponse
     {
+        $user = $request->user();
+        if ($user?->resolvedRole() === User::ROLE_KETUA_1 && $arsip->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'code' => 'FORBIDDEN_ROLE',
+                'message' => 'Anda hanya dapat menghapus dokumentasi yang Anda unggah sendiri.',
+            ], 403);
+        }
+
         $judul = $arsip->judul;
         app(\App\Services\DocxSuratParserService::class)->deletePreviewDirectory('arsip-preview/' . $arsip->id);
         $arsip->delete();
@@ -218,10 +279,11 @@ class ArsipController extends Controller
         ]);
     }
 
-    private function formatArsip(Arsip $arsip, bool $withDetail = false): array
+    private function formatArsip(Arsip $arsip, bool $withDetail = false, bool $hideSuratLinks = false): array
     {
         $data = [
             'id' => $arsip->id,
+            'user_id' => $arsip->user_id,
             'judul' => $arsip->judul,
             'kategori' => $arsip->kategori,
             'tahun' => (int) $arsip->tahun,
@@ -229,15 +291,15 @@ class ArsipController extends Controller
             'file' => $arsip->file,
             'file_ext' => $arsip->file ? strtolower(pathinfo($arsip->file, PATHINFO_EXTENSION)) : null,
             'file_url' => $arsip->file ? asset('storage/' . $arsip->file) : null,
-            'surat_masuk_id' => $arsip->surat_masuk_id,
-            'surat_keluar_id' => $arsip->surat_keluar_id,
-            'surat_masuk' => $arsip->suratMasuk ? [
+            'surat_masuk_id' => $hideSuratLinks ? null : $arsip->surat_masuk_id,
+            'surat_keluar_id' => $hideSuratLinks ? null : $arsip->surat_keluar_id,
+            'surat_masuk' => (! $hideSuratLinks && $arsip->suratMasuk) ? [
                 'id' => $arsip->suratMasuk->id,
                 'no_agenda' => $arsip->suratMasuk->no_agenda,
                 'no_surat' => $arsip->suratMasuk->no_surat,
                 'perihal' => $arsip->suratMasuk->perihal,
             ] : null,
-            'surat_keluar' => $arsip->suratKeluar ? [
+            'surat_keluar' => (! $hideSuratLinks && $arsip->suratKeluar) ? [
                 'id' => $arsip->suratKeluar->id,
                 'no_surat' => $arsip->suratKeluar->no_surat,
                 'perihal' => $arsip->suratKeluar->perihal,
