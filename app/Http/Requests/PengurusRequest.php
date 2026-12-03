@@ -25,8 +25,6 @@ class PengurusRequest extends FormRequest
             'nama' => ['required', 'string', 'max:255'],
             'jabatan' => ['required', 'string', 'max:255'],
             'divisi' => ['nullable', 'string', 'max:255'],
-            'kelas' => ['nullable', 'string', 'max:100'],
-            'kamar' => ['nullable', 'string', 'max:100'],
             'foto' => ['nullable', 'file', 'extensions:jpeg,png,jpg,webp', 'max:5120'],
             'no_hp' => ['nullable', 'string', 'max:50'],
             'periode_mulai' => ['nullable', 'string', 'max:20'],
