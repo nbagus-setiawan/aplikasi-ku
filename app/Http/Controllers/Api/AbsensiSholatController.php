@@ -365,12 +365,10 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             ? (strlen($validated['jam_absen']) === 5 ? $validated['jam_absen'] . ':00' : $validated['jam_absen'])
             : Carbon::now()->format('H:i:s');
 
-        $log = AbsensiSholat::updateOrCreate(
-            [
-                'petugas_id' => (int) $validated['petugas_id'],
-                'tanggal' => $tanggal,
-                'waktu_sholat' => $validated['waktu_sholat'],
-            ],
+        $log = $this->upsertLogRecord(
+            (int) $validated['petugas_id'],
+            $tanggal,
+            $validated['waktu_sholat'],
             [
                 'status' => $status,
                 'kategori_waktu' => $katWaktu,
@@ -633,44 +631,30 @@ class AbsensiSholatController extends AbsensiSholatAdminController
         DB::transaction(function () use ($validated, $today, $namaSholat, $jamAbsen, $kategoriWaktu, $ip, $ua) {
             $koordinatorId = (int) $validated['koordinator_id'];
 
-            AbsensiSholat::updateOrCreate(
-                [
-                    'tanggal' => $today,
-                    'waktu_sholat' => $namaSholat,
-                    'petugas_id' => $koordinatorId,
-                ],
-                [
-                    'koordinator_id' => $koordinatorId,
-                    'jam_absen' => $jamAbsen,
-                    'status' => 'hadir',
-                    'kategori_waktu' => $kategoriWaktu,
-                    'keterangan' => 'Koordinator bertugas',
-                    'ip_address' => $ip,
-                    'user_agent' => $ua,
-                ]
-            );
+            $this->upsertLogRecord($koordinatorId, $today, $namaSholat, [
+                'koordinator_id' => $koordinatorId,
+                'jam_absen' => $jamAbsen,
+                'status' => 'hadir',
+                'kategori_waktu' => $kategoriWaktu,
+                'keterangan' => 'Koordinator bertugas',
+                'ip_address' => $ip,
+                'user_agent' => $ua,
+            ]);
 
             foreach ($validated['presensi'] as $petugasId => $data) {
                 $status = $data['status'] ?? 'hadir';
                 $keterangan = ! empty($data['keterangan']) ? trim((string) $data['keterangan']) : null;
                 $katWaktu = ($status === 'hadir') ? $kategoriWaktu : null;
 
-                AbsensiSholat::updateOrCreate(
-                    [
-                        'tanggal' => $today,
-                        'waktu_sholat' => $namaSholat,
-                        'petugas_id' => (int) $petugasId,
-                    ],
-                    [
-                        'koordinator_id' => $koordinatorId,
-                        'jam_absen' => $jamAbsen,
-                        'status' => $status,
-                        'kategori_waktu' => $katWaktu,
-                        'keterangan' => $keterangan,
-                        'ip_address' => $ip,
-                        'user_agent' => $ua,
-                    ]
-                );
+                $this->upsertLogRecord((int) $petugasId, $today, $namaSholat, [
+                    'koordinator_id' => $koordinatorId,
+                    'jam_absen' => $jamAbsen,
+                    'status' => $status,
+                    'kategori_waktu' => $katWaktu,
+                    'keterangan' => $keterangan,
+                    'ip_address' => $ip,
+                    'user_agent' => $ua,
+                ]);
             }
         });
 
@@ -680,6 +664,29 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             'success' => true,
             'message' => "Alhamdulillah! Presensi sholat {$namaSholatCap} berhasil disimpan.",
         ]);
+    }
+
+    /**
+     * Buat atau perbarui log presensi menggunakan whereDate agar kompatibel dengan SQLite/MySQL.
+     */
+    private function upsertLogRecord(int $petugasId, string $tanggal, string $waktuSholat, array $payload): AbsensiSholat
+    {
+        $existing = AbsensiSholat::where('petugas_id', $petugasId)
+            ->whereDate('tanggal', $tanggal)
+            ->where('waktu_sholat', $waktuSholat)
+            ->first();
+
+        if ($existing) {
+            $existing->update($payload);
+
+            return $existing;
+        }
+
+        return AbsensiSholat::create(array_merge([
+            'petugas_id' => $petugasId,
+            'tanggal' => $tanggal,
+            'waktu_sholat' => $waktuSholat,
+        ], $payload));
     }
 
     private function formatJadwal(AbsensiSholatJadwal $j): array

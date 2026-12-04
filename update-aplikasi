@@ -6,4 +6,5 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "Mengirim update ke channel production: \"$PESAN\""
 cd "$SCRIPT_DIR/mobile"
-npx eas update --channel production --message "$PESAN"
+EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-https://ponpesalfalahputak.my.id/api/v1}" \
+  npx eas update --channel production --environment production --message "$PESAN"
