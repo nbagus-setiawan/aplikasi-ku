@@ -1,0 +1,28 @@
+# Ignore Laravel & non-mobile root files during EAS Build
+/app/
+/bootstrap/
+/config/
+/database/
+/docs/
+/node_modules/
+/public/
+/resources/
+/routes/
+/storage/
+/tests/
+/vendor/
+*.log
+.DS_Store
+.env
+.env.*
+/.git/
+/.vscode/
+/.idea/
+
+# Ignore heavy/local mobile build & dependency folders
+/mobile/node_modules/
+/mobile/.expo/
+/mobile/android/
+/mobile/ios/
+/mobile/.env
+/mobile/.env.*
