@@ -1,26 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -lt 2 ]; then
-  echo "Penggunaan: ./rilis-native <versi> \"<catatan rilis>\""
-  echo "Contoh    : ./rilis-native 1.2.0 \"Perbaikan bug dan fitur baru\""
-  exit 1
-fi
-
-VERSI="$1"
-shift
-CATATAN="$*"
-
-if ! [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Error: Format versi harus mayor.minor.patch (contoh: 1.2.0). Diterima: '$VERSI'"
-  exit 1
-fi
-
-if [ -z "${CATATAN// }" ]; then
-  echo "Error: Catatan rilis tidak boleh kosong."
-  exit 1
-fi
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MOBILE_DIR="$SCRIPT_DIR/mobile"
 APP_JSON="$MOBILE_DIR/app.json"
@@ -45,13 +25,59 @@ if [ -f "$ENV_DEPLOY" ]; then
   done < "$ENV_DEPLOY"
 fi
 
-for VAR_NAME in FTP_HOST FTP_USER FTP_PASS FTP_DIR; do
-  if [ -z "${!VAR_NAME:-}" ]; then
-    echo "Error: Variabel $VAR_NAME belum diisi."
-    echo "Salin .env.deploy.example menjadi .env.deploy lalu isi kredensial FTP cPanel Anda."
-    exit 1
+build_remote_base() {
+  local proto="${FTP_PROTOCOL:-ftp}"
+  local port="${FTP_PORT:-21}"
+  local dir_clean="${FTP_DIR#/}"
+  dir_clean="${dir_clean%/}"
+  if [ -n "$dir_clean" ]; then
+    echo "${proto}://${FTP_HOST}:${port}/${dir_clean}"
+  else
+    echo "${proto}://${FTP_HOST}:${port}"
   fi
-done
+}
+
+check_ftp_env() {
+  for VAR_NAME in FTP_HOST FTP_USER FTP_PASS FTP_DIR; do
+    if [ -z "${!VAR_NAME:-}" ]; then
+      echo "Error: Variabel $VAR_NAME belum diisi."
+      echo "Salin .env.deploy.example menjadi .env.deploy lalu isi kredensial FTP cPanel Anda."
+      exit 1
+    fi
+  done
+}
+
+if [ "${1:-}" = "--cek-ftp" ]; then
+  check_ftp_env
+  REMOTE_BASE="$(build_remote_base)"
+  echo "Menguji koneksi FTP ke ${REMOTE_BASE}/ sebagai ${FTP_USER}..."
+  curl -f --list-only --user "${FTP_USER}:${FTP_PASS}" "${REMOTE_BASE}/"
+  echo "Koneksi FTP berhasil!"
+  exit 0
+fi
+
+if [ "$#" -lt 2 ]; then
+  echo "Penggunaan: ./rilis-native <versi> \"<catatan rilis>\""
+  echo "Contoh    : ./rilis-native 1.2.0 \"Perbaikan bug dan fitur baru\""
+  echo "Tes FTP   : ./rilis-native --cek-ftp"
+  exit 1
+fi
+
+VERSI="$1"
+shift
+CATATAN="$*"
+
+if ! [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Error: Format versi harus mayor.minor.patch (contoh: 1.2.0). Diterima: '$VERSI'"
+  exit 1
+fi
+
+if [ -z "${CATATAN// }" ]; then
+  echo "Error: Catatan rilis tidak boleh kosong."
+  exit 1
+fi
+
+check_ftp_env
 
 DOMAIN_APP_URL="https://ponpesalfalahputak.my.id/app"
 APK_FILENAME="aplikasi-v${VERSI}.apk"
@@ -142,15 +168,7 @@ echo "Isi versi.json:"
 cat "$VERSI_JSON_PATH"
 
 echo "=== 5/5 Mengunggah ke cPanel (APK dulu, lalu versi.json) ==="
-PROTO="${FTP_PROTOCOL:-ftp}"
-PORT="${FTP_PORT:-21}"
-DIR_CLEAN="${FTP_DIR#/}"
-DIR_CLEAN="${DIR_CLEAN%/}"
-if [ -n "$DIR_CLEAN" ]; then
-  REMOTE_BASE="${PROTO}://${FTP_HOST}:${PORT}/${DIR_CLEAN}"
-else
-  REMOTE_BASE="${PROTO}://${FTP_HOST}:${PORT}"
-fi
+REMOTE_BASE="$(build_remote_base)"
 
 echo "Mengunggah $APK_FILENAME ..."
 curl -f --ftp-create-dirs --user "${FTP_USER}:${FTP_PASS}" -T "$APK_PATH" "${REMOTE_BASE}/${APK_FILENAME}"
