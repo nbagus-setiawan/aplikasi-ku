@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PESAN="${*:-Pembaruan aplikasi}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+echo "Mengirim update ke channel production: \"$PESAN\""
+cd "$SCRIPT_DIR/mobile"
+npx eas update --channel production --message "$PESAN"
