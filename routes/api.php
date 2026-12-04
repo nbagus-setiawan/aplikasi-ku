@@ -265,12 +265,6 @@ Route::prefix('v1')->group(function () {
         // Sinkronisasi kas Surat UKS lama (khusus Admin Super)
         Route::post('/surat-uks/sync-kas', [SuratUksController::class, 'syncKas'])->name('api.v1.surat-uks.sync-kas');
 
-        // Lampiran Multi-File (Fase D)
-        Route::get('/dokumen-lampiran/file/{lampiran}/unduh', [DokumenLampiranController::class, 'unduh'])->name('api.v1.dokumen-lampiran.unduh');
-        Route::delete('/dokumen-lampiran/{lampiran}', [DokumenLampiranController::class, 'destroy'])->name('api.v1.dokumen-lampiran.destroy');
-        Route::get('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'index'])->name('api.v1.dokumen-lampiran.index');
-        Route::post('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'store'])->name('api.v1.dokumen-lampiran.store');
-
         // Modul Pengumuman Admin (Fase F)
         Route::get('/pengumuman', [PengumumanController::class, 'index'])->name('api.v1.pengumuman.index');
         Route::post('/pengumuman', [PengumumanController::class, 'store'])->name('api.v1.pengumuman.store');
@@ -294,5 +288,11 @@ Route::prefix('v1')->group(function () {
         Route::put('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'update'])->name('api.v1.kategori-surat.update');
         Route::delete('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'destroy'])->name('api.v1.kategori-surat.destroy');
         });
+
+        // Lampiran Multi-File (otorisasi per modul di DokumenLampiranController)
+        Route::get('/dokumen-lampiran/file/{lampiran}/unduh', [DokumenLampiranController::class, 'unduh'])->name('api.v1.dokumen-lampiran.unduh');
+        Route::delete('/dokumen-lampiran/{lampiran}', [DokumenLampiranController::class, 'destroy'])->name('api.v1.dokumen-lampiran.destroy');
+        Route::get('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'index'])->name('api.v1.dokumen-lampiran.index');
+        Route::post('/dokumen-lampiran/{type}/{id}', [DokumenLampiranController::class, 'store'])->name('api.v1.dokumen-lampiran.store');
     });
 });

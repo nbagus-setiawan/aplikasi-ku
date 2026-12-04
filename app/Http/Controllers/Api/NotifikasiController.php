@@ -73,8 +73,12 @@ class NotifikasiController extends Controller
     /**
      * Tandai satu notifikasi sebagai sudah dibaca.
      */
-    public function markAsRead(Notifikasi $notifikasi): JsonResponse
+    public function markAsRead(Request $request, Notifikasi $notifikasi): JsonResponse
     {
+        if ($denied = $this->denyIfNotAdminSuper($request)) {
+            return $denied;
+        }
+
         if (! $notifikasi->is_dibaca) {
             $notifikasi->tandaiDibaca();
         }
@@ -89,8 +93,12 @@ class NotifikasiController extends Controller
     /**
      * Tandai seluruh notifikasi sebagai sudah dibaca.
      */
-    public function markAllRead(): JsonResponse
+    public function markAllRead(Request $request): JsonResponse
     {
+        if ($denied = $this->denyIfNotAdminSuper($request)) {
+            return $denied;
+        }
+
         Notifikasi::belumDibaca()->update([
             'is_dibaca' => true,
             'dibaca_pada' => now(),
@@ -106,8 +114,12 @@ class NotifikasiController extends Controller
     /**
      * Hapus satu notifikasi.
      */
-    public function destroy(Notifikasi $notifikasi): JsonResponse
+    public function destroy(Request $request, Notifikasi $notifikasi): JsonResponse
     {
+        if ($denied = $this->denyIfNotAdminSuper($request)) {
+            return $denied;
+        }
+
         $notifikasi->delete();
 
         return response()->json([
@@ -122,6 +134,10 @@ class NotifikasiController extends Controller
      */
     public function destroyBatch(Request $request): JsonResponse
     {
+        if ($denied = $this->denyIfNotAdminSuper($request)) {
+            return $denied;
+        }
+
         $validated = $request->validate([
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:notifikasis,id'],
@@ -141,8 +157,12 @@ class NotifikasiController extends Controller
     /**
      * Bersihkan seluruh notifikasi.
      */
-    public function destroyAll(): JsonResponse
+    public function destroyAll(Request $request): JsonResponse
     {
+        if ($denied = $this->denyIfNotAdminSuper($request)) {
+            return $denied;
+        }
+
         Notifikasi::query()->delete();
 
         return response()->json([
@@ -150,5 +170,17 @@ class NotifikasiController extends Controller
             'unread_count' => 0,
             'message' => 'Semua notifikasi berhasil dibersihkan.',
         ]);
+    }
+
+    private function denyIfNotAdminSuper(Request $request): ?JsonResponse
+    {
+        if (! $request->user()?->isAdminSuper()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin mengelola notifikasi ini.',
+            ], 403);
+        }
+
+        return null;
     }
 }

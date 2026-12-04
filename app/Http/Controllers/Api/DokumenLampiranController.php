@@ -19,8 +19,12 @@ class DokumenLampiranController extends Controller
     /**
      * Daftar berkas lampiran untuk Surat Masuk, Surat Keluar, atau Arsip.
      */
-    public function index(string $type, int|string $id): JsonResponse
+    public function index(Request $request, string $type, int|string $id): JsonResponse
     {
+        if ($denied = $this->denyIfUnauthorized($request, $type, false)) {
+            return $denied;
+        }
+
         $attachable = $this->resolveAttachable($type, $id);
         if (! $attachable) {
             return response()->json([
@@ -42,6 +46,10 @@ class DokumenLampiranController extends Controller
      */
     public function store(Request $request, string $type, int|string $id): JsonResponse
     {
+        if ($denied = $this->denyIfUnauthorized($request, $type, true)) {
+            return $denied;
+        }
+
         $attachable = $this->resolveAttachable($type, $id);
         if (! $attachable) {
             return response()->json([
@@ -102,8 +110,13 @@ class DokumenLampiranController extends Controller
     /**
      * Unduh satu berkas lampiran.
      */
-    public function unduh(DokumenLampiran $lampiran): StreamedResponse|JsonResponse
+    public function unduh(Request $request, DokumenLampiran $lampiran): StreamedResponse|JsonResponse
     {
+        $type = $this->resolveTypeFromModel($lampiran->attachable_type);
+        if ($denied = $this->denyIfUnauthorized($request, $type, false)) {
+            return $denied;
+        }
+
         if (! $lampiran->path_berkas || ! Storage::disk('public')->exists($lampiran->path_berkas)) {
             return response()->json([
                 'success' => false,
@@ -119,8 +132,13 @@ class DokumenLampiranController extends Controller
     /**
      * Hapus berkas lampiran dari penyimpanan dan database.
      */
-    public function destroy(DokumenLampiran $lampiran): JsonResponse
+    public function destroy(Request $request, DokumenLampiran $lampiran): JsonResponse
     {
+        $type = $this->resolveTypeFromModel($lampiran->attachable_type);
+        if ($denied = $this->denyIfUnauthorized($request, $type, true)) {
+            return $denied;
+        }
+
         $lampiran->hapusBerkasFisik();
         $lampiran->delete();
 
@@ -128,6 +146,44 @@ class DokumenLampiranController extends Controller
             'success' => true,
             'message' => 'Berkas lampiran berhasil dihapus.',
         ]);
+    }
+
+    private function resolveTypeFromModel(?string $modelClass): string
+    {
+        return match ($modelClass) {
+            SuratMasuk::class => 'surat-masuk',
+            SuratKeluar::class => 'surat-keluar',
+            Arsip::class => 'arsip',
+            default => '',
+        };
+    }
+
+    private function denyIfUnauthorized(Request $request, string $type, bool $write): ?JsonResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'Tidak terautentikasi.'], 401);
+        }
+        if ($user->isAdminSuper()) {
+            return null;
+        }
+
+        $perms = $user->permissions();
+        $allowed = match ($type) {
+            'surat-masuk' => $write ? ($perms['surat_masuk'] ?? false) : (($perms['surat_masuk'] ?? false) || ($perms['surat_masuk_read'] ?? false)),
+            'surat-keluar' => $write ? ($perms['surat_keluar'] ?? false) : (($perms['surat_keluar'] ?? false) || ($perms['surat_keluar_read'] ?? false)),
+            'arsip' => $perms['arsip'] ?? false,
+            default => false,
+        };
+
+        if (! $allowed) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin mengakses lampiran dokumen ini.',
+            ], 403);
+        }
+
+        return null;
     }
 
     private function resolveAttachable(string $type, int|string $id): ?Model
