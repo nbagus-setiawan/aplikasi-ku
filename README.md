@@ -200,3 +200,6 @@ app/
 
 Dikembangkan khusus untuk **Sekretariat Pondok Pesantren Al-Falah Putra**. Hak cipta dilindungi undang-undang.
 # aplikasi-ku
+
+
+./update-aplikasi "pesan update"
