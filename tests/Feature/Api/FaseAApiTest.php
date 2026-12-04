@@ -291,4 +291,57 @@ class FaseAApiTest extends TestCase
         $this->assertDatabaseCount('personal_access_tokens', 1);
         $this->assertDatabaseHas('personal_access_tokens', ['name' => 'android-saat-ini']);
     }
+
+    public function test_user_can_set_verify_and_delete_hashed_app_pin(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('android-pin')->plainTextToken;
+
+        // Awalnya belum ada PIN & app_pin_hash tidak pernah terekspos
+        $meRes = $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+        $meRes->assertJsonPath('user.has_app_pin', false);
+        $this->assertArrayNotHasKey('app_pin_hash', $meRes->json('user'));
+
+        // Verifikasi sebelum PIN diatur -> 422
+        $this->withToken($token)
+            ->postJson('/api/v1/auth/verify-pin', ['pin' => '123456'])
+            ->assertStatus(422);
+
+        // Format invalid atau konfirmasi tidak cocok -> 422
+        $this->withToken($token)
+            ->putJson('/api/v1/auth/pin', ['pin' => '12ab56', 'pin_confirmation' => '12ab56'])
+            ->assertStatus(422);
+        $this->withToken($token)
+            ->putJson('/api/v1/auth/pin', ['pin' => '123456', 'pin_confirmation' => '654321'])
+            ->assertStatus(422);
+
+        // Simpan PIN 6 digit -> tersimpan ter-hash (bukan teks mentah)
+        $this->withToken($token)
+            ->putJson('/api/v1/auth/pin', ['pin' => '135790', 'pin_confirmation' => '135790'])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('user.has_app_pin', true);
+
+        $fresh = $user->fresh();
+        $this->assertNotSame('135790', $fresh->app_pin_hash);
+        $this->assertTrue(Hash::check('135790', (string) $fresh->app_pin_hash));
+
+        // Verifikasi PIN salah -> 422, benar -> 200
+        $this->withToken($token)
+            ->postJson('/api/v1/auth/verify-pin', ['pin' => '000000'])
+            ->assertStatus(422);
+        $this->withToken($token)
+            ->postJson('/api/v1/auth/verify-pin', ['pin' => '135790'])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        // Hapus / nonaktifkan PIN
+        $this->withToken($token)
+            ->deleteJson('/api/v1/auth/pin')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('user.has_app_pin', false);
+
+        $this->assertNull($user->fresh()->app_pin_hash);
+    }
 }

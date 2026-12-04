@@ -22,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
     'push_token',
     'notifikasi_popup',
 ])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'app_pin_hash'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */

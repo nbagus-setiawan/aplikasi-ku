@@ -54,6 +54,11 @@ Route::prefix('v1')->group(function () {
         Route::match(['put', 'patch', 'post'], '/auth/profile', [AuthController::class, 'updateProfile'])->name('api.v1.auth.profile');
         Route::put('/auth/password', [AuthController::class, 'updatePassword'])->name('api.v1.auth.password');
         Route::post('/auth/verify-password', [AuthController::class, 'verifyPassword'])->name('api.v1.auth.verify-password');
+        Route::put('/auth/pin', [AuthController::class, 'setPin'])->name('api.v1.auth.pin.set');
+        Route::post('/auth/verify-pin', [AuthController::class, 'verifyPin'])
+            ->middleware('throttle:15,1')
+            ->name('api.v1.auth.pin.verify');
+        Route::delete('/auth/pin', [AuthController::class, 'deletePin'])->name('api.v1.auth.pin.delete');
         Route::post('/auth/push-token', [AuthController::class, 'updatePushToken'])->name('api.v1.auth.push-token');
         Route::get('/auth/sessions', [AuthController::class, 'sessions'])->name('api.v1.auth.sessions');
         Route::delete('/auth/sessions', [AuthController::class, 'revokeOtherSessions'])->name('api.v1.auth.sessions.revoke-others');

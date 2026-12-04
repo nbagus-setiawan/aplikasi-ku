@@ -307,6 +307,84 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * Simpan atau ubah PIN keamanan aplikasi 6 digit (disimpan ter-hash di database).
+     */
+    public function setPin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pin' => ['required', 'string', 'regex:/^\d{6}$/'],
+            'pin_confirmation' => ['required', 'string', 'same:pin'],
+        ], [
+            'pin.required' => 'PIN keamanan wajib diisi.',
+            'pin.regex' => 'PIN harus terdiri dari tepat 6 angka.',
+            'pin_confirmation.required' => 'Konfirmasi PIN wajib diisi.',
+            'pin_confirmation.same' => 'Konfirmasi PIN 6 digit tidak sama.',
+        ]);
+
+        $user = $request->user();
+        $user->app_pin_hash = Hash::make($validated['pin']);
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'PIN keamanan 6 digit berhasil disimpan.',
+            'user' => $this->formatUser($user),
+        ]);
+    }
+
+    /**
+     * Verifikasi PIN keamanan aplikasi 6 digit terhadap hash di database.
+     */
+    public function verifyPin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pin' => ['required', 'string', 'regex:/^\d{6}$/'],
+        ], [
+            'pin.required' => 'PIN keamanan wajib diisi.',
+            'pin.regex' => 'PIN harus terdiri dari tepat 6 angka.',
+        ]);
+
+        $user = $request->user();
+        if (empty($user->app_pin_hash)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'PIN keamanan belum diaktifkan pada akun ini.',
+            ], 422);
+        }
+
+        if (! Hash::check($validated['pin'], $user->app_pin_hash)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'PIN tidak sesuai. Silakan coba lagi.',
+                'errors' => [
+                    'pin' => ['PIN tidak sesuai.'],
+                ],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'PIN keamanan terverifikasi.',
+        ]);
+    }
+
+    /**
+     * Nonaktifkan dan hapus hash PIN keamanan aplikasi.
+     */
+    public function deletePin(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $user->app_pin_hash = null;
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kunci PIN aplikasi telah dimatikan.',
+            'user' => $this->formatUser($user),
+        ]);
+    }
+
     public static function formatUserData(User $user): array
     {
         return [
@@ -319,6 +397,7 @@ class AuthController extends Controller
             'foto_url' => $user->foto ? asset('storage/' . $user->foto) : null,
             'is_active' => $user->is_active ?? true,
             'notifikasi_popup' => $user->notifikasi_popup ?? true,
+            'has_app_pin' => ! empty($user->app_pin_hash),
             'permissions' => $user->permissions(),
             'updated_at' => $user->updated_at?->format('d-m-Y H:i'),
         ];
