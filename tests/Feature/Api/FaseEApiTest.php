@@ -236,6 +236,22 @@ class FaseEApiTest extends TestCase
 
         $this->assertSame('hadir', $log->fresh()->status);
 
+        // 4b. Admin tambah log manual untuk dzuhur lalu hapus
+        $this->withToken($token)->postJson('/api/v1/absensi-sholat/log', [
+            'petugas_id' => $angId,
+            'tanggal' => now()->toDateString(),
+            'waktu_sholat' => 'dzuhur',
+            'status' => 'sakit',
+            'keterangan' => 'Dicatat manual admin',
+        ])->assertCreated();
+
+        $dzuhurLog = AbsensiSholat::where('petugas_id', $angId)->where('waktu_sholat', 'dzuhur')->firstOrFail();
+        $this->assertSame('sakit', $dzuhurLog->status);
+
+        $this->withToken($token)->deleteJson("/api/v1/absensi-sholat/log/{$dzuhurLog->id}")
+            ->assertOk();
+        $this->assertNull(AbsensiSholat::find($dzuhurLog->id));
+
         $this->withToken($token)->getJson('/api/v1/absensi-sholat')
             ->assertOk()
             ->assertJsonPath('stats.total_petugas', 2);

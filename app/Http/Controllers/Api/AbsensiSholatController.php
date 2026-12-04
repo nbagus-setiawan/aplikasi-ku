@@ -327,6 +327,63 @@ class AbsensiSholatController extends AbsensiSholatAdminController
     }
 
     /**
+     * Catat / tambah manual log presensi sholat oleh admin/Ketua 2.
+     */
+    public function storeLog(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'petugas_id' => ['required', 'integer', 'exists:absensi_petugas,id'],
+            'tanggal' => ['required', 'date'],
+            'waktu_sholat' => ['required', 'in:subuh,dzuhur,ashar,maghrib,isya'],
+            'status' => ['required', 'in:hadir,sakit,izin,alfa'],
+            'kategori_waktu' => ['nullable', 'in:tepat_waktu,terlambat'],
+            'keterangan' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $status = $validated['status'];
+        $katWaktu = ($status === 'hadir') ? ($validated['kategori_waktu'] ?? 'tepat_waktu') : null;
+        $keterangan = $request->filled('keterangan') ? trim((string) $validated['keterangan']) : null;
+        $tanggal = Carbon::parse($validated['tanggal'])->toDateString();
+
+        $log = AbsensiSholat::updateOrCreate(
+            [
+                'petugas_id' => (int) $validated['petugas_id'],
+                'tanggal' => $tanggal,
+                'waktu_sholat' => $validated['waktu_sholat'],
+            ],
+            [
+                'status' => $status,
+                'kategori_waktu' => $katWaktu,
+                'jam_absen' => Carbon::now()->format('H:i:s'),
+                'keterangan' => $keterangan,
+            ]
+        );
+
+        $log->load('petugas');
+        $namaPetugas = $log->petugas?->nama ?? 'Petugas';
+
+        return response()->json([
+            'success' => true,
+            'message' => "Presensi {$namaPetugas} berhasil dicatat.",
+        ], 201);
+    }
+
+    /**
+     * Hapus log presensi sholat.
+     */
+    public function destroyLog(AbsensiSholat $absensi): JsonResponse
+    {
+        $absensi->load('petugas');
+        $namaPetugas = $absensi->petugas?->nama ?? 'Petugas';
+        $absensi->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Log presensi {$namaPetugas} berhasil dihapus.",
+        ]);
+    }
+
+    /**
      * Cetak PDF Rekap Bulanan Presensi Sholat.
      */
     public function cetakRekapPdf(Request $request): Response

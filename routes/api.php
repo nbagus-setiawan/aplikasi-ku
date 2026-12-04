@@ -156,7 +156,9 @@ Route::prefix('v1')->group(function () {
             Route::post('/absensi-sholat/petugas', [AbsensiSholatController::class, 'storePetugas'])->name('api.v1.absensi-sholat.petugas.store');
             Route::put('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'updatePetugas'])->name('api.v1.absensi-sholat.petugas.update');
             Route::delete('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'destroyPetugas'])->name('api.v1.absensi-sholat.petugas.destroy');
+            Route::post('/absensi-sholat/log', [AbsensiSholatController::class, 'storeLog'])->name('api.v1.absensi-sholat.log.store');
             Route::put('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'updateStatusLog'])->name('api.v1.absensi-sholat.log.update');
+            Route::delete('/absensi-sholat/log/{absensi}', [AbsensiSholatController::class, 'destroyLog'])->name('api.v1.absensi-sholat.log.destroy');
         });
 
         // Akses Baca Surat UKS: Admin Super, Ketua Umum, Ketua 3 & Petugas UKS
