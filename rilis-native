@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -lt 2 ]; then
+  echo "Penggunaan: ./rilis-native <versi> \"<catatan rilis>\""
+  echo "Contoh    : ./rilis-native 1.2.0 \"Perbaikan bug dan fitur baru\""
+  exit 1
+fi
+
+VERSI="$1"
+shift
+CATATAN="$*"
+
+if ! [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Error: Format versi harus mayor.minor.patch (contoh: 1.2.0). Diterima: '$VERSI'"
+  exit 1
+fi
+
+if [ -z "${CATATAN// }" ]; then
+  echo "Error: Catatan rilis tidak boleh kosong."
+  exit 1
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MOBILE_DIR="$SCRIPT_DIR/mobile"
+APP_JSON="$MOBILE_DIR/app.json"
+ENV_DEPLOY="$SCRIPT_DIR/.env.deploy"
+
+if [ -f "$ENV_DEPLOY" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_DEPLOY"
+  set +a
+fi
+
+for VAR_NAME in FTP_HOST FTP_USER FTP_PASS FTP_DIR; do
+  if [ -z "${!VAR_NAME:-}" ]; then
+    echo "Error: Variabel $VAR_NAME belum diisi."
+    echo "Salin .env.deploy.example menjadi .env.deploy lalu isi kredensial FTP cPanel Anda."
+    exit 1
+  fi
+done
+
+DOMAIN_APP_URL="https://ponpesalfalahputak.my.id/app"
+APK_FILENAME="aplikasi-v${VERSI}.apk"
+APK_PATH="$SCRIPT_DIR/$APK_FILENAME"
+VERSI_JSON_PATH="$SCRIPT_DIR/versi.json"
+
+echo "=== 1/5 Memperbarui versi di mobile/app.json menjadi $VERSI ==="
+node -e '
+const fs = require("fs");
+const p = process.argv[1];
+const ver = process.argv[2];
+const data = JSON.parse(fs.readFileSync(p, "utf8"));
+data.expo = data.expo || {};
+data.expo.version = ver;
+fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n", "utf8");
+' "$APP_JSON" "$VERSI"
+
+echo "=== 2/5 Menjalankan EAS Build Android (profile: production, APK) ==="
+cd "$MOBILE_DIR"
+npx eas build --profile production --platform android --non-interactive
+
+echo "=== 3/5 Mengambil tautan & mengunduh $APK_FILENAME ==="
+BUILD_JSON="$(npx eas build:list -p android -e production --status finished --limit 1 --json --non-interactive)"
+APK_URL="$(node -e '
+const raw = process.argv[1];
+const idx = raw.indexOf("[");
+if (idx === -1) process.exit(1);
+const list = JSON.parse(raw.slice(idx));
+const first = list[0];
+const url = first?.artifacts?.buildUrl || first?.artifacts?.applicationArchiveUrl || "";
+if (!url) process.exit(1);
+process.stdout.write(url);
+' "$BUILD_JSON")"
+
+if [ -z "$APK_URL" ]; then
+  echo "Error: Gagal mendapatkan URL artefak APK dari EAS."
+  exit 1
+fi
+
+curl -fL "$APK_URL" -o "$APK_PATH"
+echo "APK tersimpan di: $APK_PATH"
+
+echo "=== 4/5 Membuat versi.json ==="
+VERSI_MIN="${VERSI_MINIMUM:-}"
+if [ -z "$VERSI_MIN" ]; then
+  OLD_REMOTE="$(curl -fsSL "${DOMAIN_APP_URL}/versi.json?t=$(date +%s)" 2>/dev/null || true)"
+  if [ -n "$OLD_REMOTE" ]; then
+    VERSI_MIN="$(node -e '
+try {
+  const j = JSON.parse(process.argv[1]);
+  if (typeof j.versiMinimum === "string" && j.versiMinimum.trim()) {
+    process.stdout.write(j.versiMinimum.trim());
+  }
+} catch {}
+' "$OLD_REMOTE" || true)"
+  fi
+fi
+
+if [ -z "$VERSI_MIN" ] && [ -f "$VERSI_JSON_PATH" ]; then
+  VERSI_MIN="$(node -e '
+try {
+  const fs = require("fs");
+  const j = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  if (typeof j.versiMinimum === "string" && j.versiMinimum.trim()) {
+    process.stdout.write(j.versiMinimum.trim());
+  }
+} catch {}
+' "$VERSI_JSON_PATH" || true)"
+fi
+
+if [ -z "$VERSI_MIN" ]; then
+  VERSI_MIN="$VERSI"
+fi
+
+node -e '
+const fs = require("fs");
+const [outPath, terbaru, minimum, link, catatan] = process.argv.slice(1);
+const payload = {
+  versiTerbaru: terbaru,
+  versiMinimum: minimum,
+  linkUnduh: link,
+  catatan,
+};
+fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
+' "$VERSI_JSON_PATH" "$VERSI" "$VERSI_MIN" "${DOMAIN_APP_URL}/${APK_FILENAME}" "$CATATAN"
+
+echo "Isi versi.json:"
+cat "$VERSI_JSON_PATH"
+
+echo "=== 5/5 Mengunggah ke cPanel (APK dulu, lalu versi.json) ==="
+PROTO="${FTP_PROTOCOL:-ftp}"
+PORT="${FTP_PORT:-21}"
+DIR_CLEAN="${FTP_DIR#/}"
+DIR_CLEAN="${DIR_CLEAN%/}"
+if [ -n "$DIR_CLEAN" ]; then
+  REMOTE_BASE="${PROTO}://${FTP_HOST}:${PORT}/${DIR_CLEAN}"
+else
+  REMOTE_BASE="${PROTO}://${FTP_HOST}:${PORT}"
+fi
+
+echo "Mengunggah $APK_FILENAME ..."
+curl -f --ftp-create-dirs --user "${FTP_USER}:${FTP_PASS}" -T "$APK_PATH" "${REMOTE_BASE}/${APK_FILENAME}"
+
+echo "Mengunggah versi.json (terakhir) ..."
+curl -f --ftp-create-dirs --user "${FTP_USER}:${FTP_PASS}" -T "$VERSI_JSON_PATH" "${REMOTE_BASE}/versi.json"
+
+echo ""
+echo "=== Rilis native v${VERSI} selesai! ==="
+echo "Uji di browser:"
+echo "1. ${DOMAIN_APP_URL}/versi.json"
+echo "2. ${DOMAIN_APP_URL}/${APK_FILENAME}"

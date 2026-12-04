@@ -199,7 +199,36 @@ app/
 ## ⚖️ Lisensi & Hak Cipta
 
 Dikembangkan khusus untuk **Sekretariat Pondok Pesantren Al-Falah Putra**. Hak cipta dilindungi undang-undang.
-# aplikasi-ku
 
+---
 
-./update-aplikasi "pesan update"
+## 📱 Pembaruan Aplikasi Mobile (OTA vs Rilis Native APK)
+
+### 1. Kapan cukup pakai `./update-aplikasi "pesan"` (OTA)?
+Gunakan ketika perubahan **hanya menyentuh JavaScript/TypeScript, logika layar, teks, gaya, atau aset JS** tanpa mengubah konfigurasi native Android:
+```bash
+./update-aplikasi "Perbaikan tampilan & bug"
+```
+Pengguna tidak perlu mengunduh APK ulang; aplikasi otomatis memperbarui diri saat dibuka kembali.
+
+### 2. Kapan wajib pakai `./rilis-native <versi> "catatan"` (Build APK Native)?
+Gunakan jika ada perubahan **native**, antara lain:
+- Menambah/memperbarui library native (`expo-*` baru atau plugin di `mobile/app.json`)
+- Mengubah izin Android (`permissions`), ikon aplikasi, splash screen, atau nama aplikasi
+- Upgrade versi Expo SDK
+
+Persiapan pertama kali:
+1. Buat folder `app/` di direktori publik cPanel (agar bisa diakses di `https://ponpesalfalahputak.my.id/app/`).
+2. Salin `.env.deploy.example` menjadi `.env.deploy`, lalu isi `FTP_HOST`, `FTP_USER`, `FTP_PASS`, dan `FTP_DIR`.
+
+Menjalankan rilis native baru:
+```bash
+./rilis-native 1.2.0 "Perbaikan bug dan fitur baru"
+```
+Skrip ini akan memperbarui `version` di `mobile/app.json`, menjalankan `eas build` (APK), mengunduh `aplikasi-v<versi>.apk`, membuat `versi.json`, lalu mengunggah APK terlebih dahulu dan `versi.json` terakhir ke cPanel.
+
+### 3. Cara Menguji Rilis Native
+Buka kedua tautan berikut di browser dan pastikan keduanya dapat diakses lewat **HTTPS** (status `200 OK`):
+- `https://ponpesalfalahputak.my.id/app/versi.json` (tampil JSON versi terbaru & catatan)
+- `https://ponpesalfalahputak.my.id/app/aplikasi-v<versi>.apk` (file APK terunduh normal)
+

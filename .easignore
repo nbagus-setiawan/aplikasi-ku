@@ -15,6 +15,9 @@
 .DS_Store
 .env
 .env.*
+.env.deploy
+*.apk
+versi.json
 /.git/
 /.vscode/
 /.idea/

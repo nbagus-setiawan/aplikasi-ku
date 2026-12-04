@@ -2,7 +2,11 @@
 .DS_Store
 .env
 .env.*
+.env.deploy
 !.env.example
+!.env.deploy.example
+*.apk
+versi.json
 .phpactor.json
 .phpunit.result.cache
 /.codex
