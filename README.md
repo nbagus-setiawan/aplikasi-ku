@@ -217,7 +217,41 @@ Gunakan jika ada perubahan **native**, antara lain:
 - Mengubah izin Android (`permissions`), ikon aplikasi, splash screen, atau nama aplikasi
 - Upgrade versi Expo SDK
 
-Persiapan pertama kali:
+#### Persyaratan build lokal
+- Linux, macOS, atau WSL.
+- JDK **17** (`java -version` harus menunjukkan versi 17).
+- Android SDK terpasang dan `ANDROID_HOME` menunjuk ke folder SDK.
+- Node.js/NPM dan dependensi proyek mobile sudah tersedia.
+
+Contoh mengatur Android SDK di Linux/WSL:
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$PATH:$ANDROID_HOME/platform-tools"
+```
+
+Untuk macOS, sesuaikan lokasi SDK, misalnya:
+```bash
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$PATH:$ANDROID_HOME/platform-tools"
+```
+
+#### Menyiapkan keystore Android
+Build memakai signing key lokal. Jika sudah memiliki keystore untuk aplikasi ini, gunakan file tersebut—jangan membuat pengganti.
+
+1. Letakkan keystore di `mobile/credentials/android/keystore.jks`.
+2. Salin template dan isi nilainya secara lokal:
+   ```bash
+   cp credentials.json.example mobile/credentials.json
+   chmod 600 mobile/credentials.json mobile/credentials/android/keystore.jks
+   ```
+3. Edit `mobile/credentials.json`: isi `keystorePassword`, `keyAlias`, dan `keyPassword` yang cocok dengan file keystore. Jangan masukkan password ke Git atau membagikannya.
+4. Simpan cadangan keystore dan password dengan aman. **Keystore dan alias yang sama wajib dipakai pada setiap rilis**; menggantinya akan membuat Android menganggap APK sebagai aplikasi berbeda dan pembaruan tidak dapat dipasang di atas aplikasi yang sudah ada.
+
+`mobile/credentials.json` dan file `.jks` diabaikan Git. Template `credentials.json.example` hanya berisi nilai contoh, bukan credential sungguhan.
+
+Persiapan cPanel pertama kali:
 1. Buat folder `app/` di direktori publik cPanel (agar bisa diakses di `https://ponpesalfalahputak.my.id/app/`).
 2. Salin `.env.deploy.example` menjadi `.env.deploy`, lalu isi `FTP_HOST`, `FTP_USER`, `FTP_PASS`, dan `FTP_DIR`.
 
@@ -225,10 +259,9 @@ Menjalankan rilis native baru:
 ```bash
 ./rilis-native 1.2.0 "Perbaikan bug dan fitur baru"
 ```
-Skrip ini akan memperbarui `version` di `mobile/app.json`, menjalankan `eas build` (APK), mengunduh `aplikasi-v<versi>.apk`, membuat `versi.json`, lalu mengunggah APK terlebih dahulu dan `versi.json` terakhir ke cPanel.
+Skrip memeriksa OS, JDK 17, Android SDK, credential, dan keystore; memperbarui `version` di `mobile/app.json`; lalu menjalankan build APK **di komputer lokal** menggunakan `eas build --local --output ./aplikasi-v<versi>.apk`. Hasilnya tersedia di `mobile/aplikasi-v<versi>.apk`, langsung diverifikasi, lalu diunggah—tidak ada proses build atau unduh APK dari EAS Cloud. Setelah itu skrip membuat `versi.json` dan mengunggah APK terlebih dahulu, lalu `versi.json` terakhir ke cPanel.
 
 ### 3. Cara Menguji Rilis Native
 Buka kedua tautan berikut di browser dan pastikan keduanya dapat diakses lewat **HTTPS** (status `200 OK`):
 - `https://ponpesalfalahputak.my.id/app/versi.json` (tampil JSON versi terbaru & catatan)
 - `https://ponpesalfalahputak.my.id/app/aplikasi-v<versi>.apk` (file APK terunduh normal)
-

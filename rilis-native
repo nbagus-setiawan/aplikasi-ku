@@ -6,6 +6,11 @@ export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--dns-result-order=ipv4first
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MOBILE_DIR="$SCRIPT_DIR/mobile"
 APP_JSON="$MOBILE_DIR/app.json"
+EAS_JSON="$MOBILE_DIR/eas.json"
+LOCAL_CREDENTIALS="$MOBILE_DIR/credentials.json"
+BUILD_PLUGIN_SOURCE="$SCRIPT_DIR/mobile-build/withCmakeJobPool.js"
+BUILD_PLUGIN_DIR="$MOBILE_DIR/.build-plugins"
+BUILD_PLUGIN_FILE="$BUILD_PLUGIN_DIR/withCmakeJobPool.js"
 ENV_DEPLOY="$SCRIPT_DIR/.env.deploy"
 
 if [ -f "$ENV_DEPLOY" ]; then
@@ -49,6 +54,27 @@ check_ftp_env() {
   done
 }
 
+check_local_build_tools() {
+  if [ -z "${ANDROID_HOME:-}" ]; then
+    echo "Error: ANDROID_HOME belum diatur."
+    echo "Atur ANDROID_HOME ke folder Android SDK sebelum menjalankan build."
+    exit 1
+  fi
+
+  if [ ! -d "$ANDROID_HOME" ]; then
+    echo "Error: Folder Android SDK tidak ditemukan di ANDROID_HOME=$ANDROID_HOME."
+    exit 1
+  fi
+
+  export ANDROID_SDK_ROOT="$ANDROID_HOME"
+
+  BUILD_TOOLS_DIR="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -print 2>/dev/null | sort -V | tail -n 1)"
+  if [ ! -x "$BUILD_TOOLS_DIR/apksigner" ] || [ ! -x "$BUILD_TOOLS_DIR/aapt" ]; then
+    echo "Error: apksigner atau aapt tidak ditemukan pada Android SDK Build Tools."
+    exit 1
+  fi
+}
+
 if [ "${1:-}" = "--cek-ftp" ]; then
   check_ftp_env
   REMOTE_BASE="$(build_remote_base)"
@@ -79,50 +105,188 @@ if [ -z "${CATATAN// }" ]; then
   exit 1
 fi
 
-check_ftp_env
-
 DOMAIN_APP_URL="https://ponpesalfalahputak.my.id/app"
 APK_FILENAME="aplikasi-v${VERSI}.apk"
-APK_PATH="$SCRIPT_DIR/$APK_FILENAME"
+APK_PATH="$MOBILE_DIR/$APK_FILENAME"
 VERSI_JSON_PATH="$SCRIPT_DIR/versi.json"
 
-echo "=== 1/5 Memperbarui versi di mobile/app.json menjadi $VERSI ==="
-node -e '
-const fs = require("fs");
-const p = process.argv[1];
-const ver = process.argv[2];
-const data = JSON.parse(fs.readFileSync(p, "utf8"));
-data.expo = data.expo || {};
-data.expo.version = ver;
-fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n", "utf8");
-' "$APP_JSON" "$VERSI"
+check_supported_platform() {
+  local platform
+  platform="$(uname -s 2>/dev/null || true)"
+  case "$platform" in
+    Linux|Darwin)
+      ;;
+    *)
+      echo "Error: Build lokal hanya didukung di Linux, macOS, atau WSL (Linux). Sistem terdeteksi: ${platform:-tidak diketahui}."
+      exit 1
+      ;;
+  esac
+}
 
-echo "=== 2/5 Menjalankan EAS Build Android (profile: production, APK) ==="
-cd "$MOBILE_DIR"
-npx eas build --profile production --platform android --non-interactive
+check_java_17() {
+  local java_version
+  local java_major
+  if ! command -v java >/dev/null 2>&1; then
+    echo "Error: Java tidak ditemukan. Pasang JDK 17."
+    exit 1
+  fi
 
-echo "=== 3/5 Mengambil tautan & mengunduh $APK_FILENAME ==="
-BUILD_JSON="$(npx eas build:list -p android -e production --status finished --limit 1 --json --non-interactive)"
-APK_URL="$(node -e '
-const raw = process.argv[1];
-const idx = raw.indexOf("[");
-if (idx === -1) process.exit(1);
-const list = JSON.parse(raw.slice(idx));
-const first = list[0];
-const url = first?.artifacts?.buildUrl || first?.artifacts?.applicationArchiveUrl || "";
-if (!url) process.exit(1);
-process.stdout.write(url);
-' "$BUILD_JSON")"
+  if ! java_version="$(java -version 2>&1)"; then
+    echo "Error: Gagal menjalankan java -version."
+    exit 1
+  fi
+  java_major="$(sed -nE '1s/.*version "([0-9]+)(\.[^"]*)?".*/\1/p' <<< "$java_version")"
+  if [ "$java_major" != "17" ]; then
+    echo "Error: Build lokal memerlukan Java 17. Versi terdeteksi: ${java_major:-tidak diketahui}."
+    echo "$java_version" | head -n 1
+    exit 1
+  fi
+}
 
-if [ -z "$APK_URL" ]; then
-  echo "Error: Gagal mendapatkan URL artefak APK dari EAS."
+check_supported_platform
+check_java_17
+
+echo "=== Memastikan credentials lokal tersedia ==="
+if [ ! -f "$LOCAL_CREDENTIALS" ]; then
+  echo "Error: $LOCAL_CREDENTIALS tidak ditemukan."
+  echo "Salin credentials.json.example ke mobile/credentials.json lalu isi data keystore lokal."
   exit 1
 fi
 
-curl -fL "$APK_URL" -o "$APK_PATH"
-echo "APK tersimpan di: $APK_PATH"
+KEYSTORE_PATH="$(node - "$MOBILE_DIR" "$LOCAL_CREDENTIALS" <<'NODE'
+const fs = require("fs");
+const path = require("path");
 
-echo "=== 4/5 Membuat versi.json ==="
+const [projectDir, credentialsFile] = process.argv.slice(2);
+let credentials;
+try {
+  credentials = JSON.parse(fs.readFileSync(credentialsFile, "utf8"));
+} catch {
+  console.error("Error: credentials.json tidak dapat dibaca sebagai JSON yang valid.");
+  process.exit(1);
+}
+const keystore = credentials?.android?.keystore;
+const keystorePath = keystore?.keystorePath;
+
+if (
+  typeof keystorePath !== "string" ||
+  !keystorePath.trim() ||
+  !["keystorePassword", "keyAlias", "keyPassword"].every(
+    (key) => typeof keystore?.[key] === "string" && keystore[key].trim(),
+  )
+) {
+  console.error("Error: Lokasi keystore, password, alias, atau key password belum lengkap di credentials.json.");
+  process.exit(1);
+}
+
+const resolvedKeystore = path.resolve(projectDir, keystorePath);
+if (!fs.existsSync(resolvedKeystore) || !fs.statSync(resolvedKeystore).isFile()) {
+  console.error("Error: File keystore Android tidak ditemukan di lokasi konfigurasi credentials.");
+  process.exit(1);
+}
+process.stdout.write(resolvedKeystore);
+NODE
+)"
+chmod 600 "$LOCAL_CREDENTIALS" "$KEYSTORE_PATH"
+check_local_build_tools
+check_ftp_env
+
+echo "=== 1/4 Menyiapkan versi dan konfigurasi build lokal ==="
+if [ ! -f "$BUILD_PLUGIN_SOURCE" ]; then
+  echo "Error: Plugin pembatas kompilasi CMake tidak ditemukan: $BUILD_PLUGIN_SOURCE"
+  exit 1
+fi
+mkdir -p "$BUILD_PLUGIN_DIR"
+install -m 644 "$BUILD_PLUGIN_SOURCE" "$BUILD_PLUGIN_FILE"
+
+ORIGINAL_VERSION_CODE="$(node -e '
+const fs = require("fs");
+const app = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+const versionCode = app.expo?.android?.versionCode;
+process.stdout.write(String(Number.isInteger(versionCode) ? versionCode : 2));
+' "$APP_JSON")"
+
+node -e '
+const fs = require("fs");
+const [appPath, easPath, version, pluginPath] = process.argv.slice(1);
+const app = JSON.parse(fs.readFileSync(appPath, "utf8"));
+const eas = JSON.parse(fs.readFileSync(easPath, "utf8"));
+
+app.expo = app.expo || {};
+app.expo.version = version;
+app.expo.android = app.expo.android || {};
+if (!Number.isInteger(app.expo.android.versionCode)) {
+  app.expo.android.versionCode = 2;
+}
+app.expo.plugins = app.expo.plugins || [];
+if (!Array.isArray(app.expo.plugins)) {
+  throw new Error("Konfigurasi expo.plugins harus berupa array.");
+}
+if (!app.expo.plugins.some((plugin) =>
+  plugin === pluginPath || (Array.isArray(plugin) && plugin[0] === pluginPath)
+)) {
+  app.expo.plugins.push(pluginPath);
+}
+
+eas.cli = eas.cli || {};
+eas.cli.appVersionSource = "local";
+eas.build = eas.build || {};
+eas.build.production = eas.build.production || {};
+eas.build.production.credentialsSource = "local";
+eas.build.production.android = eas.build.production.android || {};
+eas.build.production.android.buildType = "apk";
+
+fs.writeFileSync(appPath, JSON.stringify(app, null, 2) + "\n", "utf8");
+fs.writeFileSync(easPath, JSON.stringify(eas, null, 2) + "\n", "utf8");
+' "$APP_JSON" "$EAS_JSON" "$VERSI" "./.build-plugins/withCmakeJobPool"
+
+echo "=== 2/4 Menjalankan EAS Build Android secara lokal (profile: production, APK) ==="
+cd "$MOBILE_DIR"
+BUILD_VERIFIED=0
+restore_version_code_after_failed_build() {
+  local build_status=$?
+  if [ "$BUILD_VERIFIED" -eq 0 ]; then
+    node -e '
+const fs = require("fs");
+const [appPath, originalVersionCode] = process.argv.slice(1);
+const app = JSON.parse(fs.readFileSync(appPath, "utf8"));
+app.expo.android.versionCode = Number(originalVersionCode);
+fs.writeFileSync(appPath, JSON.stringify(app, null, 2) + "\n", "utf8");
+' "$APP_JSON" "$ORIGINAL_VERSION_CODE" || echo "Error: Gagal memulihkan versionCode setelah build gagal."
+  fi
+  return "$build_status"
+}
+trap restore_version_code_after_failed_build EXIT
+
+JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dorg.gradle.workers.max=1" \
+  npx --yes eas-cli@latest build --profile production --platform android --local \
+    --output "./$APK_FILENAME" --non-interactive
+
+if [ ! -s "$APK_PATH" ]; then
+  echo "Error: Build lokal tidak menghasilkan APK di $APK_PATH."
+  exit 1
+fi
+
+APKSIGNER="$BUILD_TOOLS_DIR/apksigner"
+AAPT="$BUILD_TOOLS_DIR/aapt"
+
+if ! "$APKSIGNER" verify "$APK_PATH" >/dev/null 2>&1; then
+  echo "Error: APK hasil build tidak lolos verifikasi signature."
+  exit 1
+fi
+
+APK_BADGING="$("$AAPT" dump badging "$APK_PATH" 2>/dev/null)"
+if ! grep -Fq "name='id.alfalahputra.sap'" <<< "$APK_BADGING" ||
+   ! grep -Fq "versionName='$VERSI'" <<< "$APK_BADGING"; then
+  echo "Error: Package atau versi APK hasil build tidak sesuai konfigurasi."
+  exit 1
+fi
+
+BUILD_VERIFIED=1
+trap - EXIT
+echo "APK lokal tersimpan dan signature terverifikasi: $APK_PATH"
+
+echo "=== 3/4 Membuat versi.json ==="
 VERSI_MIN="${VERSI_MINIMUM:-}"
 if [ -z "$VERSI_MIN" ]; then
   OLD_REMOTE="$(curl -fsSL "${DOMAIN_APP_URL}/versi.json?t=$(date +%s)" 2>/dev/null || true)"
@@ -169,7 +333,7 @@ fs.writeFileSync(outPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
 echo "Isi versi.json:"
 cat "$VERSI_JSON_PATH"
 
-echo "=== 5/5 Mengunggah ke cPanel (APK dulu, lalu versi.json) ==="
+echo "=== 4/4 Mengunggah ke cPanel (APK dulu, lalu versi.json) ==="
 REMOTE_BASE="$(build_remote_base)"
 
 echo "Mengunggah $APK_FILENAME ..."
