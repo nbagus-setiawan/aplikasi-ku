@@ -227,26 +227,31 @@ class FaseEApiTest extends TestCase
         $log = AbsensiSholat::where('petugas_id', $angId)->where('waktu_sholat', 'subuh')->firstOrFail();
         $this->assertSame('izin', $log->status);
 
-        // 4. Admin koreksi status log menjadi hadir & cek PDF
+        // 4. Admin koreksi status & jam_absen log menjadi hadir & cek PDF
         $this->withToken($token)->putJson("/api/v1/absensi-sholat/log/{$log->id}", [
+            'jam_absen' => '04:40',
             'status' => 'hadir',
             'kategori_waktu' => 'tepat_waktu',
             'keterangan' => 'Terkonfirmasi hadir shaf depan',
         ])->assertOk();
 
-        $this->assertSame('hadir', $log->fresh()->status);
+        $freshLog = $log->fresh();
+        $this->assertSame('hadir', $freshLog->status);
+        $this->assertSame('04:40:00', $freshLog->jam_absen);
 
-        // 4b. Admin tambah log manual untuk dzuhur lalu hapus
+        // 4b. Admin tambah log manual untuk dzuhur dengan jam_absen khusus lalu hapus
         $this->withToken($token)->postJson('/api/v1/absensi-sholat/log', [
             'petugas_id' => $angId,
             'tanggal' => now()->toDateString(),
             'waktu_sholat' => 'dzuhur',
+            'jam_absen' => '12:15',
             'status' => 'sakit',
             'keterangan' => 'Dicatat manual admin',
         ])->assertCreated();
 
         $dzuhurLog = AbsensiSholat::where('petugas_id', $angId)->where('waktu_sholat', 'dzuhur')->firstOrFail();
         $this->assertSame('sakit', $dzuhurLog->status);
+        $this->assertSame('12:15:00', $dzuhurLog->jam_absen);
 
         $this->withToken($token)->deleteJson("/api/v1/absensi-sholat/log/{$dzuhurLog->id}")
             ->assertOk();

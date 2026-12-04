@@ -298,6 +298,9 @@ class AbsensiSholatController extends AbsensiSholatAdminController
     public function updateStatusLog(Request $request, AbsensiSholat $absensi): JsonResponse
     {
         $validated = $request->validate([
+            'tanggal' => ['nullable', 'date'],
+            'waktu_sholat' => ['nullable', 'in:subuh,dzuhur,ashar,maghrib,isya'],
+            'jam_absen' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'status' => ['required', 'in:hadir,sakit,izin,alfa'],
             'kategori_waktu' => ['nullable', 'in:tepat_waktu,terlambat'],
             'keterangan' => ['nullable', 'string', 'max:255'],
@@ -311,11 +314,24 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             $keterangan = null;
         }
 
-        $absensi->update([
+        $updateData = [
             'status' => $status,
             'kategori_waktu' => $katWaktu,
             'keterangan' => $keterangan,
-        ]);
+        ];
+
+        if (! empty($validated['tanggal'])) {
+            $updateData['tanggal'] = Carbon::parse($validated['tanggal'])->toDateString();
+        }
+        if (! empty($validated['waktu_sholat'])) {
+            $updateData['waktu_sholat'] = $validated['waktu_sholat'];
+        }
+        if (! empty($validated['jam_absen'])) {
+            $jam = $validated['jam_absen'];
+            $updateData['jam_absen'] = strlen($jam) === 5 ? $jam . ':00' : $jam;
+        }
+
+        $absensi->update($updateData);
 
         $absensi->load('petugas');
         $namaPetugas = $absensi->petugas?->nama ?? 'Petugas';
@@ -335,6 +351,7 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             'petugas_id' => ['required', 'integer', 'exists:absensi_petugas,id'],
             'tanggal' => ['required', 'date'],
             'waktu_sholat' => ['required', 'in:subuh,dzuhur,ashar,maghrib,isya'],
+            'jam_absen' => ['nullable', 'regex:/^\d{2}:\d{2}(:\d{2})?$/'],
             'status' => ['required', 'in:hadir,sakit,izin,alfa'],
             'kategori_waktu' => ['nullable', 'in:tepat_waktu,terlambat'],
             'keterangan' => ['nullable', 'string', 'max:255'],
@@ -344,6 +361,9 @@ class AbsensiSholatController extends AbsensiSholatAdminController
         $katWaktu = ($status === 'hadir') ? ($validated['kategori_waktu'] ?? 'tepat_waktu') : null;
         $keterangan = $request->filled('keterangan') ? trim((string) $validated['keterangan']) : null;
         $tanggal = Carbon::parse($validated['tanggal'])->toDateString();
+        $jamAbsen = ! empty($validated['jam_absen'])
+            ? (strlen($validated['jam_absen']) === 5 ? $validated['jam_absen'] . ':00' : $validated['jam_absen'])
+            : Carbon::now()->format('H:i:s');
 
         $log = AbsensiSholat::updateOrCreate(
             [
@@ -354,7 +374,7 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             [
                 'status' => $status,
                 'kategori_waktu' => $katWaktu,
-                'jam_absen' => Carbon::now()->format('H:i:s'),
+                'jam_absen' => $jamAbsen,
                 'keterangan' => $keterangan,
             ]
         );
