@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   BackHandler,
   Image,
+  Modal,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -12,7 +13,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { Delete, Fingerprint, Lock, LogOut } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SweetAlert as Alert } from '../components/SweetAlert';
-import { Text } from '../components/Typography';
+import { Text, TextInput } from '../components/Typography';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, apiRequest } from '../services/apiClient';
 import { isBiometricEnabled } from '../services/storage';
@@ -26,7 +27,7 @@ const KEYPAD_ROWS = [
 
 export function AppLockScreen() {
   const insets = useSafeAreaInsets();
-  const { user, unlockApp, logout, setAuthenticatingBiometric } = useAuth();
+  const { user, setUser, unlockApp, logout, setAuthenticatingBiometric } = useAuth();
 
   const [loadingConfig, setLoadingConfig] = useState(true);
   const pinActive = Boolean(user?.has_app_pin);
@@ -35,6 +36,12 @@ export function AppLockScreen() {
   const [errorMsg, setErrorMsg] = useState('');
   const [verifyingBio, setVerifyingBio] = useState(false);
   const [verifyingPin, setVerifyingPin] = useState(false);
+  const [recoveryVisible, setRecoveryVisible] = useState(false);
+  const [recoveryPassword, setRecoveryPassword] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [confirmNewPin, setConfirmNewPin] = useState('');
+  const [recoveryError, setRecoveryError] = useState('');
+  const [savingNewPin, setSavingNewPin] = useState(false);
 
   const triggerBiometric = useCallback(async () => {
     if (verifyingBio || verifyingPin) return;
@@ -145,12 +152,12 @@ export function AppLockScreen() {
 
   const handleLogoutConfirm = () => {
     Alert.alert(
-      'Keluar dari Akun?',
-      'Anda akan keluar dari sesi saat ini dan harus masuk ulang menggunakan email dan kata sandi.',
+      'Ganti Akun?',
+      'Sesi akun saat ini akan diakhiri dan Anda akan kembali ke halaman masuk.',
       [
         { text: 'Batal', style: 'cancel' },
         {
-          text: 'Ya, Keluar',
+          text: 'Ganti Akun',
           style: 'destructive',
           onPress: () => {
             void logout();
@@ -158,6 +165,74 @@ export function AppLockScreen() {
         },
       ]
     );
+  };
+
+  const openPinRecovery = () => {
+    setRecoveryPassword('');
+    setNewPin('');
+    setConfirmNewPin('');
+    setRecoveryError('');
+    setRecoveryVisible(true);
+  };
+
+  const closePinRecovery = () => {
+    if (savingNewPin) return;
+    setRecoveryVisible(false);
+    setRecoveryPassword('');
+    setNewPin('');
+    setConfirmNewPin('');
+    setRecoveryError('');
+  };
+
+  const handleRecoverPin = async () => {
+    if (!recoveryPassword) {
+      setRecoveryError('Masukkan kata sandi akun untuk melanjutkan.');
+      return;
+    }
+    if (!/^\d{6}$/.test(newPin)) {
+      setRecoveryError('PIN baru harus terdiri dari tepat 6 angka.');
+      return;
+    }
+    if (newPin !== confirmNewPin) {
+      setRecoveryError('Konfirmasi PIN baru tidak sama.');
+      return;
+    }
+
+    setSavingNewPin(true);
+    setRecoveryError('');
+    try {
+      await apiRequest('/auth/verify-password', {
+        method: 'POST',
+        body: { password: recoveryPassword },
+      });
+
+      const res = await apiRequest<{ message: string; user: NonNullable<typeof user> }>(
+        '/auth/pin',
+        {
+          method: 'PUT',
+          body: {
+            pin: newPin,
+            pin_confirmation: confirmNewPin,
+          },
+        }
+      );
+
+      setUser(res.user);
+      setRecoveryVisible(false);
+      setRecoveryPassword('');
+      setNewPin('');
+      setConfirmNewPin('');
+      unlockApp();
+      Alert.alert('PIN Berhasil Diperbarui', 'PIN baru Anda sudah aktif.');
+    } catch (err) {
+      setRecoveryError(
+        err instanceof ApiError
+          ? err.message
+          : 'PIN belum dapat diperbarui. Periksa koneksi internet lalu coba lagi.'
+      );
+    } finally {
+      setSavingNewPin(false);
+    }
   };
 
   return (
@@ -271,6 +346,28 @@ export function AppLockScreen() {
                   </TouchableOpacity>
                 </View>
               </View>
+
+              <View style={styles.accountActions}>
+                <TouchableOpacity
+                  style={styles.accountAction}
+                  onPress={handleLogoutConfirm}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                >
+                  <LogOut size={15} color={COLORS.emas400} />
+                  <Text style={styles.accountActionText}>Ganti Akun</Text>
+                </TouchableOpacity>
+                <View style={styles.actionDivider} />
+                <TouchableOpacity
+                  style={styles.accountAction}
+                  onPress={openPinRecovery}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                >
+                  <Lock size={15} color={COLORS.emas400} />
+                  <Text style={styles.accountActionText}>Lupa PIN?</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           ) : (
             <View style={styles.bioOnlySection}>
@@ -306,14 +403,87 @@ export function AppLockScreen() {
         </View>
       )}
 
-      <TouchableOpacity
-        style={styles.logoutBtn}
-        onPress={handleLogoutConfirm}
-        activeOpacity={0.8}
+      <Modal
+        visible={recoveryVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closePinRecovery}
       >
-        <LogOut size={16} color="rgba(255,255,255,0.85)" />
-        <Text style={styles.logoutText}>Keluar / Login Ulang</Text>
-      </TouchableOpacity>
+        <View style={styles.modalOverlay}>
+          <View style={styles.recoveryCard}>
+            <Text style={styles.recoveryTitle}>Pulihkan PIN</Text>
+            <Text style={styles.recoveryDescription}>
+              Verifikasi kata sandi akun, lalu buat PIN baru.
+            </Text>
+
+            <TextInput
+              style={styles.recoveryInput}
+              value={recoveryPassword}
+              onChangeText={setRecoveryPassword}
+              placeholder="Kata sandi akun"
+              placeholderTextColor={COLORS.tintaLembut}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="password"
+              editable={!savingNewPin}
+            />
+            <TextInput
+              style={styles.recoveryInput}
+              value={newPin}
+              onChangeText={(value) => {
+                setNewPin(value.replace(/\D/g, '').slice(0, 6));
+                setRecoveryError('');
+              }}
+              placeholder="PIN baru (6 angka)"
+              placeholderTextColor={COLORS.tintaLembut}
+              keyboardType="number-pad"
+              secureTextEntry
+              maxLength={6}
+              editable={!savingNewPin}
+            />
+            <TextInput
+              style={styles.recoveryInput}
+              value={confirmNewPin}
+              onChangeText={(value) => {
+                setConfirmNewPin(value.replace(/\D/g, '').slice(0, 6));
+                setRecoveryError('');
+              }}
+              placeholder="Konfirmasi PIN baru"
+              placeholderTextColor={COLORS.tintaLembut}
+              keyboardType="number-pad"
+              secureTextEntry
+              maxLength={6}
+              editable={!savingNewPin}
+            />
+
+            {recoveryError ? (
+              <Text style={styles.recoveryError}>{recoveryError}</Text>
+            ) : null}
+
+            <TouchableOpacity
+              style={[styles.savePinButton, savingNewPin && styles.disabledButton]}
+              onPress={() => void handleRecoverPin()}
+              disabled={savingNewPin}
+              activeOpacity={0.85}
+            >
+              {savingNewPin ? (
+                <ActivityIndicator color={COLORS.putih} />
+              ) : (
+                <Text style={styles.savePinButtonText}>Simpan PIN Baru</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.cancelRecoveryButton}
+              onPress={closePinRecovery}
+              disabled={savingNewPin}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.cancelRecoveryText}>Batal</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </LinearGradient>
   );
 }
@@ -399,6 +569,33 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     gap: 12,
+  },
+  accountActions: {
+    width: '100%',
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  accountAction: {
+    minHeight: 44,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingHorizontal: 8,
+  },
+  accountActionText: {
+    color: COLORS.putih,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  actionDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: 'rgba(255,255,255,0.24)',
   },
   promptText: {
     fontSize: 14,
@@ -495,17 +692,69 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.putih,
   },
-  logoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: RADIUS.md,
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: 'rgba(0,0,0,0.48)',
   },
-  logoutText: {
+  recoveryCard: {
+    backgroundColor: COLORS.putih,
+    borderRadius: RADIUS.xl,
+    padding: 20,
+    gap: 12,
+  },
+  recoveryTitle: {
+    color: COLORS.hijau900,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  recoveryDescription: {
+    color: COLORS.tintaLembut,
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginTop: -7,
+    marginBottom: 2,
+  },
+  recoveryInput: {
+    height: 48,
+    borderWidth: 1,
+    borderColor: COLORS.inputBorder,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.hijau50,
+    paddingHorizontal: 12,
+    color: COLORS.tinta,
+    fontSize: 14,
+  },
+  recoveryError: {
+    color: COLORS.bahaya,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  savePinButton: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.hijau800,
+    marginTop: 2,
+  },
+  disabledButton: {
+    opacity: 0.65,
+  },
+  savePinButtonText: {
+    color: COLORS.putih,
     fontSize: 13.5,
+    fontWeight: '800',
+  },
+  cancelRecoveryButton: {
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelRecoveryText: {
+    color: COLORS.tintaLembut,
+    fontSize: 13,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.85)',
   },
 });
