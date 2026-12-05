@@ -28,11 +28,13 @@ const KEYPAD_ROWS = [
 
 export function AppLockScreen() {
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { user, setUser, unlockApp, logout, setAuthenticatingBiometric } = useAuth();
 
   const keypadButtonSize = Math.min(screenWidth * 0.167, 76);
   const keypadColumnGap = Math.min(screenWidth * 0.118, 54);
+  const headerOffset = Math.min(screenHeight * 0.018, 16);
+  const pinPromptOffset = Math.min(screenHeight * 0.018, 16);
 
   const [loadingConfig, setLoadingConfig] = useState(true);
   const pinActive = Boolean(user?.has_app_pin);
@@ -292,7 +294,7 @@ export function AppLockScreen() {
       style={[
         styles.container,
         {
-          paddingTop: Math.max(insets.top + 38, 54),
+          paddingTop: Math.max(insets.top + 38, 54) + headerOffset,
           paddingBottom: Math.max(insets.bottom + 16, 24),
         },
       ]}
@@ -327,7 +329,12 @@ export function AppLockScreen() {
       ) : (
         <View style={[styles.bodyBlock, !pinActive && styles.bioBodyBlock]}>
           {pinActive ? (
-            <View style={styles.pinSection}>
+            <View
+              style={[
+                styles.pinSection,
+                { paddingTop: 22 + pinPromptOffset },
+              ]}
+            >
               <View style={styles.pinPromptGroup}>
                 <View style={styles.dotsRow}>
                   {[0, 1, 2, 3, 4, 5].map((idx) => {
