@@ -36,3 +36,4 @@ Thumbs.db
 /mobile/credentials.json
 /mobile/credentials/
 *.jks
+/mackup/

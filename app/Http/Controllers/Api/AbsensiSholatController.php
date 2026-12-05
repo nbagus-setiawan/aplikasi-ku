@@ -8,6 +8,7 @@ use App\Models\AbsensiSholat;
 use App\Models\AbsensiSholatJadwal;
 use App\Models\Pengaturan;
 use App\Models\Pengurus;
+use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -50,13 +51,26 @@ class AbsensiSholatController extends AbsensiSholatAdminController
 
         $jadwals = AbsensiSholatJadwal::all()->map(fn (AbsensiSholatJadwal $j) => $this->formatJadwal($j))->values();
 
-        $presensiHariIni = AbsensiSholat::with(['petugas', 'koordinator'])
+        $presensiHariIni = AbsensiSholat::with(['petugas', 'koordinator', 'koordinatorUser'])
             ->whereDate('tanggal', $tanggalTerpilih)
             ->get();
 
+        $petugasAktif = AbsensiPetugas::aktif()
+            ->orderBy('nama')
+            ->get();
         $ringkasanPerSholat = [];
         foreach (AbsensiSholatJadwal::SHOLAT_LIST as $key => $label) {
             $records = $presensiHariIni->where('waktu_sholat', $key);
+            $recordedPetugasIds = $records->pluck('petugas_id')->all();
+            $belumTercatat = $petugasAktif
+                ->filter(fn (AbsensiPetugas $petugas) => in_array($key, $petugas->jadwal_sholat ?? [], true))
+                ->reject(fn (AbsensiPetugas $petugas) => in_array($petugas->id, $recordedPetugasIds, true))
+                ->pluck('nama');
+            $alfaTercatat = $records
+                ->where('status', 'alfa')
+                ->map(fn (AbsensiSholat $record) => $record->petugas?->nama)
+                ->filter();
+
             $ringkasanPerSholat[] = [
                 'waktu_sholat' => $key,
                 'nama' => $label,
@@ -66,13 +80,19 @@ class AbsensiSholatController extends AbsensiSholatAdminController
                 'sakit' => $records->where('status', 'sakit')->count(),
                 'izin' => $records->where('status', 'izin')->count(),
                 'alfa' => $records->where('status', 'alfa')->count(),
-                'koordinator' => $records->first()?->koordinator?->nama ?? '-',
+                'koordinator' => $records->first()?->koordinatorUser?->name
+                    ?? $records->first()?->koordinator?->nama
+                    ?? '-',
+                'tidak_hadir_nama' => $alfaTercatat->toBase()
+                    ->merge($belumTercatat)
+                    ->unique()
+                    ->values(),
             ];
         }
 
         // Log Harian / Bulanan dengan pagination
         $perPage = min(max((int) $request->integer('per_page', 20), 1), 100);
-        $logQuery = AbsensiSholat::with(['petugas', 'koordinator'])
+        $logQuery = AbsensiSholat::with(['petugas', 'koordinator', 'koordinatorUser', 'pencatatUser'])
             ->orderByDesc('tanggal')
             ->orderByDesc('jam_absen');
 
@@ -147,7 +167,8 @@ class AbsensiSholatController extends AbsensiSholatAdminController
                 'petugas_id' => $log->petugas_id,
                 'petugas_nama' => $log->petugas?->nama ?? '-',
                 'petugas_bagian' => $log->petugas?->bagian ?? '-',
-                'koordinator_nama' => $log->koordinator?->nama ?? '-',
+                'koordinator_nama' => $log->koordinatorUser?->name ?? $log->koordinator?->nama ?? '-',
+                'pencatat_nama' => $log->pencatatUser?->name ?? '-',
             ])->values(),
             'logs_meta' => [
                 'current_page' => $logsPaginator->currentPage(),
@@ -541,13 +562,26 @@ class AbsensiSholatController extends AbsensiSholatAdminController
         $kategoriWaktuSaatIni = $sholatTerpilih ? $sholatTerpilih->getKategoriWaktu($now) : 'tepat_waktu';
         $targetEpochMs = $targetWaktu ? ($targetWaktu->timestamp * 1000) : ($now->timestamp * 1000);
 
-        $koordinators = AbsensiPetugas::aktif()->koordinator()->untukSholat($namaSholat)->orderBy('nama')->get();
-        if ($koordinators->isEmpty()) {
-            $koordinators = AbsensiPetugas::aktif()->koordinator()->orderBy('nama')->get();
-            if ($koordinators->isEmpty()) {
-                $koordinators = AbsensiPetugas::aktif()->orderBy('nama')->get();
-            }
-        }
+        $allowedCoordinatorRoles = [User::ROLE_ADMIN_SUPER, User::ROLE_KETUA_UMUM, User::ROLE_KETUA_2];
+        $roleOrder = array_flip($allowedCoordinatorRoles);
+        $koordinatorAccounts = User::query()
+            ->where('is_active', true)
+            ->whereIn('role', $allowedCoordinatorRoles)
+            ->orderBy('name')
+            ->get(['id', 'name', 'role'])
+            ->sortBy(fn (User $user) => [$roleOrder[$user->role] ?? PHP_INT_MAX, mb_strtolower($user->name)])
+            ->values()
+            ->map(fn (User $user) => [
+                'id' => $user->id,
+                'nama' => $user->name,
+                'role' => $user->role,
+                'role_label' => match ($user->role) {
+                    User::ROLE_ADMIN_SUPER => 'Admin / Sekretaris',
+                    User::ROLE_KETUA_UMUM => 'Ketua Umum',
+                    User::ROLE_KETUA_2 => 'Ketua II',
+                    default => $user->role,
+                },
+            ]);
 
         $anggotas = AbsensiPetugas::aktif()
             ->untukSholat($namaSholat)
@@ -563,6 +597,7 @@ class AbsensiSholatController extends AbsensiSholatAdminController
                     'status' => $item->status,
                     'keterangan' => $item->keterangan,
                     'koordinator_id' => $item->koordinator_id,
+                    'koordinator_user_id' => $item->koordinator_user_id,
                     'jam_absen' => $item->jam_absen ? substr($item->jam_absen, 0, 5) : null,
                 ],
             ]);
@@ -570,6 +605,11 @@ class AbsensiSholatController extends AbsensiSholatAdminController
         $sudahDiabsen = $riwayatHariIni->isNotEmpty();
         $firstRiwayat = $riwayatHariIni->first();
         $koordinatorTerpilihId = $sudahDiabsen ? ($firstRiwayat['koordinator_id'] ?? null) : null;
+        $riwayatDenganKoordinatorAkun = $riwayatHariIni->first(
+            fn (array $riwayat) => $riwayat['koordinator_user_id'] !== null
+        );
+        $koordinatorTerpilihUserId = $riwayatDenganKoordinatorAkun['koordinator_user_id']
+            ?? $request->user()->id;
 
         return response()->json([
             'success' => true,
@@ -584,11 +624,12 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             'pesan_status' => $pesanStatus,
             'kategori_waktu_saat_ini' => $kategoriWaktuSaatIni,
             'jadwals' => $jadwals->values()->map(fn (AbsensiSholatJadwal $j) => $this->formatJadwal($j))->values(),
-            'koordinators' => $koordinators->map(fn (AbsensiPetugas $p) => $this->formatPetugas($p))->values(),
+            'koordinator_accounts' => $koordinatorAccounts,
             'anggotas' => $anggotas->map(fn (AbsensiPetugas $p) => $this->formatPetugas($p))->values(),
             'riwayat_hari_ini' => $riwayatHariIni,
             'sudah_diabsen' => $sudahDiabsen,
             'koordinator_terpilih_id' => $koordinatorTerpilihId,
+            'koordinator_terpilih_user_id' => $koordinatorTerpilihUserId,
         ]);
     }
 
@@ -601,12 +642,21 @@ class AbsensiSholatController extends AbsensiSholatAdminController
 
         $validated = $request->validate([
             'waktu_sholat' => ['required', 'in:subuh,dzuhur,ashar,maghrib,isya'],
-            'koordinator_id' => ['required', 'exists:absensi_petugas,id'],
+            'koordinator_id' => ['nullable', 'required_without:koordinator_user_id', 'exists:absensi_petugas,id'],
+            'koordinator_user_id' => [
+                'nullable',
+                'required_without:koordinator_id',
+                'integer',
+                \Illuminate\Validation\Rule::exists('users', 'id')->where(fn ($query) => $query
+                    ->where('is_active', true)
+                    ->whereIn('role', [User::ROLE_ADMIN_SUPER, User::ROLE_KETUA_UMUM, User::ROLE_KETUA_2])),
+            ],
             'presensi' => ['required', 'array', 'min:1'],
             'presensi.*.status' => ['required', 'in:hadir,sakit,izin,alfa'],
             'presensi.*.keterangan' => ['nullable', 'string', 'max:255'],
         ], [
-            'koordinator_id.required' => 'Pilih nama Koordinator yang mengisi presensi.',
+            'koordinator_id.required_without' => 'Pilih nama Koordinator yang mengisi presensi.',
+            'koordinator_user_id.required_without' => 'Pilih akun koordinator yang mengisi presensi.',
             'waktu_sholat.required' => 'Waktu sholat harus dipilih.',
             'presensi.required' => 'Daftar presensi petugas tidak boleh kosong.',
         ]);
@@ -628,18 +678,22 @@ class AbsensiSholatController extends AbsensiSholatAdminController
         $ip = $request->ip();
         $ua = substr((string) $request->userAgent(), 0, 500);
 
-        DB::transaction(function () use ($validated, $today, $namaSholat, $jamAbsen, $kategoriWaktu, $ip, $ua) {
-            $koordinatorId = (int) $validated['koordinator_id'];
+        DB::transaction(function () use ($request, $validated, $today, $namaSholat, $jamAbsen, $kategoriWaktu, $ip, $ua) {
+            $koordinatorId = isset($validated['koordinator_id']) ? (int) $validated['koordinator_id'] : null;
+            $koordinatorUserId = isset($validated['koordinator_user_id']) ? (int) $validated['koordinator_user_id'] : null;
 
-            $this->upsertLogRecord($koordinatorId, $today, $namaSholat, [
-                'koordinator_id' => $koordinatorId,
-                'jam_absen' => $jamAbsen,
-                'status' => 'hadir',
-                'kategori_waktu' => $kategoriWaktu,
-                'keterangan' => 'Koordinator bertugas',
-                'ip_address' => $ip,
-                'user_agent' => $ua,
-            ]);
+            if ($koordinatorId !== null) {
+                $this->upsertLogRecord($koordinatorId, $today, $namaSholat, [
+                    'koordinator_id' => $koordinatorId,
+                    'pencatat_user_id' => $request->user()->id,
+                    'jam_absen' => $jamAbsen,
+                    'status' => 'hadir',
+                    'kategori_waktu' => $kategoriWaktu,
+                    'keterangan' => 'Koordinator bertugas',
+                    'ip_address' => $ip,
+                    'user_agent' => $ua,
+                ]);
+            }
 
             foreach ($validated['presensi'] as $petugasId => $data) {
                 $status = $data['status'] ?? 'hadir';
@@ -648,6 +702,8 @@ class AbsensiSholatController extends AbsensiSholatAdminController
 
                 $this->upsertLogRecord((int) $petugasId, $today, $namaSholat, [
                     'koordinator_id' => $koordinatorId,
+                    'koordinator_user_id' => $koordinatorUserId,
+                    'pencatat_user_id' => $request->user()->id,
                     'jam_absen' => $jamAbsen,
                     'status' => $status,
                     'kategori_waktu' => $katWaktu,

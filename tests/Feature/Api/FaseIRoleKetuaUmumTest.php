@@ -48,11 +48,12 @@ class FaseIRoleKetuaUmumTest extends TestCase
             ->assertJsonPath('user.permissions.tinjau_laporan_bulanan', true)
             ->assertJsonPath('user.permissions.kelola_pengguna', false)
             ->assertJsonPath('user.permissions.arsip', false)
-            ->assertJsonPath('user.permissions.absensi_sholat', false);
+            ->assertJsonPath('user.permissions.absensi_sholat', true);
 
         $this->withToken($token)->getJson('/api/v1/dashboard')
             ->assertOk()
             ->assertJsonPath('success', true);
+        $this->withToken($token)->getJson('/api/v1/absensi-sholat')->assertOk();
     }
 
     public function test_ketua_umum_santri_hanya_nama_nis_status_dan_write_diblokir(): void
@@ -300,7 +301,7 @@ class FaseIRoleKetuaUmumTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/users')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/pengaturan')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/arsip')->assertForbidden();
-        $this->withToken($token)->getJson('/api/v1/absensi-sholat')->assertForbidden();
+        $this->withToken($token)->getJson('/api/v1/absensi-sholat')->assertOk();
         $this->withToken($token)->getJson('/api/v1/pengumuman')->assertForbidden();
         $this->withToken($token)->getJson('/api/v1/halaman/beranda')->assertForbidden();
     }

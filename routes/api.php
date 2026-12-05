@@ -43,10 +43,6 @@ Route::prefix('v1')->group(function () {
         ->middleware('throttle:15,1')
         ->name('api.v1.auth.login');
 
-    // Presensi Korlap Sholat (akses cepat koordinator)
-    Route::get('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapForm'])->name('api.v1.absensi-sholat.korlap.form');
-    Route::post('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapStore'])->name('api.v1.absensi-sholat.korlap.store');
-
     // Rute terproteksi Laravel Sanctum + status aktif pengguna
     Route::middleware(['auth:sanctum', 'role'])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
@@ -142,10 +138,6 @@ Route::prefix('v1')->group(function () {
             Route::put('/agenda/{agenda}', [AgendaController::class, 'update'])->whereNumber('agenda')->name('api.v1.agenda.update');
             Route::delete('/agenda/{agenda}', [AgendaController::class, 'destroy'])->whereNumber('agenda')->name('api.v1.agenda.destroy');
 
-            Route::get('/absensi-sholat', [AbsensiSholatController::class, 'index'])->name('api.v1.absensi-sholat.index');
-            Route::get('/absensi-sholat/cetak-harian', [AbsensiSholatController::class, 'cetakHarianPdf'])->name('api.v1.absensi-sholat.cetak-harian');
-            Route::get('/absensi-sholat/cetak-rekap', [AbsensiSholatController::class, 'cetakRekapPdf'])->name('api.v1.absensi-sholat.cetak-rekap');
-
             Route::get('/arsip/options', [ArsipController::class, 'options'])->name('api.v1.arsip.options');
             Route::get('/arsip', [ArsipController::class, 'index'])->name('api.v1.arsip.index');
             Route::post('/arsip', [ArsipController::class, 'store'])->name('api.v1.arsip.store');
@@ -155,8 +147,17 @@ Route::prefix('v1')->group(function () {
             Route::delete('/arsip/{arsip}', [ArsipController::class, 'destroy'])->whereNumber('arsip')->name('api.v1.arsip.destroy');
         });
 
-        // Akses Tulis Absensi Korlap Sholat: Admin Super & Ketua 2 (Sie. Jamaah)
-        Route::middleware('role:admin_super,ketua_2')->group(function () {
+        // Akses Baca Absensi Sholat: Admin/Sekretaris dan para ketua.
+        Route::middleware('role:admin_super,ketua_umum,ketua_1,ketua_2,ketua_3')->group(function () {
+            Route::get('/absensi-sholat', [AbsensiSholatController::class, 'index'])->name('api.v1.absensi-sholat.index');
+            Route::get('/absensi-sholat/cetak-harian', [AbsensiSholatController::class, 'cetakHarianPdf'])->name('api.v1.absensi-sholat.cetak-harian');
+            Route::get('/absensi-sholat/cetak-rekap', [AbsensiSholatController::class, 'cetakRekapPdf'])->name('api.v1.absensi-sholat.cetak-rekap');
+        });
+
+        // Hanya Admin/Sekretaris, Ketua Umum, dan Ketua II yang dapat mengisi atau mengelola absensi.
+        Route::middleware('role:admin_super,ketua_umum,ketua_2')->group(function () {
+            Route::get('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapForm'])->name('api.v1.absensi-sholat.korlap.form');
+            Route::post('/absensi-sholat/korlap', [AbsensiSholatController::class, 'korlapStore'])->name('api.v1.absensi-sholat.korlap.store');
             Route::put('/absensi-sholat/jadwal', [AbsensiSholatController::class, 'updateJadwal'])->name('api.v1.absensi-sholat.jadwal');
             Route::post('/absensi-sholat/petugas', [AbsensiSholatController::class, 'storePetugas'])->name('api.v1.absensi-sholat.petugas.store');
             Route::put('/absensi-sholat/petugas/{petuga}', [AbsensiSholatController::class, 'updatePetugas'])->name('api.v1.absensi-sholat.petugas.update');

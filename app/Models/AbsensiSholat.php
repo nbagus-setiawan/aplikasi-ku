@@ -16,6 +16,8 @@ class AbsensiSholat extends Model
         'waktu_sholat',
         'petugas_id',
         'koordinator_id',
+        'koordinator_user_id',
+        'pencatat_user_id',
         'jam_absen',
         'status',
         'kategori_waktu',
@@ -42,6 +44,16 @@ class AbsensiSholat extends Model
     public function koordinator()
     {
         return $this->belongsTo(AbsensiPetugas::class, 'koordinator_id');
+    }
+
+    public function koordinatorUser()
+    {
+        return $this->belongsTo(User::class, 'koordinator_user_id');
+    }
+
+    public function pencatatUser()
+    {
+        return $this->belongsTo(User::class, 'pencatat_user_id');
     }
 
     /**

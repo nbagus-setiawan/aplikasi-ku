@@ -22,6 +22,8 @@ class FaseEApiTest extends TestCase
         $this->getJson('/api/v1/bendahara/laba-rugi')->assertStatus(401);
         $this->getJson('/api/v1/bendahara/neraca')->assertStatus(401);
         $this->getJson('/api/v1/absensi-sholat')->assertStatus(401);
+        $this->getJson('/api/v1/absensi-sholat/korlap')->assertStatus(401);
+        $this->postJson('/api/v1/absensi-sholat/korlap', [])->assertStatus(401);
         $this->postJson('/api/v1/absensi-sholat/petugas', [])->assertStatus(401);
     }
 
@@ -191,7 +193,7 @@ class FaseEApiTest extends TestCase
             ],
         ])->assertOk();
 
-        $this->postJson('/api/v1/absensi-sholat/korlap', [
+        $this->withToken($token)->postJson('/api/v1/absensi-sholat/korlap', [
             'waktu_sholat' => 'subuh',
             'koordinator_id' => $koorId,
             'presensi' => [
@@ -211,12 +213,12 @@ class FaseEApiTest extends TestCase
             ],
         ])->assertOk();
 
-        $this->getJson('/api/v1/absensi-sholat/korlap?sholat=subuh')
+        $this->withToken($token)->getJson('/api/v1/absensi-sholat/korlap?sholat=subuh')
             ->assertOk()
             ->assertJsonPath('nama_sholat', 'subuh')
             ->assertJsonPath('is_bisa_absen', true);
 
-        $this->postJson('/api/v1/absensi-sholat/korlap', [
+        $this->withToken($token)->postJson('/api/v1/absensi-sholat/korlap', [
             'waktu_sholat' => 'subuh',
             'koordinator_id' => $koorId,
             'presensi' => [
@@ -226,6 +228,7 @@ class FaseEApiTest extends TestCase
 
         $log = AbsensiSholat::where('petugas_id', $angId)->where('waktu_sholat', 'subuh')->firstOrFail();
         $this->assertSame('izin', $log->status);
+        $this->assertSame($user->id, $log->pencatat_user_id);
 
         // 4. Admin koreksi status & jam_absen log menjadi hadir & cek PDF
         $this->withToken($token)->putJson("/api/v1/absensi-sholat/log/{$log->id}", [
@@ -281,5 +284,74 @@ class FaseEApiTest extends TestCase
             ->assertOk();
 
         $this->assertSoftDeleted('absensi_petugas', ['id' => $angId]);
+    }
+
+    public function test_korlap_is_limited_to_three_roles_and_tracks_selected_account_and_absence_names(): void
+    {
+        $ketuaUmum = User::factory()->create(['role' => User::ROLE_KETUA_UMUM]);
+        $selectedCoordinator = User::factory()->create(['role' => User::ROLE_KETUA_2]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_SUPER]);
+        $notAllowed = User::factory()->create(['role' => User::ROLE_BENDAHARA]);
+
+        $this->actingAs($notAllowed, 'sanctum')->getJson('/api/v1/absensi-sholat/korlap')
+            ->assertForbidden();
+
+        $this->actingAs($ketuaUmum, 'sanctum')->getJson('/api/v1/absensi-sholat/korlap')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $ketuaUmum->id, 'nama' => $ketuaUmum->name, 'role_label' => 'Ketua Umum'])
+            ->assertJsonFragment(['id' => $selectedCoordinator->id, 'nama' => $selectedCoordinator->name, 'role_label' => 'Ketua II'])
+            ->assertJsonFragment(['id' => $admin->id, 'nama' => $admin->name, 'role_label' => 'Admin / Sekretaris']);
+
+        $this->actingAs($ketuaUmum, 'sanctum')->putJson('/api/v1/absensi-sholat/jadwal', [
+            'jadwals' => [
+                'subuh' => [
+                    'jam_buka' => '00:00',
+                    'jam_tepat' => '23:59',
+                    'jam_tutup' => '23:59',
+                    'is_buka_manual' => 'buka',
+                ],
+            ],
+        ])->assertOk();
+
+        $hadir = AbsensiPetugas::create([
+            'nama' => 'Petugas Hadir',
+            'bagian' => 'anggota',
+            'status' => 'aktif',
+            'jadwal_sholat' => ['subuh'],
+        ]);
+        $alfa = AbsensiPetugas::create([
+            'nama' => 'Petugas Tidak Hadir',
+            'bagian' => 'anggota',
+            'status' => 'aktif',
+            'jadwal_sholat' => ['subuh'],
+        ]);
+
+        $this->actingAs($ketuaUmum, 'sanctum')->postJson('/api/v1/absensi-sholat/korlap', [
+            'waktu_sholat' => 'subuh',
+            'koordinator_user_id' => $notAllowed->id,
+            'presensi' => [
+                $hadir->id => ['status' => 'hadir'],
+            ],
+        ])->assertUnprocessable();
+
+        $this->actingAs($ketuaUmum, 'sanctum')->postJson('/api/v1/absensi-sholat/korlap', [
+            'waktu_sholat' => 'subuh',
+            'koordinator_user_id' => $selectedCoordinator->id,
+            'presensi' => [
+                $hadir->id => ['status' => 'hadir'],
+                $alfa->id => ['status' => 'alfa'],
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('absensi_sholats', [
+            'petugas_id' => $hadir->id,
+            'koordinator_user_id' => $selectedCoordinator->id,
+            'pencatat_user_id' => $ketuaUmum->id,
+            'koordinator_id' => null,
+        ]);
+
+        $this->actingAs($ketuaUmum, 'sanctum')->getJson('/api/v1/absensi-sholat')
+            ->assertOk()
+            ->assertJsonPath('ringkasan_per_sholat.0.tidak_hadir_nama.0', 'Petugas Tidak Hadir');
     }
 }
