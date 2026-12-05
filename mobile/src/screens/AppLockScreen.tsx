@@ -7,6 +7,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -27,7 +28,11 @@ const KEYPAD_ROWS = [
 
 export function AppLockScreen() {
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const { user, setUser, unlockApp, logout, setAuthenticatingBiometric } = useAuth();
+
+  const keypadButtonSize = Math.min(screenWidth * 0.167, 76);
+  const keypadColumnGap = Math.min(screenWidth * 0.118, 54);
 
   const [loadingConfig, setLoadingConfig] = useState(true);
   const pinActive = Boolean(user?.has_app_pin);
@@ -361,12 +366,20 @@ export function AppLockScreen() {
               <View style={styles.keypadActionsGroup}>
                 <View style={styles.keypad}>
                   {KEYPAD_ROWS.map((row, rIdx) => (
-                    <View key={rIdx} style={styles.keyRow}>
+                    <View
+                      key={rIdx}
+                      style={[styles.keyRow, { gap: keypadColumnGap }]}
+                    >
                       {row.map((digit) => (
                         <TouchableOpacity
                           key={digit}
                           style={[
                             styles.keyBtn,
+                            {
+                              width: keypadButtonSize,
+                              height: keypadButtonSize,
+                              borderRadius: keypadButtonSize / 2,
+                            },
                             keypadDisabled && styles.keyBtnDisabled,
                           ]}
                           activeOpacity={0.7}
@@ -378,10 +391,20 @@ export function AppLockScreen() {
                       ))}
                     </View>
                   ))}
-                  <View style={styles.keyRow}>
+                  <View
+                    style={[styles.keyRow, { gap: keypadColumnGap }]}
+                  >
                     {bioActive ? (
                       <TouchableOpacity
-                        style={[styles.keyBtn, styles.keyBtnBio]}
+                        style={[
+                          styles.keyBtn,
+                          styles.keyBtnBio,
+                          {
+                            width: keypadButtonSize,
+                            height: keypadButtonSize,
+                            borderRadius: keypadButtonSize / 2,
+                          },
+                        ]}
                         activeOpacity={0.7}
                         onPress={() => void triggerBiometric()}
                         disabled={verifyingBio}
@@ -389,12 +412,25 @@ export function AppLockScreen() {
                         <Fingerprint size={26} color={COLORS.emas400} />
                       </TouchableOpacity>
                     ) : (
-                      <View style={styles.keySpacer} />
+                      <View
+                        style={[
+                          styles.keySpacer,
+                          {
+                            width: keypadButtonSize,
+                            height: keypadButtonSize,
+                          },
+                        ]}
+                      />
                     )}
 
                     <TouchableOpacity
                       style={[
                         styles.keyBtn,
+                        {
+                          width: keypadButtonSize,
+                          height: keypadButtonSize,
+                          borderRadius: keypadButtonSize / 2,
+                        },
                         keypadDisabled && styles.keyBtnDisabled,
                       ]}
                       activeOpacity={0.7}
@@ -408,6 +444,11 @@ export function AppLockScreen() {
                       style={[
                         styles.keyBtn,
                         styles.keyBtnGhost,
+                        {
+                          width: keypadButtonSize,
+                          height: keypadButtonSize,
+                          borderRadius: keypadButtonSize / 2,
+                        },
                         keypadDisabled && styles.keyBtnDisabled,
                       ]}
                       activeOpacity={0.7}
