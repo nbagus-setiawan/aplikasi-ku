@@ -199,11 +199,9 @@ export function AppLockScreen() {
           <ActivityIndicator size="large" color={COLORS.emas400} />
         </View>
       ) : (
-        <View style={styles.bodyBlock}>
+        <View style={[styles.bodyBlock, !pinActive && styles.bioBodyBlock]}>
           {pinActive ? (
             <View style={styles.pinSection}>
-              <Text style={styles.promptText}>Masukkan PIN 6 Digit</Text>
-
               <View style={styles.dotsRow}>
                 {[0, 1, 2, 3, 4, 5].map((idx) => {
                   const filled = idx < pin.length;
@@ -215,6 +213,7 @@ export function AppLockScreen() {
                   );
                 })}
               </View>
+              <Text style={styles.promptText}>Masukkan PIN 6 Digit</Text>
 
               {verifyingPin ? (
                 <Text style={[styles.errorText, { color: COLORS.emas400 }]}>
@@ -387,30 +386,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bodyBlock: {
+    flex: 1,
     width: '100%',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-    borderRadius: 24,
-    paddingHorizontal: 12,
-    paddingVertical: 14,
+    justifyContent: 'space-between',
+    paddingTop: 22,
+  },
+  bioBodyBlock: {
+    justifyContent: 'center',
   },
   pinSection: {
     width: '100%',
     alignItems: 'center',
+    gap: 12,
   },
   promptText: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.putih,
-    marginBottom: 14,
+    color: 'rgba(255,255,255,0.88)',
     textAlign: 'center',
+    marginBottom: 0,
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 13,
-    marginBottom: 10,
+    gap: 15,
   },
   dot: {
     width: 15,
@@ -429,25 +428,26 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#fecaca',
     textAlign: 'center',
-    marginBottom: 6,
+    marginBottom: 0,
     minHeight: 18,
   },
   keypad: {
-    marginTop: 6,
-    gap: 8,
+    marginTop: 24,
+    marginBottom: 14,
+    gap: 16,
   },
   keyRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 24,
     justifyContent: 'center',
   },
   keyBtn: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -460,8 +460,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   keySpacer: {
-    width: 58,
-    height: 58,
+    width: 60,
+    height: 60,
   },
   keyText: {
     fontSize: 22,
