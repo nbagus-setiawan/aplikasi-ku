@@ -323,119 +323,123 @@ export function AppLockScreen() {
         <View style={[styles.bodyBlock, !pinActive && styles.bioBodyBlock]}>
           {pinActive ? (
             <View style={styles.pinSection}>
-              <View style={styles.dotsRow}>
-                {[0, 1, 2, 3, 4, 5].map((idx) => {
-                  const filled = idx < pin.length;
-                  return (
-                    <View
-                      key={idx}
-                      style={[styles.dot, filled && styles.dotFilled]}
-                    />
-                  );
-                })}
+              <View style={styles.pinPromptGroup}>
+                <View style={styles.dotsRow}>
+                  {[0, 1, 2, 3, 4, 5].map((idx) => {
+                    const filled = idx < pin.length;
+                    return (
+                      <View
+                        key={idx}
+                        style={[styles.dot, filled && styles.dotFilled]}
+                      />
+                    );
+                  })}
+                </View>
+                <Text style={styles.promptText}>Masukkan PIN 6 Digit</Text>
+
+                {lockSeconds > 0 ? (
+                  <Text style={styles.errorText}>
+                    Terlalu banyak percobaan. Coba lagi dalam{' '}
+                    {`${Math.floor(lockSeconds / 60)
+                      .toString()
+                      .padStart(2, '0')}:${(lockSeconds % 60)
+                      .toString()
+                      .padStart(2, '0')}`}
+                    .
+                  </Text>
+                ) : verifyingPin ? (
+                  <Text style={[styles.errorText, { color: COLORS.emas400 }]}>
+                    Memverifikasi PIN...
+                  </Text>
+                ) : errorMsg ? (
+                  <Text style={styles.errorText}>{errorMsg}</Text>
+                ) : (
+                  <View style={{ height: 18 }} />
+                )}
               </View>
-              <Text style={styles.promptText}>Masukkan PIN 6 Digit</Text>
 
-              {lockSeconds > 0 ? (
-                <Text style={styles.errorText}>
-                  Terlalu banyak percobaan. Coba lagi dalam{' '}
-                  {`${Math.floor(lockSeconds / 60)
-                    .toString()
-                    .padStart(2, '0')}:${(lockSeconds % 60)
-                    .toString()
-                    .padStart(2, '0')}`}
-                  .
-                </Text>
-              ) : verifyingPin ? (
-                <Text style={[styles.errorText, { color: COLORS.emas400 }]}>
-                  Memverifikasi PIN...
-                </Text>
-              ) : errorMsg ? (
-                <Text style={styles.errorText}>{errorMsg}</Text>
-              ) : (
-                <View style={{ height: 18 }} />
-              )}
-
-              <View style={styles.keypad}>
-                {KEYPAD_ROWS.map((row, rIdx) => (
-                  <View key={rIdx} style={styles.keyRow}>
-                    {row.map((digit) => (
+              <View style={styles.keypadActionsGroup}>
+                <View style={styles.keypad}>
+                  {KEYPAD_ROWS.map((row, rIdx) => (
+                    <View key={rIdx} style={styles.keyRow}>
+                      {row.map((digit) => (
+                        <TouchableOpacity
+                          key={digit}
+                          style={[
+                            styles.keyBtn,
+                            keypadDisabled && styles.keyBtnDisabled,
+                          ]}
+                          activeOpacity={0.7}
+                          onPress={() => handleDigitPress(digit)}
+                          disabled={keypadDisabled}
+                        >
+                          <Text style={styles.keyText}>{digit}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  ))}
+                  <View style={styles.keyRow}>
+                    {bioActive ? (
                       <TouchableOpacity
-                        key={digit}
-                        style={[
-                          styles.keyBtn,
-                          keypadDisabled && styles.keyBtnDisabled,
-                        ]}
+                        style={[styles.keyBtn, styles.keyBtnBio]}
                         activeOpacity={0.7}
-                        onPress={() => handleDigitPress(digit)}
-                        disabled={keypadDisabled}
+                        onPress={() => void triggerBiometric()}
+                        disabled={verifyingBio}
                       >
-                        <Text style={styles.keyText}>{digit}</Text>
+                        <Fingerprint size={26} color={COLORS.emas400} />
                       </TouchableOpacity>
-                    ))}
-                  </View>
-                ))}
-                <View style={styles.keyRow}>
-                  {bioActive ? (
+                    ) : (
+                      <View style={styles.keySpacer} />
+                    )}
+
                     <TouchableOpacity
-                      style={[styles.keyBtn, styles.keyBtnBio]}
+                      style={[
+                        styles.keyBtn,
+                        keypadDisabled && styles.keyBtnDisabled,
+                      ]}
                       activeOpacity={0.7}
-                      onPress={() => void triggerBiometric()}
-                      disabled={verifyingBio}
+                      onPress={() => handleDigitPress('0')}
+                      disabled={keypadDisabled}
                     >
-                      <Fingerprint size={26} color={COLORS.emas400} />
+                      <Text style={styles.keyText}>0</Text>
                     </TouchableOpacity>
-                  ) : (
-                    <View style={styles.keySpacer} />
-                  )}
 
+                    <TouchableOpacity
+                      style={[
+                        styles.keyBtn,
+                        styles.keyBtnGhost,
+                        keypadDisabled && styles.keyBtnDisabled,
+                      ]}
+                      activeOpacity={0.7}
+                      onPress={handleBackspace}
+                      disabled={keypadDisabled}
+                    >
+                      <Delete size={22} color={COLORS.putih} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={styles.accountActions}>
                   <TouchableOpacity
-                    style={[
-                      styles.keyBtn,
-                      keypadDisabled && styles.keyBtnDisabled,
-                    ]}
-                    activeOpacity={0.7}
-                    onPress={() => handleDigitPress('0')}
-                    disabled={keypadDisabled}
+                    style={styles.accountAction}
+                    onPress={handleLogoutConfirm}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
                   >
-                    <Text style={styles.keyText}>0</Text>
+                    <LogOut size={15} color={COLORS.emas400} />
+                    <Text style={styles.accountActionText}>Ganti Akun</Text>
                   </TouchableOpacity>
-
+                  <View style={styles.actionDivider} />
                   <TouchableOpacity
-                    style={[
-                      styles.keyBtn,
-                      styles.keyBtnGhost,
-                      keypadDisabled && styles.keyBtnDisabled,
-                    ]}
-                    activeOpacity={0.7}
-                    onPress={handleBackspace}
-                    disabled={keypadDisabled}
+                    style={styles.accountAction}
+                    onPress={openPinRecovery}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
                   >
-                    <Delete size={22} color={COLORS.putih} />
+                    <Lock size={15} color={COLORS.emas400} />
+                    <Text style={styles.accountActionText}>Lupa PIN?</Text>
                   </TouchableOpacity>
                 </View>
-              </View>
-
-              <View style={styles.accountActions}>
-                <TouchableOpacity
-                  style={styles.accountAction}
-                  onPress={handleLogoutConfirm}
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                >
-                  <LogOut size={15} color={COLORS.emas400} />
-                  <Text style={styles.accountActionText}>Ganti Akun</Text>
-                </TouchableOpacity>
-                <View style={styles.actionDivider} />
-                <TouchableOpacity
-                  style={styles.accountAction}
-                  onPress={openPinRecovery}
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                >
-                  <Lock size={15} color={COLORS.emas400} />
-                  <Text style={styles.accountActionText}>Lupa PIN?</Text>
-                </TouchableOpacity>
               </View>
             </View>
           ) : (
@@ -629,15 +633,24 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 22,
+    paddingTop: 0,
   },
   bioBodyBlock: {
     justifyContent: 'center',
   },
   pinSection: {
+    flex: 1,
     width: '100%',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 22,
+  },
+  pinPromptGroup: {
+    alignItems: 'center',
     gap: 12,
+  },
+  keypadActionsGroup: {
+    alignItems: 'center',
   },
   accountActions: {
     width: '100%',
@@ -698,8 +711,8 @@ const styles = StyleSheet.create({
     minHeight: 18,
   },
   keypad: {
-    marginTop: 24,
-    marginBottom: 14,
+    marginTop: 0,
+    marginBottom: 8,
     gap: 16,
   },
   keyRow: {
