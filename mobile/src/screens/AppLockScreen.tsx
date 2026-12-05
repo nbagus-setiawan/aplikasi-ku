@@ -36,12 +36,19 @@ export function AppLockScreen() {
   const [errorMsg, setErrorMsg] = useState('');
   const [verifyingBio, setVerifyingBio] = useState(false);
   const [verifyingPin, setVerifyingPin] = useState(false);
+  const [failedPinAttempts, setFailedPinAttempts] = useState(0);
+  const [lockUntil, setLockUntil] = useState<number | null>(null);
+  const [lockClock, setLockClock] = useState(Date.now());
   const [recoveryVisible, setRecoveryVisible] = useState(false);
   const [recoveryPassword, setRecoveryPassword] = useState('');
   const [newPin, setNewPin] = useState('');
   const [confirmNewPin, setConfirmNewPin] = useState('');
   const [recoveryError, setRecoveryError] = useState('');
   const [savingNewPin, setSavingNewPin] = useState(false);
+  const lockSeconds = lockUntil
+    ? Math.max(0, Math.ceil((lockUntil - lockClock) / 1000))
+    : 0;
+  const keypadDisabled = verifyingPin || lockSeconds > 0;
 
   const triggerBiometric = useCallback(async () => {
     if (verifyingBio || verifyingPin) return;
@@ -72,6 +79,26 @@ export function AppLockScreen() {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => sub.remove();
   }, []);
+
+  useEffect(() => {
+    if (lockUntil === null) return;
+
+    const updateCountdown = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((lockUntil - Date.now()) / 1000)
+      );
+      setLockClock(Date.now());
+      if (remaining === 0) {
+        setLockUntil(null);
+        setErrorMsg('');
+      }
+    };
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, [lockUntil]);
 
   useEffect(() => {
     let active = true;
@@ -116,7 +143,7 @@ export function AppLockScreen() {
   }, []);
 
   const handleDigitPress = (digit: string) => {
-    if (verifyingPin || pin.length >= 6) return;
+    if (keypadDisabled || pin.length >= 6) return;
     const next = pin + digit;
     setPin(next);
     setErrorMsg('');
@@ -129,13 +156,30 @@ export function AppLockScreen() {
             method: 'POST',
             body: { pin: next },
           });
+          setFailedPinAttempts(0);
+          setLockUntil(null);
           unlockApp();
         } catch (err) {
-          setErrorMsg(
-            err instanceof ApiError
-              ? err.message
-              : 'Gagal memeriksa PIN ke server. Periksa koneksi internet Anda.'
-          );
+          const incorrectPin =
+            err instanceof ApiError &&
+            err.status === 422 &&
+            err.errors?.pin?.some((message) => message === 'PIN tidak sesuai.');
+
+          if (incorrectPin) {
+            const attempts = failedPinAttempts + 1;
+            setFailedPinAttempts(attempts);
+            setErrorMsg(err.message);
+            if (attempts >= 3) {
+              const lockDurationSeconds = 60 + (attempts - 3) * 15;
+              setLockUntil(Date.now() + lockDurationSeconds * 1000);
+            }
+          } else {
+            setErrorMsg(
+              err instanceof ApiError
+                ? err.message
+                : 'Gagal memeriksa PIN ke server. Periksa koneksi internet Anda.'
+            );
+          }
           setPin('');
         } finally {
           setVerifyingPin(false);
@@ -145,7 +189,7 @@ export function AppLockScreen() {
   };
 
   const handleBackspace = () => {
-    if (verifyingPin) return;
+    if (keypadDisabled) return;
     setErrorMsg('');
     setPin((prev) => prev.slice(0, -1));
   };
@@ -222,6 +266,8 @@ export function AppLockScreen() {
       setRecoveryPassword('');
       setNewPin('');
       setConfirmNewPin('');
+      setFailedPinAttempts(0);
+      setLockUntil(null);
       unlockApp();
       Alert.alert('PIN Berhasil Diperbarui', 'PIN baru Anda sudah aktif.');
     } catch (err) {
@@ -290,7 +336,17 @@ export function AppLockScreen() {
               </View>
               <Text style={styles.promptText}>Masukkan PIN 6 Digit</Text>
 
-              {verifyingPin ? (
+              {lockSeconds > 0 ? (
+                <Text style={styles.errorText}>
+                  Terlalu banyak percobaan. Coba lagi dalam{' '}
+                  {`${Math.floor(lockSeconds / 60)
+                    .toString()
+                    .padStart(2, '0')}:${(lockSeconds % 60)
+                    .toString()
+                    .padStart(2, '0')}`}
+                  .
+                </Text>
+              ) : verifyingPin ? (
                 <Text style={[styles.errorText, { color: COLORS.emas400 }]}>
                   Memverifikasi PIN...
                 </Text>
@@ -306,9 +362,13 @@ export function AppLockScreen() {
                     {row.map((digit) => (
                       <TouchableOpacity
                         key={digit}
-                        style={styles.keyBtn}
+                        style={[
+                          styles.keyBtn,
+                          keypadDisabled && styles.keyBtnDisabled,
+                        ]}
                         activeOpacity={0.7}
                         onPress={() => handleDigitPress(digit)}
+                        disabled={keypadDisabled}
                       >
                         <Text style={styles.keyText}>{digit}</Text>
                       </TouchableOpacity>
@@ -330,17 +390,26 @@ export function AppLockScreen() {
                   )}
 
                   <TouchableOpacity
-                    style={styles.keyBtn}
+                    style={[
+                      styles.keyBtn,
+                      keypadDisabled && styles.keyBtnDisabled,
+                    ]}
                     activeOpacity={0.7}
                     onPress={() => handleDigitPress('0')}
+                    disabled={keypadDisabled}
                   >
                     <Text style={styles.keyText}>0</Text>
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.keyBtn, styles.keyBtnGhost]}
+                    style={[
+                      styles.keyBtn,
+                      styles.keyBtnGhost,
+                      keypadDisabled && styles.keyBtnDisabled,
+                    ]}
                     activeOpacity={0.7}
                     onPress={handleBackspace}
+                    disabled={keypadDisabled}
                   >
                     <Delete size={22} color={COLORS.putih} />
                   </TouchableOpacity>
@@ -655,6 +724,9 @@ const styles = StyleSheet.create({
   keyBtnGhost: {
     backgroundColor: 'transparent',
     borderColor: 'transparent',
+  },
+  keyBtnDisabled: {
+    opacity: 0.45,
   },
   keySpacer: {
     width: 60,
