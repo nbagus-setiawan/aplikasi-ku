@@ -1,0 +1,86 @@
+{
+  "expo": {
+    "name": "SAP",
+    "slug": "sap-sekretaris-al-falah-putra",
+    "version": "1.0.2",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#14532d"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "id.alfalahputra.sap",
+      "versionCode": 4,
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#149691",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-sharing",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Izinkan SAP menggunakan biometrik untuk login cepat."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/logo-pesantren.png",
+          "color": "#14532d"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Izinkan SAP mengakses galeri untuk foto profil dan data santri.",
+          "cameraPermission": "Izinkan SAP menggunakan kamera untuk mengambil foto."
+        }
+      ],
+      "expo-audio",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#14532d",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
+        }
+      ],
+      "./.build-plugins/withCmakeJobPool"
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ce7df1c1-addc-4a4d-b496-67ab02996de8"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ce7df1c1-addc-4a4d-b496-67ab02996de8"
+      }
+    },
+    "owner": "nandabagus"
+  }
+}
