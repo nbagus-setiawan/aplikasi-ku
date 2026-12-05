@@ -287,7 +287,7 @@ export function AppLockScreen() {
       style={[
         styles.container,
         {
-          paddingTop: Math.max(insets.top + 16, 32),
+          paddingTop: Math.max(insets.top + 38, 54),
           paddingBottom: Math.max(insets.bottom + 16, 24),
         },
       ]}
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
     color: COLORS.emas400,
   },
   userName: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: COLORS.putih,
     textAlign: 'center',
@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 15,
+    gap: 17,
   },
   dot: {
     width: 15,
@@ -712,12 +712,12 @@ const styles = StyleSheet.create({
   },
   keypad: {
     marginTop: 0,
-    marginBottom: 8,
+    marginBottom: 28,
     gap: 16,
   },
   keyRow: {
     flexDirection: 'row',
-    gap: 24,
+    gap: 28,
     justifyContent: 'center',
   },
   keyBtn: {
