@@ -17,7 +17,12 @@ import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, apiRequest } from '../services/apiClient';
-import { isBiometricEnabled } from '../services/storage';
+import {
+  clearPinLockState,
+  getPinLockState,
+  isBiometricEnabled,
+  savePinLockState,
+} from '../services/storage';
 import { COLORS, RADIUS } from '../theme/tokens';
 
 const KEYPAD_ROWS = [
@@ -99,27 +104,37 @@ export function AppLockScreen() {
       if (remaining === 0) {
         setLockUntil(null);
         setErrorMsg('');
+        void savePinLockState(failedPinAttempts, null);
       }
     };
 
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, [lockUntil]);
+  }, [lockUntil, failedPinAttempts]);
 
   useEffect(() => {
     let active = true;
     void (async () => {
       try {
-        const [bioOn, hasHw, enrolled] = await Promise.all([
+        const [bioOn, hasHw, enrolled, pinState] = await Promise.all([
           isBiometricEnabled(),
           LocalAuthentication.hasHardwareAsync(),
           LocalAuthentication.isEnrolledAsync(),
+          getPinLockState(),
         ]);
         const canBio = bioOn && hasHw && enrolled;
         if (!active) return;
 
         setBioActive(canBio);
+        if (pinState.failedAttempts > 0) {
+          setFailedPinAttempts(pinState.failedAttempts);
+        }
+        if (pinState.lockUntil && pinState.lockUntil > Date.now()) {
+          setLockUntil(pinState.lockUntil);
+          setLockClock(Date.now());
+          setErrorMsg('Terlalu banyak percobaan PIN. Silakan tunggu sebelum mencoba lagi.');
+        }
 
         // Jika tidak ada kunci yang aktif, langsung buka
         if (!pinActive && !canBio) {
@@ -165,21 +180,31 @@ export function AppLockScreen() {
           });
           setFailedPinAttempts(0);
           setLockUntil(null);
+          void clearPinLockState();
           unlockApp();
         } catch (err) {
           const incorrectPin =
             err instanceof ApiError &&
             err.status === 422 &&
             err.errors?.pin?.some((message) => message === 'PIN tidak sesuai.');
+          const rateLimited = err instanceof ApiError && err.status === 429;
 
-          if (incorrectPin) {
-            const attempts = failedPinAttempts + 1;
+          if (incorrectPin || rateLimited) {
+            const attempts = Math.max(failedPinAttempts + 1, rateLimited ? 3 : 0);
             setFailedPinAttempts(attempts);
-            setErrorMsg(err.message);
+            setErrorMsg(
+              rateLimited
+                ? 'Terlalu banyak percobaan PIN. Silakan tunggu beberapa saat.'
+                : err.message
+            );
+            let nextLockUntil = lockUntil;
             if (attempts >= 3) {
               const lockDurationSeconds = 60 + (attempts - 3) * 15;
-              setLockUntil(Date.now() + lockDurationSeconds * 1000);
+              nextLockUntil = Date.now() + lockDurationSeconds * 1000;
+              setLockUntil(nextLockUntil);
+              setLockClock(Date.now());
             }
+            void savePinLockState(attempts, nextLockUntil);
           } else {
             setErrorMsg(
               err instanceof ApiError
@@ -211,6 +236,7 @@ export function AppLockScreen() {
           text: 'Ganti Akun',
           style: 'destructive',
           onPress: () => {
+            void clearPinLockState();
             void logout();
           },
         },
@@ -275,6 +301,7 @@ export function AppLockScreen() {
       setConfirmNewPin('');
       setFailedPinAttempts(0);
       setLockUntil(null);
+      void clearPinLockState();
       unlockApp();
       Alert.alert('PIN Berhasil Diperbarui', 'PIN baru Anda sudah aktif.');
     } catch (err) {
@@ -518,6 +545,23 @@ export function AppLockScreen() {
                 <Text style={styles.retryBioText}>
                   {verifyingBio ? 'Memindai...' : 'Buka dengan Sidik Jari'}
                 </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 7,
+                  paddingVertical: 10,
+                  paddingHorizontal: 16,
+                  marginTop: 4,
+                }}
+                onPress={handleLogoutConfirm}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+              >
+                <LogOut size={15} color="rgba(255,255,255,0.88)" />
+                <Text style={styles.accountActionText}>Ganti Akun</Text>
               </TouchableOpacity>
             </View>
           )}

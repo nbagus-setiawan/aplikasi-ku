@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AbsensiSholat;
 use App\Models\Agenda;
 use App\Models\Arsip;
-use App\Models\BantuanPesan;
 use App\Models\KasTransaksi;
 use App\Models\KategoriSurat;
 use App\Models\LaporanBulanan;
@@ -258,37 +257,6 @@ class DashboardController extends Controller
                     'subjudul' => "{$pengirim} ({$peran}) • Periode {$periode}",
                     'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
                     'status' => $lap->status,
-                    'sort_ts' => $dt ? $dt->timestamp : 0,
-                ];
-            }
-        }
-
-        // 2. Pesan Bantuan Masuk
-        if (Schema::hasTable('bantuan_pesans') && $user) {
-            $bantuanQuery = BantuanPesan::with('user:id,name,role')
-                ->latest('created_at');
-
-            if ($isAdminSuper) {
-                $bantuanQuery->where('is_from_admin', false);
-            } else {
-                $bantuanQuery->where('user_id', $user->id)->where('is_from_admin', true);
-            }
-
-            foreach ($bantuanQuery->take($perSource)->get() as $pesan) {
-                $dt = $pesan->created_at;
-                $pengirim = $isAdminSuper
-                    ? ($pesan->user?->name ?? 'Pengguna')
-                    : 'Admin Super (Sekretaris)';
-
-                $items[] = [
-                    'uid' => 'bantuan-' . $pesan->id,
-                    'target_id' => $pesan->user_id,
-                    'tipe' => 'bantuan',
-                    'label_tipe' => 'Pesan',
-                    'judul' => $pesan->pesan !== '' ? Str::limit($pesan->pesan, 60) : '🎤 Pesan suara',
-                    'subjudul' => "Pesan dari {$pengirim}",
-                    'waktu' => $dt ? $dt->format('d-m-Y H:i') : '-',
-                    'status' => $pesan->is_read ? 'dibaca' : 'baru',
                     'sort_ts' => $dt ? $dt->timestamp : 0,
                 ];
             }

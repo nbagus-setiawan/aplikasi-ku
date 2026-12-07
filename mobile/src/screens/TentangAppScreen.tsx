@@ -203,7 +203,7 @@ export function TentangAppScreen() {
 
         <View style={styles.card}>
           <Text style={styles.secTitle}>Pengembang Aplikasi</Text>
-          <Text style={styles.developerName}>Tim Jakastra Official</Text>
+          <Text style={styles.developerName}>Jakastra Official</Text>
           <Text style={styles.secBody}>
             Mengembangkan SAP untuk mendukung layanan digital Sekretariat Al-Falah Putra.
           </Text>

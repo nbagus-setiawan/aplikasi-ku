@@ -27,5 +27,10 @@ versi.json
 /mobile/.expo/
 /mobile/android/
 /mobile/ios/
+/mobile/dist/
+/mobile/.build-plugins/
+/mobile/credentials.json
+/mobile/credentials/
+*.jks
 /mobile/.env
 /mobile/.env.*

@@ -530,13 +530,15 @@ export function AbsensiSholatAdminScreen() {
               {data ? `${data.stats.petugas_aktif} petugas aktif • ${data.tanggal_terpilih_formatted}` : 'Memuat data...'}
             </Text>
           </View>
-          <TouchableOpacity
-            style={styles.korlapQuickBtn}
-            onPress={() => navigation.navigate('AbsensiKorlap')}
-          >
-            <CheckSquare size={14} color={COLORS.hijau900} />
-            <Text style={styles.korlapQuickText}>Isi Presensi</Text>
-          </TouchableOpacity>
+          {canManageAbsensi ? (
+            <TouchableOpacity
+              style={styles.korlapQuickBtn}
+              onPress={() => navigation.navigate('AbsensiKorlap')}
+            >
+              <CheckSquare size={14} color={COLORS.hijau900} />
+              <Text style={styles.korlapQuickText}>Isi Presensi</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
       </LinearGradient>

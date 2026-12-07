@@ -265,3 +265,8 @@ Skrip memeriksa OS, JDK 17, Android SDK, credential, dan keystore; memperbarui `
 Buka kedua tautan berikut di browser dan pastikan keduanya dapat diakses lewat **HTTPS** (status `200 OK`):
 - `https://ponpesalfalahputak.my.id/app/versi.json` (tampil JSON versi terbaru & catatan)
 - `https://ponpesalfalahputak.my.id/app/aplikasi-v<versi>.apk` (file APK terunduh normal)
+
+
+UNTUK RILIS : ./rilis-native 1.0.4 "PeSAN RILIS"
+
+UNTUK UPDATE : ./update-aplikasi "PeSAN UPDATE"

@@ -179,6 +179,11 @@ class FaseGApiTest extends TestCase
 
         $this->asToken($ketuaToken)->get("/api/v1/laporan-bulanan/{$id}/lampiran")
             ->assertOk();
+
+        // Sekretaris (admin_super) dapat menghapus laporan meskipun sudah disetujui
+        $this->asToken($adminToken)->deleteJson("/api/v1/laporan-bulanan/{$id}")
+            ->assertOk()
+            ->assertJsonPath('success', true);
     }
 
     public function test_bantuan_chat_and_custom_403_svg_view(): void
@@ -277,7 +282,7 @@ class FaseGApiTest extends TestCase
 
         $aktivitas = collect($res->json('aktivitas_terbaru'));
         $this->assertTrue($aktivitas->contains('tipe', 'laporan_bulanan'));
-        $this->assertTrue($aktivitas->contains('tipe', 'bantuan'));
+        $this->assertFalse($aktivitas->contains('tipe', 'bantuan'));
 
         $this->asToken($adminToken)->getJson('/api/v1/dashboard?limit_aktivitas=30')
             ->assertOk()

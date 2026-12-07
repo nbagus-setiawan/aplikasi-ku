@@ -685,6 +685,7 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             if ($koordinatorId !== null) {
                 $this->upsertLogRecord($koordinatorId, $today, $namaSholat, [
                     'koordinator_id' => $koordinatorId,
+                    'koordinator_user_id' => $koordinatorUserId,
                     'pencatat_user_id' => $request->user()->id,
                     'jam_absen' => $jamAbsen,
                     'status' => 'hadir',
