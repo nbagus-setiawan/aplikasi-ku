@@ -10,6 +10,8 @@ import {
   SweetAlertHost,
   installGlobalSweetAlert,
 } from './src/components/SweetAlert';
+import { ApkUpdateModal } from './src/components/ApkUpdateModal';
+import { cleanupCachedUpdateApk } from './src/services/apkUpdater';
 
 installGlobalSweetAlert();
 
@@ -27,6 +29,7 @@ export default function App() {
   useCekVersiNative();
 
   useEffect(() => {
+    void cleanupCachedUpdateApk();
     if (__DEV__ || !Updates.isEnabled) return;
     void (async () => {
       try {
@@ -47,6 +50,7 @@ export default function App() {
         <StatusBar style="light" />
         <AppNavigator />
         <SweetAlertHost />
+        <ApkUpdateModal />
       </AuthProvider>
     </SafeAreaProvider>
   );

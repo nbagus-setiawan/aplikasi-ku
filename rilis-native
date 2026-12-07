@@ -205,10 +205,12 @@ const app = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
 const versionCode = app.expo?.android?.versionCode;
 process.stdout.write(String(Number.isInteger(versionCode) ? versionCode : 2));
 ' "$APP_JSON")"
+NEW_VERSION_CODE=$((ORIGINAL_VERSION_CODE + 1))
+echo "Menaikkan versionCode Android: ${ORIGINAL_VERSION_CODE} -> ${NEW_VERSION_CODE}"
 
 node -e '
 const fs = require("fs");
-const [appPath, easPath, version, pluginPath] = process.argv.slice(1);
+const [appPath, easPath, version, versionCodeStr, pluginPath] = process.argv.slice(1);
 const app = JSON.parse(fs.readFileSync(appPath, "utf8"));
 const eas = JSON.parse(fs.readFileSync(easPath, "utf8"));
 
@@ -221,9 +223,7 @@ if (version.startsWith("0.")) {
   delete app.expo.extra.releaseChannel;
 }
 app.expo.android = app.expo.android || {};
-if (!Number.isInteger(app.expo.android.versionCode)) {
-  app.expo.android.versionCode = 2;
-}
+app.expo.android.versionCode = Number(versionCodeStr);
 app.expo.plugins = app.expo.plugins || [];
 if (!Array.isArray(app.expo.plugins)) {
   throw new Error("Konfigurasi expo.plugins harus berupa array.");
@@ -244,7 +244,7 @@ eas.build.production.android.buildType = "apk";
 
 fs.writeFileSync(appPath, JSON.stringify(app, null, 2) + "\n", "utf8");
 fs.writeFileSync(easPath, JSON.stringify(eas, null, 2) + "\n", "utf8");
-' "$APP_JSON" "$EAS_JSON" "$VERSI" "./.build-plugins/withCmakeJobPool"
+' "$APP_JSON" "$EAS_JSON" "$VERSI" "$NEW_VERSION_CODE" "./.build-plugins/withCmakeJobPool"
 
 echo "=== 2/4 Menjalankan EAS Build Android secara lokal (profile: production, APK) ==="
 cd "$MOBILE_DIR"
@@ -283,8 +283,9 @@ fi
 
 APK_BADGING="$("$AAPT" dump badging "$APK_PATH" 2>/dev/null)"
 if ! grep -Fq "name='id.alfalahputra.sap'" <<< "$APK_BADGING" ||
-   ! grep -Fq "versionName='$VERSI'" <<< "$APK_BADGING"; then
-  echo "Error: Package atau versi APK hasil build tidak sesuai konfigurasi."
+   ! grep -Fq "versionName='$VERSI'" <<< "$APK_BADGING" ||
+   ! grep -Fq "versionCode='$NEW_VERSION_CODE'" <<< "$APK_BADGING"; then
+  echo "Error: Package, versionName, atau versionCode APK hasil build tidak sesuai konfigurasi."
   exit 1
 fi
 

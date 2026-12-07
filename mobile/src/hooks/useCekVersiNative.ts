@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Alert, AppState, Linking, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { URL_VERSI } from '../config';
+import { startInAppApkUpdate } from '../services/apkUpdater';
 
 export interface VersiServerPayload {
   versiTerbaru: string;
@@ -132,7 +133,7 @@ export function tampilkanDialogVersiNative(
   status: StatusVersiNative,
   onPressUpdate?: () => void
 ): void {
-  const { data, versiSekarang, wajib } = status;
+  const { data, wajib } = status;
   const pesanCatatan = data.catatan?.trim()
     ? `${data.catatan.trim()}\n\n`
     : '';
@@ -150,8 +151,10 @@ export function tampilkanDialogVersiNative(
         {
           text: 'Update sekarang',
           onPress: () => {
-            onPressUpdate?.();
-            void Linking.openURL(data.linkUnduh).catch(() => undefined);
+            void startInAppApkUpdate(data.linkUnduh, {
+              wajib: true,
+              onSettled: onPressUpdate,
+            });
           },
         },
       ],
@@ -168,8 +171,10 @@ export function tampilkanDialogVersiNative(
       {
         text: 'Update sekarang',
         onPress: () => {
-          onPressUpdate?.();
-          void Linking.openURL(data.linkUnduh).catch(() => undefined);
+          void startInAppApkUpdate(data.linkUnduh, {
+            wajib: false,
+            onSettled: onPressUpdate,
+          });
         },
       },
     ],
