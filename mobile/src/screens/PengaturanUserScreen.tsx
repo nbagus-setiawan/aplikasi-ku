@@ -33,7 +33,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 import {
   fetchVersiNativeStatus,
+  getFormattedAppVersion,
   getInstalledAppVersion,
+  getReleaseStage,
   tampilkanDialogVersiNative,
 } from '../hooks/useCekVersiNative';
 import { apiRequest } from '../services/apiClient';
@@ -49,6 +51,8 @@ export function PengaturanUserScreen() {
 
   const isAdminSuper = user?.role === 'admin_super';
   const appVersion = getInstalledAppVersion();
+  const releaseStage = getReleaseStage();
+  const formattedVersion = getFormattedAppVersion(true);
 
   const handleCheckUpdate = async () => {
     if (checkingUpdate) return;
@@ -93,7 +97,7 @@ export function PengaturanUserScreen() {
 
       Alert.alert(
         'Sudah Versi Terbaru',
-        `Aplikasi SAP Anda sudah menggunakan versi terbaru (v${appVersion}).`
+        `Aplikasi SAP Anda sudah menggunakan versi terbaru (${formattedVersion}).`
       );
     } catch {
       Alert.alert(
@@ -376,7 +380,14 @@ export function PengaturanUserScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.menuTitle}>Tentang SAP</Text>
-              <Text style={styles.menuSub}>Versi {appVersion}</Text>
+              <View style={styles.inlineVersionRow}>
+                <Text style={styles.menuSub}>Versi {appVersion}</Text>
+                {releaseStage ? (
+                  <View style={styles.betaPill}>
+                    <Text style={styles.betaPillText}>{releaseStage}</Text>
+                  </View>
+                ) : null}
+              </View>
             </View>
             <ChevronRight size={17} color={COLORS.tintaLembut} />
           </TouchableOpacity>
@@ -401,7 +412,7 @@ export function PengaturanUserScreen() {
               <Text style={styles.menuSub}>
                 {checkingUpdate
                   ? 'Sedang memeriksa pembaruan...'
-                  : `Versi terpasang: v${appVersion} • Ketuk untuk cek update`}
+                  : `Versi terpasang: ${formattedVersion} • Ketuk untuk cek update`}
               </Text>
             </View>
             <ChevronRight size={17} color={COLORS.tintaLembut} />
@@ -417,9 +428,14 @@ export function PengaturanUserScreen() {
           <Text style={styles.logoutText}>Keluar dari Akun</Text>
         </TouchableOpacity>
 
-        <Text style={styles.versionText}>
-          SAP • Versi {appVersion}
-        </Text>
+        <View style={styles.footerVersionWrap}>
+          <Text style={styles.versionText}>SAP • v{appVersion}</Text>
+          {releaseStage ? (
+            <View style={styles.betaPill}>
+              <Text style={styles.betaPillText}>{releaseStage}</Text>
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
     </View>
   );
@@ -603,11 +619,38 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logoutText: { color: COLORS.bahaya, fontSize: 13.5, fontWeight: '800' },
-  versionText: {
+  inlineVersionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: 2,
+  },
+  footerVersionWrap: {
     marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  betaPill: {
+    backgroundColor: COLORS.emas100,
+    borderWidth: 1,
+    borderColor: '#e7c864',
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
+    borderRadius: 999,
+  },
+  betaPillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: COLORS.emas800,
+    letterSpacing: 0.8,
+  },
+  versionText: {
     textAlign: 'center',
-    fontSize: 11,
+    fontSize: 11.5,
     color: COLORS.tintaLembut,
-    fontWeight: '600',
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
 });

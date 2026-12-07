@@ -2,7 +2,7 @@
   "expo": {
     "name": "SAP",
     "slug": "sap-sekretaris-al-falah-putra",
-    "version": "1.0.4",
+    "version": "0.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "id.alfalahputra.sap",
-      "versionCode": 7,
+      "versionCode": 8,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#149691",
@@ -77,6 +77,7 @@
       "url": "https://u.expo.dev/ce7df1c1-addc-4a4d-b496-67ab02996de8"
     },
     "extra": {
+      "releaseChannel": "BETA",
       "eas": {
         "projectId": "ce7df1c1-addc-4a4d-b496-67ab02996de8"
       }

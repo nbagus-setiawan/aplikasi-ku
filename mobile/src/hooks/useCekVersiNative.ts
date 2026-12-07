@@ -21,7 +21,24 @@ export interface StatusVersiNative {
  * Ambil versi aplikasi saat ini dari app.json (Constants.expoConfig.version).
  */
 export function getInstalledAppVersion(): string {
-  return Constants.expoConfig?.version?.trim() || '1.0.0';
+  return Constants.expoConfig?.version?.trim() || '0.0.1';
+}
+
+export function getReleaseStage(): string | null {
+  const extra = Constants.expoConfig?.extra as Record<string, unknown> | undefined;
+  const rawChannel =
+    typeof extra?.releaseChannel === 'string' ? extra.releaseChannel.trim() : '';
+  if (rawChannel) {
+    return rawChannel.toUpperCase();
+  }
+  return getInstalledAppVersion().startsWith('0.') ? 'BETA' : null;
+}
+
+export function getFormattedAppVersion(includeV = true): string {
+  const version = getInstalledAppVersion();
+  const stage = getReleaseStage();
+  const prefix = includeV ? 'v' : '';
+  return stage ? `${prefix}${version} ${stage}` : `${prefix}${version}`;
 }
 
 /**
@@ -119,7 +136,11 @@ export function tampilkanDialogVersiNative(
   const pesanCatatan = data.catatan?.trim()
     ? `${data.catatan.trim()}\n\n`
     : '';
-  const pesan = `${pesanCatatan}Versi terpasang: v${versiSekarang}\nVersi terbaru: v${data.versiTerbaru}`;
+  const terpasangLabel = getFormattedAppVersion(true);
+  const terbaruLabel = data.versiTerbaru.startsWith('0.')
+    ? `v${data.versiTerbaru} BETA`
+    : `v${data.versiTerbaru}`;
+  const pesan = `${pesanCatatan}Versi terpasang: ${terpasangLabel}\nVersi terbaru: ${terbaruLabel}`;
 
   if (wajib) {
     Alert.alert(

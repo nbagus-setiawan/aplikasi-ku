@@ -214,6 +214,12 @@ const eas = JSON.parse(fs.readFileSync(easPath, "utf8"));
 
 app.expo = app.expo || {};
 app.expo.version = version;
+app.expo.extra = app.expo.extra || {};
+if (version.startsWith("0.")) {
+  app.expo.extra.releaseChannel = "BETA";
+} else {
+  delete app.expo.extra.releaseChannel;
+}
 app.expo.android = app.expo.android || {};
 if (!Number.isInteger(app.expo.android.versionCode)) {
   app.expo.android.versionCode = 2;
@@ -316,6 +322,20 @@ fi
 
 if [ -z "$VERSI_MIN" ]; then
   VERSI_MIN="$VERSI"
+elif [ -z "${VERSI_MINIMUM:-}" ]; then
+  VERSI_MIN="$(node -e '
+const [minVer, targetVer] = process.argv.slice(1);
+const parse = (v) => v.split(".").map((n) => parseInt(n, 10) || 0);
+const a = parse(minVer);
+const b = parse(targetVer);
+for (let i = 0; i < 3; i++) {
+  if ((a[i] || 0) !== (b[i] || 0)) {
+    process.stdout.write((a[i] || 0) > (b[i] || 0) ? targetVer : minVer);
+    process.exit(0);
+  }
+}
+process.stdout.write(minVer);
+' "$VERSI_MIN" "$VERSI")"
 fi
 
 node -e '

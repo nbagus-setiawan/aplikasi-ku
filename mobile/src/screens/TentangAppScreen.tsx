@@ -29,7 +29,10 @@ import {
   Wallet,
 } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
-import { getInstalledAppVersion } from '../hooks/useCekVersiNative';
+import {
+  getInstalledAppVersion,
+  getReleaseStage,
+} from '../hooks/useCekVersiNative';
 import { apiRequest } from '../services/apiClient';
 import { COLORS, RADIUS, SPACING } from '../theme/tokens';
 
@@ -180,7 +183,12 @@ export function TentangAppScreen() {
           <Text style={styles.brandSub}>Sekretariat Al-Falah Putra</Text>
 
           <View style={styles.versionPill}>
-            <Text style={styles.versionText}>Versi {getInstalledAppVersion()}</Text>
+            <Text style={styles.versionText}>v{getInstalledAppVersion()}</Text>
+            {getReleaseStage() ? (
+              <View style={styles.betaBadge}>
+                <Text style={styles.betaBadgeText}>{getReleaseStage()}</Text>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.trustRow}>
@@ -413,13 +421,36 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   versionPill: {
-    marginTop: 6,
-    backgroundColor: COLORS.emas400,
-    paddingHorizontal: 14,
-    paddingVertical: 5,
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.5)',
+    paddingLeft: 13,
+    paddingRight: 5,
+    paddingVertical: 4,
     borderRadius: RADIUS.full,
   },
-  versionText: { fontSize: 11.5, fontWeight: '800', color: COLORS.hijau900 },
+  versionText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.putih,
+    letterSpacing: 0.4,
+  },
+  betaBadge: {
+    backgroundColor: COLORS.emas400,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: RADIUS.full,
+  },
+  betaBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: COLORS.hijau900,
+    letterSpacing: 1.1,
+  },
   trustRow: {
     marginTop: 10,
     flexDirection: 'row',

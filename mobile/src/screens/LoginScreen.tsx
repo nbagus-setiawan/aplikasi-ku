@@ -15,6 +15,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { ArrowRight, Check, Eye, EyeOff, Fingerprint, Lock, Mail } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
+import {
+  getInstalledAppVersion,
+  getReleaseStage,
+} from '../hooks/useCekVersiNative';
 import { ApiError } from '../services/apiClient';
 import {
   getBiometricCredentials,
@@ -263,6 +267,56 @@ export function LoginScreen() {
             Khusus Pengurus Resmi Pondok Pesantren Al Falah Putra.{'\n'}
             Akun dibuat oleh Admin Super (Sekretaris).
           </Text>
+
+          <View
+            style={{
+              alignSelf: 'center',
+              marginTop: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 11,
+              paddingVertical: 4,
+              borderRadius: RADIUS.full,
+              backgroundColor: COLORS.putih,
+              borderWidth: 1,
+              borderColor: COLORS.garis,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '700',
+                color: COLORS.tintaLembut,
+                letterSpacing: 0.3,
+              }}
+            >
+              SAP v{getInstalledAppVersion()}
+            </Text>
+            {getReleaseStage() ? (
+              <View
+                style={{
+                  backgroundColor: COLORS.emas100,
+                  borderWidth: 1,
+                  borderColor: '#e7c864',
+                  paddingHorizontal: 7,
+                  paddingVertical: 1.5,
+                  borderRadius: RADIUS.full,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 9.5,
+                    fontWeight: '800',
+                    color: COLORS.emas800,
+                    letterSpacing: 0.8,
+                  }}
+                >
+                  {getReleaseStage()}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

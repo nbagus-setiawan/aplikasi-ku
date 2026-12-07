@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { Text } from '../components/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
+import { getFormattedAppVersion } from '../hooks/useCekVersiNative';
 import { COLORS, RADIUS } from '../theme/tokens';
 
 export function SplashAnimatedScreen() {
@@ -132,6 +133,17 @@ export function SplashAnimatedScreen() {
           />
         </View>
         <Text style={styles.footerText}>Pondok Pesantren Al Falah Putra</Text>
+        <Text
+          style={{
+            marginTop: 6,
+            color: 'rgba(242, 193, 78, 0.82)',
+            fontSize: 10.5,
+            fontWeight: '700',
+            letterSpacing: 1.2,
+          }}
+        >
+          {getFormattedAppVersion(true).toUpperCase()}
+        </Text>
       </View>
     </LinearGradient>
   );
