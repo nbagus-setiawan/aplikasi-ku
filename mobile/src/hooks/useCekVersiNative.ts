@@ -134,14 +134,10 @@ export function tampilkanDialogVersiNative(
   onPressUpdate?: () => void
 ): void {
   const { data, wajib } = status;
-  const pesanCatatan = data.catatan?.trim()
-    ? `${data.catatan.trim()}\n\n`
-    : '';
-  const terpasangLabel = getFormattedAppVersion(true);
   const terbaruLabel = data.versiTerbaru.startsWith('0.')
     ? `v${data.versiTerbaru} BETA`
     : `v${data.versiTerbaru}`;
-  const pesan = `${pesanCatatan}Versi terpasang: ${terpasangLabel}\nVersi terbaru: ${terbaruLabel}`;
+  const pesan = `Versi terbaru: ${terbaruLabel}`;
 
   if (wajib) {
     Alert.alert(
@@ -149,7 +145,7 @@ export function tampilkanDialogVersiNative(
       pesan,
       [
         {
-          text: 'Update sekarang',
+          text: 'Perbarui',
           onPress: () => {
             void startInAppApkUpdate(data.linkUnduh, {
               wajib: true,
@@ -169,7 +165,7 @@ export function tampilkanDialogVersiNative(
     [
       { text: 'Nanti', style: 'cancel' },
       {
-        text: 'Update sekarang',
+        text: 'Perbarui',
         onPress: () => {
           void startInAppApkUpdate(data.linkUnduh, {
             wajib: false,

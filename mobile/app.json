@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "id.alfalahputra.sap",
-      "versionCode": 8,
+      "versionCode": 9,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#149691",

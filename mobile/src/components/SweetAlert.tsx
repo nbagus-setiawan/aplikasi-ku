@@ -322,6 +322,9 @@ export function SweetAlertHost() {
                   onPress={() => closeCurrent(btn.onPress)}
                 >
                   <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                     style={[
                       styles.btnText,
                       isCancel ? styles.btnCancelText : styles.btnConfirmText,
@@ -396,8 +399,9 @@ const styles = StyleSheet.create({
   },
   btn: {
     minWidth: 112,
-    paddingVertical: 12,
-    paddingHorizontal: 18,
+    minHeight: 44,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
     borderRadius: RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -420,6 +424,7 @@ const styles = StyleSheet.create({
   btnText: {
     fontSize: 13.5,
     fontWeight: '800',
+    textAlign: 'center',
   },
   btnConfirmText: {
     color: COLORS.putih,
