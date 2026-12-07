@@ -28,7 +28,6 @@ versi.json
 /mobile/android/
 /mobile/ios/
 /mobile/dist/
-/mobile/.build-plugins/
 /mobile/credentials.json
 /mobile/credentials/
 *.jks

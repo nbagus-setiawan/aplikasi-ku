@@ -239,6 +239,7 @@ eas.cli.appVersionSource = "local";
 eas.build = eas.build || {};
 eas.build.production = eas.build.production || {};
 eas.build.production.credentialsSource = "local";
+delete eas.build.production.autoIncrement;
 eas.build.production.android = eas.build.production.android || {};
 eas.build.production.android.buildType = "apk";
 
