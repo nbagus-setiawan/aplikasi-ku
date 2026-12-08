@@ -12,6 +12,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -547,19 +548,29 @@ export function AbsensiSholatAdminScreen() {
         <View style={styles.topOverlap}>
           <View style={styles.summaryBar}>
             <View style={styles.summaryCell}>
-              <Text style={[styles.summaryNum, { color: COLORS.hijau800 }]}>
-                {data.stats.petugas_aktif}
-              </Text>
+              <AnimatedNumber
+                value={data.stats.petugas_aktif}
+                duration={800}
+                style={[styles.summaryNum, { color: COLORS.hijau800 }]}
+              />
               <Text style={styles.summaryLabel}>Petugas Aktif</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryCell}>
-              <Text style={[styles.summaryNum, { color: '#16a34a' }]}>{totalHadir}</Text>
+              <AnimatedNumber
+                value={totalHadir}
+                duration={800}
+                style={[styles.summaryNum, { color: '#16a34a' }]}
+              />
               <Text style={styles.summaryLabel}>Total Hadir</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View style={styles.summaryCell}>
-              <Text style={[styles.summaryNum, { color: COLORS.bahaya }]}>{totalAlfa}</Text>
+              <AnimatedNumber
+                value={totalAlfa}
+                duration={800}
+                style={[styles.summaryNum, { color: COLORS.bahaya }]}
+              />
               <Text style={styles.summaryLabel}>Total Alfa</Text>
             </View>
           </View>

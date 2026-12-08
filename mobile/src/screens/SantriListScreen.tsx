@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   useFocusEffect,
@@ -338,16 +339,22 @@ export function SantriListScreen() {
       <View style={styles.topOverlap}>
         <View style={styles.summaryBar}>
           <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: COLORS.hijau800 }]}>
-              {totalAktif}
-            </Text>
+            <AnimatedNumber
+              value={totalAktif}
+              duration={850}
+              style={[styles.summaryNum, { color: COLORS.hijau800 }]}
+            />
             <Text style={styles.summaryLabel}>Santri Aktif</Text>
           </View>
 
           <View style={styles.summaryDivider} />
 
           <View style={styles.summaryCell}>
-            <Text style={styles.summaryNum}>{totalSemua}</Text>
+            <AnimatedNumber
+              value={totalSemua}
+              duration={850}
+              style={styles.summaryNum}
+            />
             <Text style={styles.summaryLabel}>Total Terdata</Text>
           </View>
 
@@ -355,9 +362,11 @@ export function SantriListScreen() {
 
           {groupByAsrama ? (
             <View style={styles.summaryCell}>
-              <Text style={[styles.summaryNum, { color: COLORS.emas800 }]}>
-                {kamarGroups.length}
-              </Text>
+              <AnimatedNumber
+                value={kamarGroups.length}
+                duration={800}
+                style={[styles.summaryNum, { color: COLORS.emas800 }]}
+              />
               <Text style={styles.summaryLabel}>Total Asrama</Text>
             </View>
           ) : (

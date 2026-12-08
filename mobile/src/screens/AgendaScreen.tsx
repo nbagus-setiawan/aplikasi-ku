@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -432,7 +433,11 @@ export function AgendaScreen() {
             onPress={() => setStatusFilter('')}
             activeOpacity={0.75}
           >
-            <Text style={styles.summaryNum}>{stats.total}</Text>
+            <AnimatedNumber
+              value={stats.total}
+              duration={800}
+              style={styles.summaryNum}
+            />
             <Text style={styles.summaryLabel}>Total Agenda</Text>
           </TouchableOpacity>
 
@@ -448,9 +453,11 @@ export function AgendaScreen() {
             }
             activeOpacity={0.75}
           >
-            <Text style={[styles.summaryNum, { color: COLORS.hijau800 }]}>
-              {stats.berjalan}
-            </Text>
+            <AnimatedNumber
+              value={stats.berjalan}
+              duration={800}
+              style={[styles.summaryNum, { color: COLORS.hijau800 }]}
+            />
             <Text style={styles.summaryLabel}>Berjalan</Text>
           </TouchableOpacity>
 
@@ -466,9 +473,11 @@ export function AgendaScreen() {
             }
             activeOpacity={0.75}
           >
-            <Text style={[styles.summaryNum, { color: COLORS.emas800 }]}>
-              {stats.draft}
-            </Text>
+            <AnimatedNumber
+              value={stats.draft}
+              duration={800}
+              style={[styles.summaryNum, { color: COLORS.emas800 }]}
+            />
             <Text style={styles.summaryLabel}>Draft</Text>
           </TouchableOpacity>
         </View>

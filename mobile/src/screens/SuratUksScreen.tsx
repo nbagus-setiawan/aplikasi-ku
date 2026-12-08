@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -315,27 +316,32 @@ export function SuratUksScreen() {
       <View style={styles.topOverlap}>
         <View style={styles.summaryBar}>
           <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: COLORS.hijau800 }]}>
-              {stats?.total_sisa_stok ?? 0}
-            </Text>
+            <AnimatedNumber
+              value={stats?.total_sisa_stok ?? 0}
+              duration={800}
+              style={[styles.summaryNum, { color: COLORS.hijau800 }]}
+            />
             <Text style={styles.summaryLabel}>Stok Tersedia</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: COLORS.emas800 }]}>
-              {(stats as any)?.total_terjual ?? items.filter((i) => i.status === 'terjual').length}
-            </Text>
+            <AnimatedNumber
+              value={(stats as any)?.total_terjual ?? items.filter((i) => i.status === 'terjual').length}
+              duration={800}
+              style={[styles.summaryNum, { color: COLORS.emas800 }]}
+            />
             <Text style={styles.summaryLabel}>Sedang Izin</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryCell}>
-            <Text
+            <AnimatedNumber
+              value={stats?.total_kas_lunas ?? 0}
+              duration={950}
+              format={formatRupiah}
               style={[styles.summaryNum, { fontSize: 13.5, color: COLORS.tinta }]}
               numberOfLines={1}
               adjustsFontSizeToFit
-            >
-              Rp {(stats?.total_kas_lunas ?? 0).toLocaleString('id-ID')}
-            </Text>
+            />
             <Text style={styles.summaryLabel}>Total Lunas</Text>
           </View>
         </View>

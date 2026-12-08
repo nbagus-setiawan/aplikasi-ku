@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { NavigationContext } from '@react-navigation/native';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { StyleProp, TextStyle } from 'react-native';
+import { useAuth } from '../context/AuthContext';
 import { Text } from './Typography';
 
 export function formatRupiah(value: number): string {
@@ -21,33 +23,72 @@ interface AnimatedNumberProps {
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
   adjustsFontSizeToFit?: boolean;
+  replayOnFocus?: boolean;
 }
 
 /**
- * Komponen teks angka dengan animasi hitung naik/turun halus (ease-out cubic).
+ * Komponen teks angka dengan animasi hitung naik/turun halus (ease-out quartic).
+ * Menunggu AppLock terbuka dan otomatis memutar ulang hitung naik saat layar difokuskan.
  */
 export function AnimatedNumber({
   value,
-  duration = 800,
+  duration = 900,
   format = formatAngka,
   style,
   numberOfLines,
   adjustsFontSizeToFit,
+  replayOnFocus = true,
 }: AnimatedNumberProps) {
+  const { isLocked } = useAuth();
+  const navigation = useContext(NavigationContext);
   const target = Number.isFinite(value) ? value : 0;
   const [displayValue, setDisplayValue] = useState<number>(0);
+  const [focusNonce, setFocusNonce] = useState<number>(0);
+
   const currentRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
+  const prevLockedRef = useRef<boolean>(isLocked);
+  const prevFocusNonceRef = useRef<number>(0);
 
   useEffect(() => {
-    const startVal = currentRef.current;
-    if (startVal === target) {
+    if (!replayOnFocus || !navigation || typeof navigation.addListener !== 'function') {
       return;
     }
+    const unsub = navigation.addListener('focus', () => {
+      setFocusNonce((n) => n + 1);
+    });
+    return unsub;
+  }, [navigation, replayOnFocus]);
 
+  useEffect(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+
+    if (isLocked) {
+      prevLockedRef.current = true;
+      currentRef.current = 0;
+      setDisplayValue(0);
+      return;
+    }
+
+    const justUnlocked = prevLockedRef.current && !isLocked;
+    prevLockedRef.current = false;
+
+    const focusChanged = prevFocusNonceRef.current !== focusNonce;
+    prevFocusNonceRef.current = focusNonce;
+
+    const shouldResetToZero = justUnlocked || focusChanged;
+    const startVal = shouldResetToZero ? 0 : currentRef.current;
+
+    if (shouldResetToZero) {
+      currentRef.current = 0;
+      setDisplayValue(0);
+    }
+
+    if (startVal === target) {
+      return;
     }
 
     if (duration <= 0) {
@@ -62,8 +103,8 @@ export function AnimatedNumber({
     const tick = () => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(1, elapsed / duration);
-      // Ease-out cubic: cepat di awal lalu melambat halus mendekati nilai akhir
-      const eased = 1 - Math.pow(1 - progress, 3);
+      // Ease-out quart: bergerak cepat di awal lalu melambat halus mendekati nilai akhir
+      const eased = 1 - Math.pow(1 - progress, 4);
       const nextVal = progress >= 1 ? target : startVal + diff * eased;
 
       currentRef.current = nextVal;
@@ -84,7 +125,7 @@ export function AnimatedNumber({
         rafRef.current = null;
       }
     };
-  }, [target, duration]);
+  }, [target, duration, isLocked, focusNonce]);
 
   return (
     <Text

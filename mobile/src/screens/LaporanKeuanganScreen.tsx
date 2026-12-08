@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text } from '../components/Typography';
+import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -271,19 +272,36 @@ export function LaporanKeuanganScreen() {
                     </Text>
                   </View>
                 </View>
-                <Text style={styles.heroValue}>{formatRp(lr.surplus_defisit)}</Text>
+                <AnimatedNumber
+                  value={lr.surplus_defisit ?? 0}
+                  duration={1000}
+                  format={formatRupiah}
+                  style={styles.heroValue}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                />
                 <View style={styles.heroGrid}>
                   <View style={styles.heroBox}>
                     <Text style={styles.heroBoxLabel}>Pendapatan</Text>
-                    <Text style={[styles.heroBoxVal, { color: '#a7f3d0' }]}>
-                      {formatRp(lr.total_pendapatan)}
-                    </Text>
+                    <AnimatedNumber
+                      value={lr.total_pendapatan ?? 0}
+                      duration={950}
+                      format={formatRupiah}
+                      style={[styles.heroBoxVal, { color: '#a7f3d0' }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    />
                   </View>
                   <View style={styles.heroBox}>
                     <Text style={styles.heroBoxLabel}>Pengeluaran</Text>
-                    <Text style={[styles.heroBoxVal, { color: '#fecaca' }]}>
-                      {formatRp(lr.total_beban)}
-                    </Text>
+                    <AnimatedNumber
+                      value={lr.total_beban ?? 0}
+                      duration={950}
+                      format={formatRupiah}
+                      style={[styles.heroBoxVal, { color: '#fecaca' }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    />
                   </View>
                 </View>
               </View>
@@ -291,9 +309,12 @@ export function LaporanKeuanganScreen() {
               <View style={styles.card}>
                 <View style={styles.sectionHead}>
                   <Text style={styles.sectionTitle}>Pendapatan</Text>
-                  <Text style={[styles.sectionTotal, { color: COLORS.hijau800 }]}>
-                    {formatRp(lr.total_pendapatan)}
-                  </Text>
+                  <AnimatedNumber
+                    value={lr.total_pendapatan ?? 0}
+                    duration={900}
+                    format={formatRupiah}
+                    style={[styles.sectionTotal, { color: COLORS.hijau800 }]}
+                  />
                 </View>
                 <View
                   style={[
@@ -302,7 +323,12 @@ export function LaporanKeuanganScreen() {
                   ]}
                 >
                   <Text style={styles.rowName}>{lr.label_saldo_awal}</Text>
-                  <Text style={styles.rowVal}>{formatRp(lr.saldo_awal)}</Text>
+                  <AnimatedNumber
+                    value={lr.saldo_awal ?? 0}
+                    duration={900}
+                    format={formatRupiah}
+                    style={styles.rowVal}
+                  />
                 </View>
                 {lr.pendapatans.map((p, idx) => (
                   <View
@@ -328,9 +354,12 @@ export function LaporanKeuanganScreen() {
               <View style={styles.card}>
                 <View style={styles.sectionHead}>
                   <Text style={styles.sectionTitle}>Pengeluaran</Text>
-                  <Text style={[styles.sectionTotal, { color: COLORS.bahaya }]}>
-                    {formatRp(lr.total_beban)}
-                  </Text>
+                  <AnimatedNumber
+                    value={lr.total_beban ?? 0}
+                    duration={900}
+                    format={formatRupiah}
+                    style={[styles.sectionTotal, { color: COLORS.bahaya }]}
+                  />
                 </View>
                 {lr.bebans.length === 0 ? (
                   <Text style={styles.emptySub}>Belum ada pengeluaran.</Text>
@@ -381,19 +410,36 @@ export function LaporanKeuanganScreen() {
                     </Text>
                   </View>
                 </View>
-                <Text style={styles.heroValue}>{formatRp(neraca.total_aset)}</Text>
+                <AnimatedNumber
+                  value={neraca.total_aset ?? 0}
+                  duration={1000}
+                  format={formatRupiah}
+                  style={styles.heroValue}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                />
                 <View style={styles.heroGrid}>
                   <View style={styles.heroBox}>
                     <Text style={styles.heroBoxLabel}>Aktiva</Text>
-                    <Text style={[styles.heroBoxVal, { color: '#a7f3d0' }]}>
-                      {formatRp(neraca.total_aset)}
-                    </Text>
+                    <AnimatedNumber
+                      value={neraca.total_aset ?? 0}
+                      duration={950}
+                      format={formatRupiah}
+                      style={[styles.heroBoxVal, { color: '#a7f3d0' }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    />
                   </View>
                   <View style={styles.heroBox}>
                     <Text style={styles.heroBoxLabel}>Pasiva</Text>
-                    <Text style={[styles.heroBoxVal, { color: COLORS.putih }]}>
-                      {formatRp(neraca.total_pasiva)}
-                    </Text>
+                    <AnimatedNumber
+                      value={neraca.total_pasiva ?? 0}
+                      duration={950}
+                      format={formatRupiah}
+                      style={[styles.heroBoxVal, { color: COLORS.putih }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    />
                   </View>
                 </View>
               </View>
@@ -401,9 +447,12 @@ export function LaporanKeuanganScreen() {
               <View style={styles.card}>
                 <View style={styles.sectionHead}>
                   <Text style={styles.sectionTitle}>Aktiva</Text>
-                  <Text style={[styles.sectionTotal, { color: COLORS.hijau800 }]}>
-                    {formatRp(neraca.total_aset)}
-                  </Text>
+                  <AnimatedNumber
+                    value={neraca.total_aset ?? 0}
+                    duration={900}
+                    format={formatRupiah}
+                    style={[styles.sectionTotal, { color: COLORS.hijau800 }]}
+                  />
                 </View>
                 {neraca.aset_lancar.map((a, idx) => (
                   <View
@@ -422,7 +471,12 @@ export function LaporanKeuanganScreen() {
               <View style={styles.card}>
                 <View style={styles.sectionHead}>
                   <Text style={styles.sectionTitle}>Pasiva</Text>
-                  <Text style={styles.sectionTotal}>{formatRp(neraca.total_pasiva)}</Text>
+                  <AnimatedNumber
+                    value={neraca.total_pasiva ?? 0}
+                    duration={900}
+                    format={formatRupiah}
+                    style={styles.sectionTotal}
+                  />
                 </View>
                 {neraca.ekuitas.map((e, idx) => (
                   <View

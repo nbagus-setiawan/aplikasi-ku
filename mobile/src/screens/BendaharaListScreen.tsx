@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -239,31 +240,58 @@ export function BendaharaListScreen() {
           <View style={styles.headerBlock}>
             <View style={styles.saldoCard}>
               <Text style={styles.saldoLabel}>Saldo Kas</Text>
-              <Text style={styles.saldoValue}>
-                {ringkasan?.saldo_kas_formatted || 'Rp 0'}
-              </Text>
+              <AnimatedNumber
+                value={ringkasan?.saldo_kas ?? 0}
+                duration={1000}
+                format={formatRupiah}
+                style={styles.saldoValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              />
               <View style={styles.saldoGrid}>
                 <View style={styles.saldoBox}>
                   <Text style={styles.saldoBoxLabel}>Debit</Text>
-                  <Text style={[styles.saldoBoxVal, { color: '#a7f3d0' }]}>
-                    {ringkasan?.total_debit_formatted || 'Rp 0'}
-                  </Text>
+                  <AnimatedNumber
+                    value={ringkasan?.total_debit ?? 0}
+                    duration={950}
+                    format={formatRupiah}
+                    style={[styles.saldoBoxVal, { color: '#a7f3d0' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  />
                 </View>
                 <View style={styles.saldoBox}>
                   <Text style={styles.saldoBoxLabel}>Kredit</Text>
-                  <Text style={[styles.saldoBoxVal, { color: '#fecaca' }]}>
-                    {ringkasan?.total_kredit_formatted || 'Rp 0'}
-                  </Text>
+                  <AnimatedNumber
+                    value={ringkasan?.total_kredit ?? 0}
+                    duration={950}
+                    format={formatRupiah}
+                    style={[styles.saldoBoxVal, { color: '#fecaca' }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  />
                 </View>
               </View>
               {filterTipe !== 'semua' && ringkasan ? (
                 <View style={styles.saldoPeriodFoot}>
-                  <Text style={styles.saldoFootText}>
-                    Awal: {ringkasan.saldo_awal_formatted}
-                  </Text>
-                  <Text style={styles.saldoFootText}>
-                    Akhir: {ringkasan.saldo_akhir_formatted}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={styles.saldoFootText}>Awal: </Text>
+                    <AnimatedNumber
+                      value={ringkasan.saldo_awal ?? 0}
+                      duration={900}
+                      format={formatRupiah}
+                      style={styles.saldoFootText}
+                    />
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={styles.saldoFootText}>Akhir: </Text>
+                    <AnimatedNumber
+                      value={ringkasan.saldo_akhir ?? 0}
+                      duration={900}
+                      format={formatRupiah}
+                      style={styles.saldoFootText}
+                    />
+                  </View>
                 </View>
               ) : null}
             </View>

@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -499,16 +500,33 @@ export function UksKeuanganScreen() {
           {/* Ringkasan Saldo UKS */}
           <View style={styles.summaryCard}>
             <Text style={styles.summaryOverline}>KAS UKS BELUM DISETOR</Text>
-            <Text style={styles.summaryMain}>
-              {formatRp(data?.ringkasan.belum_diajukan_saldo ?? 0)}
-            </Text>
+            <AnimatedNumber
+              value={data?.ringkasan.belum_diajukan_saldo ?? 0}
+              duration={1000}
+              format={formatRupiah}
+              style={styles.summaryMain}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            />
             <View style={styles.summaryRow}>
-              <Text style={styles.summarySub}>
-                Masuk: {formatRp(data?.ringkasan.belum_diajukan_masuk ?? 0)}
-              </Text>
-              <Text style={styles.summarySub}>
-                Keluar: {formatRp(data?.ringkasan.belum_diajukan_keluar ?? 0)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={styles.summarySub}>Masuk: </Text>
+                <AnimatedNumber
+                  value={data?.ringkasan.belum_diajukan_masuk ?? 0}
+                  duration={900}
+                  format={formatRupiah}
+                  style={styles.summarySub}
+                />
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text style={styles.summarySub}>Keluar: </Text>
+                <AnimatedNumber
+                  value={data?.ringkasan.belum_diajukan_keluar ?? 0}
+                  duration={900}
+                  format={formatRupiah}
+                  style={styles.summarySub}
+                />
+              </View>
             </View>
           </View>
 

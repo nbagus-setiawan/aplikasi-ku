@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -492,7 +493,11 @@ export function AktivitasScreen() {
             onPress={() => setFilterTab('semua')}
             activeOpacity={0.75}
           >
-            <Text style={styles.summaryNum}>{counts.semua}</Text>
+            <AnimatedNumber
+              value={counts.semua}
+              duration={800}
+              style={styles.summaryNum}
+            />
             <Text style={styles.summaryLabel}>Total Termuat</Text>
           </TouchableOpacity>
 
@@ -509,14 +514,14 @@ export function AktivitasScreen() {
             activeOpacity={0.75}
           >
             <View style={styles.summaryNumRow}>
-              <Text
+              <AnimatedNumber
+                value={counts.pending}
+                duration={800}
                 style={[
                   styles.summaryNum,
                   counts.pending > 0 && { color: COLORS.emas800 },
                 ]}
-              >
-                {counts.pending}
-              </Text>
+              />
               {counts.pending > 0 ? <View style={styles.pulseDot} /> : null}
             </View>
             <Text style={styles.summaryLabel}>Perlu Tindakan</Text>
@@ -525,9 +530,11 @@ export function AktivitasScreen() {
           <View style={styles.summaryDivider} />
 
           <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: COLORS.hijau800 }]}>
-              {counts.today}
-            </Text>
+            <AnimatedNumber
+              value={counts.today}
+              duration={800}
+              style={[styles.summaryNum, { color: COLORS.hijau800 }]}
+            />
             <Text style={styles.summaryLabel}>Hari Ini</Text>
           </View>
         </View>

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   useFocusEffect,
@@ -214,21 +215,29 @@ export function PengurusListScreen() {
       <View style={styles.topOverlap}>
         <View style={styles.summaryBar}>
           <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: COLORS.hijau800 }]}>
-              {totalAktif}
-            </Text>
+            <AnimatedNumber
+              value={totalAktif}
+              duration={850}
+              style={[styles.summaryNum, { color: COLORS.hijau800 }]}
+            />
             <Text style={styles.summaryLabel}>Aktif</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryCell}>
-            <Text style={[styles.summaryNum, { color: COLORS.tintaLembut }]}>
-              {totalNonaktif}
-            </Text>
+            <AnimatedNumber
+              value={totalNonaktif}
+              duration={850}
+              style={[styles.summaryNum, { color: COLORS.tintaLembut }]}
+            />
             <Text style={styles.summaryLabel}>Nonaktif</Text>
           </View>
           <View style={styles.summaryDivider} />
           <View style={styles.summaryCell}>
-            <Text style={styles.summaryNum}>{totalSemua}</Text>
+            <AnimatedNumber
+              value={totalSemua}
+              duration={850}
+              style={styles.summaryNum}
+            />
             <Text style={styles.summaryLabel}>Total</Text>
           </View>
         </View>
