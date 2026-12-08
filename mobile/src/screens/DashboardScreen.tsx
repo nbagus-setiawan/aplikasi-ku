@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text } from '../components/Typography';
+import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -465,11 +466,20 @@ export function DashboardScreen() {
                         )}
                       </TouchableOpacity>
                     </View>
-                    <Text style={styles.financeValue} numberOfLines={1}>
-                      {hideSaldo
-                        ? 'Rp ••••••••'
-                        : data?.ringkasan.saldo_kas_formatted ?? 'Rp 0'}
-                    </Text>
+                    {hideSaldo ? (
+                      <Text style={styles.financeValue} numberOfLines={1}>
+                        Rp ••••••••
+                      </Text>
+                    ) : (
+                      <AnimatedNumber
+                        value={data?.ringkasan.saldo_kas ?? 0}
+                        duration={950}
+                        format={formatRupiah}
+                        style={styles.financeValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      />
+                    )}
                   </View>
                 </View>
               ) : (
@@ -511,9 +521,11 @@ export function DashboardScreen() {
                     style={styles.microStat}
                     onPress={() => navigation.navigate('SuratMasukList')}
                   >
-                    <Text style={styles.microStatNum}>
-                      {data?.ringkasan.surat_masuk_belum_disposisi ?? 0}
-                    </Text>
+                    <AnimatedNumber
+                      value={data?.ringkasan.surat_masuk_belum_disposisi ?? 0}
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>Disposisi</Text>
                   </TouchableOpacity>
 
@@ -523,9 +535,11 @@ export function DashboardScreen() {
                     style={styles.microStat}
                     onPress={() => navigation.navigate('Agenda')}
                   >
-                    <Text style={styles.microStatNum}>
-                      {data?.ringkasan.agenda_mendatang ?? 0}
-                    </Text>
+                    <AnimatedNumber
+                      value={data?.ringkasan.agenda_mendatang ?? 0}
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>Agenda</Text>
                   </TouchableOpacity>
 
@@ -535,9 +549,11 @@ export function DashboardScreen() {
                     style={styles.microStat}
                     onPress={() => navigation.navigate('SuratUks')}
                   >
-                    <Text style={styles.microStatNum}>
-                      {data?.badges.surat_uks_aktif ?? 0}
-                    </Text>
+                    <AnimatedNumber
+                      value={data?.badges.surat_uks_aktif ?? 0}
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>UKS Aktif</Text>
                   </TouchableOpacity>
 
@@ -548,9 +564,11 @@ export function DashboardScreen() {
                       style={styles.microStat}
                       onPress={() => navigation.navigate('ArsipList')}
                     >
-                      <Text style={styles.microStatNum}>
-                        {data?.ringkasan.total_arsip ?? 0}
-                      </Text>
+                      <AnimatedNumber
+                        value={data?.ringkasan.total_arsip ?? 0}
+                        duration={750}
+                        style={styles.microStatNum}
+                      />
                       <Text style={styles.microStatLabel}>Arsip</Text>
                     </TouchableOpacity>
                   ) : (
@@ -558,10 +576,14 @@ export function DashboardScreen() {
                       style={styles.microStat}
                       onPress={() => navigation.navigate('LaporanBulanan')}
                     >
-                      <Text style={styles.microStatNum}>
-                        {data?.aktivitas_terbaru?.filter((a) => a.tipe === 'laporan_bulanan')
-                          .length ?? 0}
-                      </Text>
+                      <AnimatedNumber
+                        value={
+                          data?.aktivitas_terbaru?.filter((a) => a.tipe === 'laporan_bulanan')
+                            .length ?? 0
+                        }
+                        duration={750}
+                        style={styles.microStatNum}
+                      />
                       <Text style={styles.microStatLabel}>Laporan Bln</Text>
                     </TouchableOpacity>
                   )}
@@ -572,9 +594,11 @@ export function DashboardScreen() {
                     style={styles.microStat}
                     onPress={() => navigation.navigate('SantriList')}
                   >
-                    <Text style={styles.microStatNum}>
-                      {data?.ringkasan.santri_aktif ?? 0}
-                    </Text>
+                    <AnimatedNumber
+                      value={data?.ringkasan.santri_aktif ?? 0}
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>Santri Aktif</Text>
                   </TouchableOpacity>
 
@@ -586,11 +610,15 @@ export function DashboardScreen() {
                       navigation.navigate(isPetugasUks ? 'SuratUks' : 'Agenda')
                     }
                   >
-                    <Text style={styles.microStatNum}>
-                      {isPetugasUks
-                        ? ((data?.ringkasan as any)?.surat_uks_aktif ?? 0)
-                        : (data?.ringkasan.agenda_mendatang ?? 0)}
-                    </Text>
+                    <AnimatedNumber
+                      value={
+                        isPetugasUks
+                          ? ((data?.ringkasan as any)?.surat_uks_aktif ?? 0)
+                          : (data?.ringkasan.agenda_mendatang ?? 0)
+                      }
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>
                       {isPetugasUks ? 'Surat UKS' : 'Agenda'}
                     </Text>
@@ -602,9 +630,11 @@ export function DashboardScreen() {
                     style={styles.microStat}
                     onPress={() => navigation.navigate('LaporanBulanan')}
                   >
-                    <Text style={styles.microStatNum}>
-                      {data?.ringkasan.laporan_bulanan_saya ?? 0}
-                    </Text>
+                    <AnimatedNumber
+                      value={data?.ringkasan.laporan_bulanan_saya ?? 0}
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>Laporan Bln</Text>
                   </TouchableOpacity>
                 </View>
@@ -614,9 +644,11 @@ export function DashboardScreen() {
                     style={styles.microStat}
                     onPress={() => navigation.navigate('Agenda')}
                   >
-                    <Text style={styles.microStatNum}>
-                      {data?.ringkasan.agenda_mendatang ?? 0}
-                    </Text>
+                    <AnimatedNumber
+                      value={data?.ringkasan.agenda_mendatang ?? 0}
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>Agenda</Text>
                   </TouchableOpacity>
 
@@ -626,9 +658,13 @@ export function DashboardScreen() {
                     style={styles.microStat}
                     onPress={() => navigation.navigate('LaporanBulanan')}
                   >
-                    <Text style={styles.microStatNum}>
-                      {data?.aktivitas_terbaru?.filter((a) => a.tipe === 'laporan_bulanan').length ?? 0}
-                    </Text>
+                    <AnimatedNumber
+                      value={
+                        data?.aktivitas_terbaru?.filter((a) => a.tipe === 'laporan_bulanan').length ?? 0
+                      }
+                      duration={750}
+                      style={styles.microStatNum}
+                    />
                     <Text style={styles.microStatLabel}>Laporan Bln</Text>
                   </TouchableOpacity>
                 </View>
@@ -1209,9 +1245,11 @@ export function DashboardScreen() {
                     <Text style={styles.pillGreenText}>Aktif</Text>
                   </View>
                 </View>
-                <Text style={styles.statNum}>
-                  {data?.ringkasan.santri_aktif ?? 0}
-                </Text>
+                <AnimatedNumber
+                  value={data?.ringkasan.santri_aktif ?? 0}
+                  duration={800}
+                  style={styles.statNum}
+                />
                 <Text style={styles.statLabel}>Santri Aktif</Text>
               </TouchableOpacity>
 
@@ -1228,9 +1266,11 @@ export function DashboardScreen() {
                     <Text style={styles.pillGoldText}>Pengurus</Text>
                   </View>
                 </View>
-                <Text style={styles.statNum}>
-                  {data?.ringkasan.pengurus_aktif ?? 0}
-                </Text>
+                <AnimatedNumber
+                  value={data?.ringkasan.pengurus_aktif ?? 0}
+                  duration={800}
+                  style={styles.statNum}
+                />
                 <Text style={styles.statLabel}>Pengurus Aktif</Text>
               </TouchableOpacity>
 
@@ -1249,9 +1289,11 @@ export function DashboardScreen() {
                     </Text>
                   </View>
                 </View>
-                <Text style={styles.statNum}>
-                  {data?.ringkasan.surat_masuk_bulan_ini ?? 0}
-                </Text>
+                <AnimatedNumber
+                  value={data?.ringkasan.surat_masuk_bulan_ini ?? 0}
+                  duration={800}
+                  style={styles.statNum}
+                />
                 <Text style={styles.statLabel}>Surat Masuk Bln Ini</Text>
               </TouchableOpacity>
 
@@ -1268,9 +1310,11 @@ export function DashboardScreen() {
                     <Text style={styles.pillGreenText}>Tercatat</Text>
                   </View>
                 </View>
-                <Text style={styles.statNum}>
-                  {data?.ringkasan.surat_keluar_bulan_ini ?? 0}
-                </Text>
+                <AnimatedNumber
+                  value={data?.ringkasan.surat_keluar_bulan_ini ?? 0}
+                  duration={800}
+                  style={styles.statNum}
+                />
                 <Text style={styles.statLabel}>Surat Keluar Bln Ini</Text>
               </TouchableOpacity>
             </View>
@@ -1387,13 +1431,14 @@ export function DashboardScreen() {
                       <Text style={styles.pillGreenText}>Debit</Text>
                     </View>
                   </View>
-                  <Text
+                  <AnimatedNumber
+                    value={data?.ringkasan.kas_debit_bulan_ini ?? 0}
+                    duration={900}
+                    format={formatRupiah}
                     style={[styles.statNum, { fontSize: 15.5 }]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
-                  >
-                    {data?.ringkasan.kas_debit_bulan_ini_formatted ?? 'Rp 0'}
-                  </Text>
+                  />
                   <Text style={styles.statLabel}>Debit Bln Ini</Text>
                 </TouchableOpacity>
 
@@ -1410,13 +1455,14 @@ export function DashboardScreen() {
                       <Text style={styles.pillGoldText}>Kredit</Text>
                     </View>
                   </View>
-                  <Text
+                  <AnimatedNumber
+                    value={data?.ringkasan.kas_kredit_bulan_ini ?? 0}
+                    duration={900}
+                    format={formatRupiah}
                     style={[styles.statNum, { fontSize: 15.5 }]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
-                  >
-                    {data?.ringkasan.kas_kredit_bulan_ini_formatted ?? 'Rp 0'}
-                  </Text>
+                  />
                   <Text style={styles.statLabel}>Kredit Bln Ini</Text>
                 </TouchableOpacity>
 
@@ -1433,9 +1479,11 @@ export function DashboardScreen() {
                       <Text style={styles.pillGoldText}>Baca Saja</Text>
                     </View>
                   </View>
-                  <Text style={styles.statNum}>
-                    {data?.ringkasan.agenda_mendatang ?? 0}
-                  </Text>
+                  <AnimatedNumber
+                    value={data?.ringkasan.agenda_mendatang ?? 0}
+                    duration={800}
+                    style={styles.statNum}
+                  />
                   <Text style={styles.statLabel}>Agenda Mendatang</Text>
                 </TouchableOpacity>
 
@@ -1452,9 +1500,11 @@ export function DashboardScreen() {
                       <Text style={styles.pillGreenText}>Wajib</Text>
                     </View>
                   </View>
-                  <Text style={styles.statNum}>
-                    {data?.ringkasan.laporan_bulanan_saya ?? 0}
-                  </Text>
+                  <AnimatedNumber
+                    value={data?.ringkasan.laporan_bulanan_saya ?? 0}
+                    duration={800}
+                    style={styles.statNum}
+                  />
                   <Text style={styles.statLabel}>Laporan Bulanan</Text>
                 </TouchableOpacity>
               </View>
