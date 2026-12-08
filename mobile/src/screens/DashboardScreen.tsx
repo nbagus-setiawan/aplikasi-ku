@@ -12,7 +12,11 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text } from '../components/Typography';
-import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
+import {
+  AnimatedNumber,
+  formatRupiah,
+  useChartRevealProgress,
+} from '../components/AnimatedNumber';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -210,6 +214,11 @@ export function DashboardScreen() {
     }
     return m;
   }, [trenKorlap]);
+
+  const chartProgress = useChartRevealProgress(
+    `${trenPersuratan.length}-${maxTrenVal}-${trenKorlap.length}-${maxKorlapVal}`,
+    950
+  );
 
   const firstName = useMemo(() => {
     return user?.name?.trim() || 'Sekretaris';
@@ -1347,6 +1356,14 @@ export function DashboardScreen() {
                   {trenPersuratan.map((item, idx) => {
                     const groupX = 16 + idx * 50;
                     const maxH = 68;
+                    const barP = Math.max(
+                      0,
+                      Math.min(1, chartProgress * 1.32 - idx * 0.05)
+                    );
+                    const labelOpacity = Math.max(
+                      0,
+                      Math.min(1, (barP - 0.4) / 0.6)
+                    );
                     const hIn = Math.max(
                       4,
                       Math.round((item.surat_masuk / maxTrenVal) * maxH)
@@ -1355,48 +1372,52 @@ export function DashboardScreen() {
                       4,
                       Math.round((item.surat_keluar / maxTrenVal) * maxH)
                     );
+                    const hInAnim = Math.max(2, Math.round(hIn * barP));
+                    const hOutAnim = Math.max(2, Math.round(hOut * barP));
                     const baseY = 96;
 
                     return (
                       <React.Fragment key={item.label}>
                         <Rect
                           x={groupX}
-                          y={baseY - hIn}
+                          y={baseY - hInAnim}
                           width={13}
-                          height={hIn}
+                          height={hInAnim}
                           rx={4}
                           fill={COLORS.hijau800}
                         />
                         <Rect
                           x={groupX + 16}
-                          y={baseY - hOut}
+                          y={baseY - hOutAnim}
                           width={13}
-                          height={hOut}
+                          height={hOutAnim}
                           rx={4}
                           fill={COLORS.emas400}
                         />
                         {item.surat_masuk > 0 ? (
                           <SvgText
                             x={groupX + 6.5}
-                            y={baseY - hIn - 4}
+                            y={baseY - hInAnim - 4}
                             fontSize="9"
                             fontWeight="700"
                             fill={COLORS.hijau800}
+                            opacity={labelOpacity}
                             textAnchor="middle"
                           >
-                            {item.surat_masuk}
+                            {Math.round(item.surat_masuk * barP)}
                           </SvgText>
                         ) : null}
                         {item.surat_keluar > 0 ? (
                           <SvgText
                             x={groupX + 22.5}
-                            y={baseY - hOut - 4}
+                            y={baseY - hOutAnim - 4}
                             fontSize="9"
                             fontWeight="700"
                             fill={COLORS.emas800}
+                            opacity={labelOpacity}
                             textAnchor="middle"
                           >
-                            {item.surat_keluar}
+                            {Math.round(item.surat_keluar * barP)}
                           </SvgText>
                         ) : null}
                         <SvgText
@@ -1550,6 +1571,14 @@ export function DashboardScreen() {
                     const xCenter = colW * idx + colW / 2;
                     const maxH = 68;
                     const baseY = 94;
+                    const barP = Math.max(
+                      0,
+                      Math.min(1, chartProgress * 1.32 - idx * 0.045)
+                    );
+                    const labelOpacity = Math.max(
+                      0,
+                      Math.min(1, (barP - 0.4) / 0.6)
+                    );
 
                     const total = item.hadir + item.izin_sakit + item.alfa;
                     const hHadir =
@@ -1565,9 +1594,16 @@ export function DashboardScreen() {
                         ? Math.max(4, Math.round((item.alfa / maxKorlapVal) * maxH))
                         : 0;
 
-                    const yAlfa = baseY - hAlfa;
-                    const yIzin = yAlfa - hIzin;
-                    const yHadir = yIzin - hHadir;
+                    const hAlfaAnim =
+                      item.alfa > 0 ? Math.max(2, Math.round(hAlfa * barP)) : 0;
+                    const hIzinAnim =
+                      item.izin_sakit > 0 ? Math.max(2, Math.round(hIzin * barP)) : 0;
+                    const hHadirAnim =
+                      item.hadir > 0 ? Math.max(2, Math.round(hHadir * barP)) : 0;
+
+                    const yAlfa = baseY - hAlfaAnim;
+                    const yIzin = yAlfa - hIzinAnim;
+                    const yHadir = yIzin - hHadirAnim;
 
                     return (
                       <React.Fragment key={item.label}>
@@ -1582,32 +1618,32 @@ export function DashboardScreen() {
                           />
                         ) : (
                           <>
-                            {hHadir > 0 ? (
+                            {hHadirAnim > 0 ? (
                               <Rect
                                 x={xCenter - 9}
                                 y={yHadir}
                                 width={18}
-                                height={hHadir}
+                                height={hHadirAnim}
                                 rx={3}
                                 fill={COLORS.hijau800}
                               />
                             ) : null}
-                            {hIzin > 0 ? (
+                            {hIzinAnim > 0 ? (
                               <Rect
                                 x={xCenter - 9}
                                 y={yIzin}
                                 width={18}
-                                height={hIzin}
+                                height={hIzinAnim}
                                 rx={2}
                                 fill={COLORS.emas400}
                               />
                             ) : null}
-                            {hAlfa > 0 ? (
+                            {hAlfaAnim > 0 ? (
                               <Rect
                                 x={xCenter - 9}
                                 y={yAlfa}
                                 width={18}
-                                height={hAlfa}
+                                height={hAlfaAnim}
                                 rx={2}
                                 fill="#dc2626"
                               />
@@ -1618,9 +1654,10 @@ export function DashboardScreen() {
                               fontSize="8.5"
                               fontWeight="700"
                               fill={COLORS.tintaLembut}
+                              opacity={labelOpacity}
                               textAnchor="middle"
                             >
-                              {item.hadir}/{total}
+                              {Math.round(item.hadir * barP)}/{total}
                             </SvgText>
                           </>
                         )}

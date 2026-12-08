@@ -4,7 +4,10 @@ import { StatusBar } from 'expo-status-bar';
 import * as Updates from 'expo-updates';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
-import { useCekVersiNative } from './src/hooks/useCekVersiNative';
+import {
+  setOtaUpdateAvailable,
+  useCekVersiNative,
+} from './src/hooks/useCekVersiNative';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import {
   SweetAlertHost,
@@ -35,7 +38,9 @@ export default function App() {
       try {
         const res = await Updates.checkForUpdateAsync();
         if (res.isAvailable) {
+          setOtaUpdateAvailable(true);
           await Updates.fetchUpdateAsync();
+          setOtaUpdateAvailable(false);
           await Updates.reloadAsync();
         }
       } catch {

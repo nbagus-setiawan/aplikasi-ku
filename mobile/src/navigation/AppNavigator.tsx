@@ -20,6 +20,7 @@ import { Text } from '../components/Typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useAuth } from '../context/AuthContext';
+import { useUpdateBadgeState } from '../hooks/useCekVersiNative';
 import { AbsensiKorlapScreen } from '../screens/AbsensiKorlapScreen';
 import { AbsensiSholatAdminScreen } from '../screens/AbsensiSholatAdminScreen';
 import { AgendaDetailScreen } from '../screens/AgendaDetailScreen';
@@ -80,9 +81,10 @@ function CustomCurvedTabBar({ state, descriptors, navigation }: BottomTabBarProp
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { unreadBantuan } = useAuth();
+  const { hasUpdateAvailable } = useUpdateBadgeState();
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
-  const totalPengaturanBadge = unreadBantuan;
+  const totalPengaturanBadge = unreadBantuan + (hasUpdateAvailable ? 1 : 0);
   const horizontalInset = 8;
   const barWidth = Math.max(width - horizontalInset * 2, 300);
   const barHeight = 62;

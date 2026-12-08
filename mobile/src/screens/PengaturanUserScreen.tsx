@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -13,7 +13,7 @@ import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text } from '../components/Typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Updates from 'expo-updates';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bell,
@@ -36,7 +36,11 @@ import {
   getFormattedAppVersion,
   getInstalledAppVersion,
   getReleaseStage,
+  refreshUpdateBadgeStatus,
+  setNativeUpdateStatus,
+  setOtaUpdateAvailable,
   tampilkanDialogVersiNative,
+  useUpdateBadgeState,
 } from '../hooks/useCekVersiNative';
 import { apiRequest } from '../services/apiClient';
 import { COLORS, RADIUS, SPACING } from '../theme/tokens';
@@ -46,6 +50,7 @@ export function PengaturanUserScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user, setUser, logout, unreadBantuan } = useAuth();
+  const updateBadge = useUpdateBadgeState();
   const [togglingPopup, setTogglingPopup] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
 
@@ -54,20 +59,29 @@ export function PengaturanUserScreen() {
   const releaseStage = getReleaseStage();
   const formattedVersion = getFormattedAppVersion(true);
 
+  useFocusEffect(
+    useCallback(() => {
+      void refreshUpdateBadgeStatus();
+    }, [])
+  );
+
   const handleCheckUpdate = async () => {
     if (checkingUpdate) return;
     setCheckingUpdate(true);
     try {
       const status = await fetchVersiNativeStatus();
       if (status?.adaUpdate) {
+        setNativeUpdateStatus(status);
         tampilkanDialogVersiNative(status);
         return;
       }
+      setNativeUpdateStatus(null);
 
       if (!__DEV__ && Updates.isEnabled) {
         try {
           const otaRes = await Updates.checkForUpdateAsync();
           if (otaRes.isAvailable) {
+            setOtaUpdateAvailable(true);
             Alert.alert(
               'Pembaruan Ringan Tersedia',
               'Tersedia pembaruan tampilan/fitur terbaru. Unduh dan terapkan sekarang?',
@@ -79,6 +93,7 @@ export function PengaturanUserScreen() {
                     void (async () => {
                       try {
                         await Updates.fetchUpdateAsync();
+                        setOtaUpdateAvailable(false);
                         await Updates.reloadAsync();
                       } catch {
                         Alert.alert('Gagal', 'Gagal mengunduh pembaruan aplikasi.');
@@ -90,6 +105,7 @@ export function PengaturanUserScreen() {
             );
             return;
           }
+          setOtaUpdateAvailable(false);
         } catch {
           // Abaikan error cek OTA dan lanjutkan info versi terbaru
         }
@@ -412,9 +428,18 @@ export function PengaturanUserScreen() {
               <Text style={styles.menuSub}>
                 {checkingUpdate
                   ? 'Sedang memeriksa pembaruan...'
-                  : `Versi terpasang: ${formattedVersion} • Ketuk untuk cek update`}
+                  : updateBadge.hasNativeUpdate && updateBadge.nativeStatus
+                    ? `Tersedia v${updateBadge.nativeStatus.data.versiTerbaru}${updateBadge.nativeStatus.data.versiTerbaru.startsWith('0.') ? ' BETA' : ''} • Ketuk untuk perbarui`
+                    : updateBadge.hasOtaUpdate
+                      ? 'Pembaruan ringan tersedia • Ketuk untuk terapkan'
+                      : `Versi terpasang: ${formattedVersion} • Ketuk untuk cek update`}
               </Text>
             </View>
+            {updateBadge.hasUpdateAvailable && !checkingUpdate ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>Baru</Text>
+              </View>
+            ) : null}
             <ChevronRight size={17} color={COLORS.tintaLembut} />
           </TouchableOpacity>
         </View>

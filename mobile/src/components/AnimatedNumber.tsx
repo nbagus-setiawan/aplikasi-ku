@@ -137,3 +137,72 @@ export function AnimatedNumber({
     </Text>
   );
 }
+
+/**
+ * Hook progres animasi 0 -> 1 untuk grafik batang SVG.
+ * Menunggu AppLock terbuka dan memutar ulang saat layar difokuskan atau kunci data berubah.
+ */
+export function useChartRevealProgress(
+  triggerKey: string | number,
+  duration = 900
+): number {
+  const { isLocked } = useAuth();
+  const navigation = useContext(NavigationContext);
+  const [progress, setProgress] = useState<number>(0);
+  const [focusNonce, setFocusNonce] = useState<number>(0);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!navigation || typeof navigation.addListener !== 'function') {
+      return;
+    }
+    const unsub = navigation.addListener('focus', () => {
+      setFocusNonce((n) => n + 1);
+    });
+    return unsub;
+  }, [navigation]);
+
+  useEffect(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    if (isLocked) {
+      setProgress(0);
+      return;
+    }
+
+    setProgress(0);
+
+    if (duration <= 0) {
+      setProgress(1);
+      return;
+    }
+
+    const startTime = Date.now();
+    const tick = () => {
+      const elapsed = Date.now() - startTime;
+      const raw = Math.min(1, elapsed / duration);
+      const eased = 1 - Math.pow(1 - raw, 4);
+      setProgress(raw >= 1 ? 1 : eased);
+
+      if (raw < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        rafRef.current = null;
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [triggerKey, duration, isLocked, focusNonce]);
+
+  return progress;
+}

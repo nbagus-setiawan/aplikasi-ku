@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Platform } from 'react-native';
 import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 import { URL_VERSI } from '../config';
 import { startInAppApkUpdate } from '../services/apkUpdater';
 
@@ -16,6 +17,97 @@ export interface StatusVersiNative {
   data: VersiServerPayload;
   adaUpdate: boolean;
   wajib: boolean;
+}
+
+export interface UpdateBadgeState {
+  hasNativeUpdate: boolean;
+  hasOtaUpdate: boolean;
+  hasUpdateAvailable: boolean;
+  nativeStatus: StatusVersiNative | null;
+}
+
+type UpdateBadgeListener = (state: UpdateBadgeState) => void;
+
+const badgeListeners = new Set<UpdateBadgeListener>();
+let currentBadgeState: UpdateBadgeState = {
+  hasNativeUpdate: false,
+  hasOtaUpdate: false,
+  hasUpdateAvailable: false,
+  nativeStatus: null,
+};
+
+function emitBadgeState(next: Partial<UpdateBadgeState>): UpdateBadgeState {
+  const merged = { ...currentBadgeState, ...next };
+  merged.hasUpdateAvailable = merged.hasNativeUpdate || merged.hasOtaUpdate;
+  currentBadgeState = merged;
+  badgeListeners.forEach((fn) => fn(currentBadgeState));
+  return currentBadgeState;
+}
+
+export function setNativeUpdateStatus(status: StatusVersiNative | null): void {
+  const hasNative = Boolean(status?.adaUpdate);
+  emitBadgeState({
+    hasNativeUpdate: hasNative,
+    nativeStatus: hasNative ? status : null,
+  });
+}
+
+export function setOtaUpdateAvailable(available: boolean): void {
+  emitBadgeState({ hasOtaUpdate: available });
+}
+
+export function useUpdateBadgeState(): UpdateBadgeState {
+  const [state, setState] = useState<UpdateBadgeState>(currentBadgeState);
+
+  useEffect(() => {
+    badgeListeners.add(setState);
+    setState(currentBadgeState);
+    return () => {
+      badgeListeners.delete(setState);
+    };
+  }, []);
+
+  return state;
+}
+
+export async function refreshUpdateBadgeStatus(): Promise<UpdateBadgeState> {
+  if (__DEV__ || Platform.OS === 'web') {
+    return currentBadgeState;
+  }
+
+  let hasNative = currentBadgeState.hasNativeUpdate;
+  let nativeStatus = currentBadgeState.nativeStatus;
+  let hasOta = currentBadgeState.hasOtaUpdate;
+
+  await Promise.all([
+    (async () => {
+      try {
+        const status = await fetchVersiNativeStatus();
+        hasNative = Boolean(status?.adaUpdate);
+        nativeStatus = hasNative ? status : null;
+      } catch {
+        // Pertahankan status sebelumnya bila gagal terhubung
+      }
+    })(),
+    (async () => {
+      if (!Updates.isEnabled) {
+        hasOta = false;
+        return;
+      }
+      try {
+        const res = await Updates.checkForUpdateAsync();
+        hasOta = Boolean(res.isAvailable);
+      } catch {
+        // Pertahankan status sebelumnya bila gagal terhubung
+      }
+    })(),
+  ]);
+
+  return emitBadgeState({
+    hasNativeUpdate: hasNative,
+    nativeStatus,
+    hasOtaUpdate: hasOta,
+  });
 }
 
 /**
@@ -205,25 +297,33 @@ export function useCekVersiNative(): void {
       tampilkanDialogVersiNative(status);
     };
 
-    const cekVersi = async () => {
+    const cekVersi = async (showPopup = true) => {
       try {
-        const status = await fetchVersiNativeStatus();
-        if (!aktif || !status || !status.adaUpdate) return;
+        const badge = await refreshUpdateBadgeStatus();
+        if (!aktif) return;
 
-        if (status.wajib) {
-          wajibStatusRef.current = status;
+        const status = badge.nativeStatus;
+        if (status && status.adaUpdate) {
+          if (status.wajib) {
+            wajibStatusRef.current = status;
+          }
+          if (showPopup) {
+            tampilkan(status);
+          }
         }
-        tampilkan(status);
       } catch {
         // Abaikan jika offline, timeout, atau server mengembalikan respons tidak valid
       }
     };
 
-    void cekVersi();
+    void cekVersi(true);
 
     const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active' && wajibStatusRef.current) {
-        tampilkan(wajibStatusRef.current);
+      if (nextState === 'active') {
+        if (wajibStatusRef.current) {
+          tampilkan(wajibStatusRef.current);
+        }
+        void cekVersi(false);
       }
     });
 
