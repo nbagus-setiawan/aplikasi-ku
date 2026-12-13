@@ -434,6 +434,9 @@
     <!-- Konten Utama Halaman -->
     <main class="flex-grow">
         @yield('content')
+        @if (request()->routeIs('home', 'publik.profil', 'publik.program', 'publik.pendaftaran', 'publik.pengumuman.index', 'publik.pengumuman.show', 'publik.kontak'))
+            @include('public.partials.iklan-adsterra')
+        @endif
     </main>
 
     <!-- Footer Publik: Lengkap di Beranda, Minimalis di Halaman Lainnya -->
