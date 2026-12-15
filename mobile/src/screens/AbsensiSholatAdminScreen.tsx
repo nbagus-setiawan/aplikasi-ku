@@ -90,6 +90,38 @@ function logBadgeColors(status: AbsensiStatusKey) {
   }
 }
 
+function getEmptySholatNotice(
+  waktuSholat: WaktuSholatKey,
+  tanggalTerpilih: string,
+  jadwals: AbsensiJadwalItem[]
+): string {
+  const now = new Date();
+  const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (tanggalTerpilih > todayYmd) {
+    return '⏳ Belum dimulai (Mendatang)';
+  }
+  if (tanggalTerpilih === todayYmd) {
+    const jadwal = jadwals.find((j) => j.nama_sholat === waktuSholat);
+    if (jadwal?.is_buka_manual === 'buka') {
+      return 'Sedang dibuka — belum ada presensi masuk';
+    }
+    if (jadwal?.is_buka_manual === 'tutup') {
+      return '⏳ Belum dimulai';
+    }
+    const nowHm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const jamBuka = (jadwal?.jam_buka || '00:00').slice(0, 5);
+    const jamTutup = (jadwal?.jam_tutup || '23:59').slice(0, 5);
+    if (nowHm < jamBuka) {
+      return '⏳ Belum dimulai';
+    }
+    if (nowHm >= jamBuka && nowHm <= jamTutup) {
+      return 'Sedang dibuka — belum ada presensi masuk';
+    }
+    return 'Belum diabsen';
+  }
+  return 'Belum diabsen';
+}
+
 export function AbsensiSholatAdminScreen() {
   const { user } = useAuth();
   const canManageAbsensi =
@@ -775,7 +807,13 @@ export function AbsensiSholatAdminScreen() {
                     </View>
                   </View>
 
-                  {r.tidak_hadir_nama.length > 0 ? (
+                  {r.total === 0 ? (
+                    <View style={styles.belumMulaiBox}>
+                      <Text style={styles.belumMulaiText}>
+                        {getEmptySholatNotice(r.waktu_sholat, data.tanggal_terpilih, data.jadwals)}
+                      </Text>
+                    </View>
+                  ) : r.tidak_hadir_nama.length > 0 ? (
                     <View style={styles.tidakHadirBox}>
                       <Text style={styles.tidakHadirLabel}>Tidak hadir / Alfa:</Text>
                       <Text style={styles.tidakHadirNames}>
@@ -2109,5 +2147,19 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '800',
     color: COLORS.tinta,
+  },
+  belumMulaiBox: {
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#fffbeb',
+    borderWidth: 1,
+    borderColor: '#fde68a',
+  },
+  belumMulaiText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.emas800,
   },
 });
