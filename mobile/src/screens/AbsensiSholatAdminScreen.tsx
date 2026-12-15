@@ -691,6 +691,14 @@ export function AbsensiSholatAdminScreen() {
                 </TouchableOpacity>
               </View>
 
+              <TouchableOpacity
+                style={styles.waTopShareBtn}
+                onPress={() => handleShareWhatsApp()}
+              >
+                <Share2 size={16} color={COLORS.putih} />
+                <Text style={styles.waTopShareBtnText}>Bagikan ke WA</Text>
+              </TouchableOpacity>
+
               {data.ringkasan_per_sholat.map((r) => (
                 <View key={r.waktu_sholat} style={styles.card}>
                   <View style={styles.cardRowTop}>
@@ -718,34 +726,6 @@ export function AbsensiSholatAdminScreen() {
                         Alfa: {r.alfa}
                       </Text>
                     </View>
-                  </View>
-
-                  <View style={styles.sharePreview}>
-                    <View style={styles.sharePreviewHeading}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.sharePreviewTitle}>Ringkasan WhatsApp</Text>
-                        <Text style={styles.sharePreviewDate}>
-                          {data.tanggal_terpilih_formatted}
-                        </Text>
-                      </View>
-                      <TouchableOpacity
-                        style={styles.shareButton}
-                        onPress={() => void handleShareWhatsApp()}
-                      >
-                        <Share2 size={16} color={COLORS.putih} />
-                        <Text style={styles.shareButtonText}>Bagikan</Text>
-                      </TouchableOpacity>
-                    </View>
-                    {data.ringkasan_per_sholat.map((item) => (
-                      <View key={item.waktu_sholat} style={styles.sharePreviewRow}>
-                        <Text style={styles.sharePreviewPrayer}>{item.nama}</Text>
-                        <Text style={styles.sharePreviewNames} numberOfLines={2}>
-                          {item.tidak_hadir_nama.length
-                            ? item.tidak_hadir_nama.join(', ')
-                            : 'Tidak ada petugas tidak hadir'}
-                        </Text>
-                      </View>
-                    ))}
                   </View>
                 </View>
               ))}
@@ -1998,6 +1978,21 @@ const styles = StyleSheet.create({
   },
   waSendBtnText: {
     fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.putih,
+  },
+  waTopShareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#16a34a',
+    borderRadius: RADIUS.lg,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+  },
+  waTopShareBtnText: {
+    fontSize: 13,
     fontWeight: '800',
     color: COLORS.putih,
   },
