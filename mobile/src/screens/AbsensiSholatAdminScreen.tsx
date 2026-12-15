@@ -537,11 +537,45 @@ export function AbsensiSholatAdminScreen() {
 
   const buildFallbackPesanWa = (res: AbsensiAdminResponse): string => {
     const garis = '━'.repeat(32);
+    const tidakHadirLogs = res.logs.filter(
+      (l) =>
+        l.tanggal === res.tanggal_terpilih &&
+        (l.status === 'sakit' || l.status === 'izin' || l.status === 'alfa')
+    );
+
+    const tidakHadirLines: string[] = [];
+    if (tidakHadirLogs.length > 0) {
+      tidakHadirLogs.forEach((th) => {
+        const ket = (th.keterangan || '').trim();
+        let ketTampil = '';
+        if (/Otomatis Alfa|Tidak mengisi presensi/i.test(ket)) {
+          ketTampil = ' (Tidak absen)';
+        } else if (ket !== '') {
+          ketTampil = ` (${ket})`;
+        }
+        const statusLabel =
+          th.status.charAt(0).toUpperCase() + th.status.slice(1);
+        tidakHadirLines.push(
+          `• *${th.petugas_nama}* [${th.waktu_sholat_label}] ➔ ${statusLabel}${ketTampil}`
+        );
+      });
+    } else {
+      res.ringkasan_per_sholat.forEach((item) => {
+        if (item.total > 0 && item.tidak_hadir_nama.length > 0) {
+          item.tidak_hadir_nama.forEach((nama) => {
+            tidakHadirLines.push(
+              `• *${nama}* [${item.nama}] ➔ Tidak hadir`
+            );
+          });
+        }
+      });
+    }
+
     const lines = [
       '🕌 *LAPORAN PRESENSI SHOLAT JAMAAH*',
       '*PONDOK PESANTREN AL-FALAH PUTRA*',
       garis,
-      `📅 *Tanggal :* ${res.tanggal_terpilih_formatted}`,
+      `📅 *Hari, Tanggal :* ${res.tanggal_terpilih_formatted}`,
       `👥 *Total Petugas :* ${res.stats.total_petugas} Orang`,
       '',
       '📊 *REKAP KEHADIRAN 5 WAKTU:*',
@@ -561,6 +595,14 @@ export function AbsensiSholatAdminScreen() {
         return `• *${item.nama}* : ${parts.join(' | ')}`;
       }),
       '',
+      garis,
+      '⚠️ *CATATAN PETUGAS TIDAK HADIR:*',
+      ...(tidakHadirLines.length > 0
+        ? tidakHadirLines
+        : ['✅ _Alhamdulillah seluruh petugas terjadwal hadir._']),
+      '',
+      '🔗 *Tautan Presensi Online:*',
+      res.public_url || 'https://ponpesalfalahputak.my.id/absensi-sholat',
       garis,
       '_Sistem Administrasi Pondok (SAP) Al-Falah Putra_',
     ];
