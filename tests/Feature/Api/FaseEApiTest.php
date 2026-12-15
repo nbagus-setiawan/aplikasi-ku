@@ -267,6 +267,7 @@ class FaseEApiTest extends TestCase
         $this->assertStringContainsString('LAPORAN PRESENSI SHOLAT JAMAAH', $pesanWa);
         $this->assertStringContainsString('REKAP KEHADIRAN 5 WAKTU:', $pesanWa);
         $this->assertStringContainsString('Tautan Presensi Online:', $pesanWa);
+        $this->assertStringContainsString('/absensi-sholat', (string) $adminResp->json('public_url'));
 
         $harianPdf = $this->withToken($token)->get('/api/v1/absensi-sholat/cetak-harian');
         $harianPdf->assertOk();

@@ -159,6 +159,7 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             ],
             'ringkasan_per_sholat' => $ringkasanPerSholat,
             'pesan_wa' => $pesanWa,
+            'public_url' => route('absensi-sholat.index'),
             'jadwals' => $jadwals,
             'petugas_list' => $semuaPetugas->map(fn (AbsensiPetugas $p) => $this->formatPetugas($p))->values(),
             'pengurus_list' => Pengurus::orderBy('nama')->get(['id', 'nama', 'jabatan']),

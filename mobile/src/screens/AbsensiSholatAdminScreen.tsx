@@ -25,6 +25,7 @@ import {
   Clock,
   Copy,
   Edit3,
+  ExternalLink,
   FileDown,
   Plus,
   Save,
@@ -116,6 +117,7 @@ export function AbsensiSholatAdminScreen() {
   const [waModalVisible, setWaModalVisible] = useState(false);
   const [waText, setWaText] = useState('');
   const [waCopied, setWaCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   // Modal koreksi log
   const [editingLog, setEditingLog] = useState<AbsensiLogItem | null>(null);
@@ -563,6 +565,27 @@ export function AbsensiSholatAdminScreen() {
     }
   };
 
+  const publicPresensiUrl =
+    data?.public_url || 'https://ponpesalfalahputak.my.id/absensi-sholat';
+
+  const handleCopyPublicLink = async () => {
+    try {
+      await Clipboard.setStringAsync(publicPresensiUrl);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 2500);
+    } catch {
+      Alert.alert('Gagal Menyalin', 'Tautan presensi tidak dapat disalin.');
+    }
+  };
+
+  const handleOpenPublicLink = async () => {
+    try {
+      await Linking.openURL(publicPresensiUrl);
+    } catch {
+      Alert.alert('Gagal Membuka Tautan', 'Browser tidak dapat membuka tautan presensi.');
+    }
+  };
+
   return (
     <View style={styles.container}>
       <LinearGradient
@@ -688,6 +711,30 @@ export function AbsensiSholatAdminScreen() {
                   onPress={() => setTanggal((prev) => shiftDate(prev, 1))}
                 >
                   <ChevronRight size={19} color={COLORS.hijau800} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.linkActionRow}>
+                <TouchableOpacity
+                  style={styles.copyLinkBtn}
+                  onPress={() => void handleCopyPublicLink()}
+                >
+                  {linkCopied ? (
+                    <Check size={15} color={COLORS.putih} />
+                  ) : (
+                    <Copy size={15} color={COLORS.putih} />
+                  )}
+                  <Text style={styles.copyLinkBtnText}>
+                    {linkCopied ? 'Tautan Disalin!' : 'Salin Link Presensi'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.openLinkBtn}
+                  onPress={() => void handleOpenPublicLink()}
+                >
+                  <ExternalLink size={15} color={COLORS.tinta} />
+                  <Text style={styles.openLinkBtnText}>Buka Link</Text>
                 </TouchableOpacity>
               </View>
 
@@ -2022,6 +2069,45 @@ const styles = StyleSheet.create({
   tidakHadirNames: {
     fontSize: 12,
     lineHeight: 17,
+    color: COLORS.tinta,
+  },
+  linkActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  copyLinkBtn: {
+    flex: 1.4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: COLORS.hijau800,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  copyLinkBtnText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: COLORS.putih,
+  },
+  openLinkBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.putih,
+    borderWidth: 1,
+    borderColor: COLORS.inputBorder,
+    borderRadius: RADIUS.lg,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  openLinkBtnText: {
+    fontSize: 12.5,
+    fontWeight: '800',
     color: COLORS.tinta,
   },
 });
