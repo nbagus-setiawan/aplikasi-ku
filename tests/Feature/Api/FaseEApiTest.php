@@ -260,9 +260,13 @@ class FaseEApiTest extends TestCase
             ->assertOk();
         $this->assertNull(AbsensiSholat::find($dzuhurLog->id));
 
-        $this->withToken($token)->getJson('/api/v1/absensi-sholat')
+        $adminResp = $this->withToken($token)->getJson('/api/v1/absensi-sholat')
             ->assertOk()
             ->assertJsonPath('stats.total_petugas', 2);
+        $pesanWa = (string) $adminResp->json('pesan_wa');
+        $this->assertStringContainsString('LAPORAN PRESENSI SHOLAT JAMAAH', $pesanWa);
+        $this->assertStringContainsString('REKAP KEHADIRAN 5 WAKTU:', $pesanWa);
+        $this->assertStringContainsString('Tautan Presensi Online:', $pesanWa);
 
         $harianPdf = $this->withToken($token)->get('/api/v1/absensi-sholat/cetak-harian');
         $harianPdf->assertOk();

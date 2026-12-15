@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
@@ -17,14 +18,17 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
+  Check,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Edit3,
   FileDown,
   Plus,
   Save,
+  Send,
   Share2,
   Trash2,
   UserPlus,
@@ -107,6 +111,11 @@ export function AbsensiSholatAdminScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [savingJadwal, setSavingJadwal] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  // Modal bagikan ke WhatsApp
+  const [waModalVisible, setWaModalVisible] = useState(false);
+  const [waText, setWaText] = useState('');
+  const [waCopied, setWaCopied] = useState(false);
 
   // Modal koreksi log
   const [editingLog, setEditingLog] = useState<AbsensiLogItem | null>(null);
@@ -492,24 +501,65 @@ export function AbsensiSholatAdminScreen() {
   const totalAlfa =
     data?.ringkasan_per_sholat.reduce((a, r) => a + r.alfa, 0) ?? 0;
 
-  const handleShareWhatsApp = async () => {
-    if (!data) return;
-
+  const buildFallbackPesanWa = (res: AbsensiAdminResponse): string => {
+    const garis = '━'.repeat(32);
     const lines = [
-      `Rekap Presensi Sholat - ${data.tanggal_terpilih_formatted}`,
-      ...data.ringkasan_per_sholat.map((item) => {
+      '🕌 *LAPORAN PRESENSI SHOLAT JAMAAH*',
+      '*PONDOK PESANTREN AL-FALAH PUTRA*',
+      garis,
+      `📅 *Tanggal :* ${res.tanggal_terpilih_formatted}`,
+      `👥 *Total Petugas :* ${res.stats.total_petugas} Orang`,
+      '',
+      '📊 *REKAP KEHADIRAN 5 WAKTU:*',
+      ...res.ringkasan_per_sholat.map((item) => {
+        if (item.total === 0) {
+          return `• *${item.nama}* : ⏳ _Belum dimulai_`;
+        }
         const hadir = item.hadir_tepat + item.hadir_telat;
-        const tidakHadir = item.tidak_hadir_nama.length
-          ? item.tidak_hadir_nama.join(', ')
-          : 'Tidak ada';
-        return `${item.nama}: Hadir ${hadir} (tepat ${item.hadir_tepat}, telat ${item.hadir_telat}), sakit ${item.sakit}, izin ${item.izin}, alfa ${item.alfa}. Tidak hadir: ${tidakHadir}`;
+        const parts = [
+          `${hadir} Hadir${item.hadir_telat > 0 ? ` (Tepat: ${item.hadir_tepat}, Telat: ${item.hadir_telat})` : ''}`,
+        ];
+        const absen: string[] = [];
+        if (item.sakit > 0) absen.push(`${item.sakit} Sakit`);
+        if (item.izin > 0) absen.push(`${item.izin} Izin`);
+        if (item.alfa > 0) absen.push(`${item.alfa} Alfa`);
+        if (absen.length) parts.push(absen.join(', '));
+        return `• *${item.nama}* : ${parts.join(' | ')}`;
       }),
+      '',
+      garis,
+      '_Sistem Administrasi Pondok (SAP) Al-Falah Putra_',
     ];
+    return lines.join('\n');
+  };
 
+  const handleShareWhatsApp = () => {
+    if (!data) return;
+    setWaText(data.pesan_wa || buildFallbackPesanWa(data));
+    setWaCopied(false);
+    setWaModalVisible(true);
+  };
+
+  const handleCopyWa = async () => {
     try {
-      await Linking.openURL(`whatsapp://send?text=${encodeURIComponent(lines.join('\n'))}`);
+      await Clipboard.setStringAsync(waText);
+      setWaCopied(true);
+      setTimeout(() => setWaCopied(false), 2500);
     } catch {
-      Alert.alert('WhatsApp Tidak Tersedia', 'WhatsApp tidak dapat dibuka di perangkat ini.');
+      Alert.alert('Gagal Menyalin', 'Teks tidak dapat disalin ke clipboard.');
+    }
+  };
+
+  const handleSendWa = async () => {
+    const encoded = encodeURIComponent(waText);
+    try {
+      await Linking.openURL(`whatsapp://send?text=${encoded}`);
+    } catch {
+      try {
+        await Linking.openURL(`https://api.whatsapp.com/send?text=${encoded}`);
+      } catch {
+        Alert.alert('WhatsApp Tidak Tersedia', 'WhatsApp tidak dapat dibuka di perangkat ini.');
+      }
     }
   };
 
@@ -1488,6 +1538,87 @@ export function AbsensiSholatAdminScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* Modal Bagikan Ringkasan ke WhatsApp */}
+      <Modal
+        visible={waModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setWaModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <ScrollView contentContainerStyle={styles.modalScrollCenter}>
+            <View style={styles.modalBox}>
+              <View style={styles.modalHeader}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.modalTitle}>Bagikan Ringkasan ke WhatsApp</Text>
+                  <Text style={styles.waSubtitle}>
+                    Pratinjau pesan untuk grup pengurus / korlap pondok
+                  </Text>
+                </View>
+                <TouchableOpacity onPress={() => setWaModalVisible(false)}>
+                  <X size={20} color={COLORS.tintaLembut} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.waLabelRow}>
+                <Text style={styles.waLabel}>Teks Pesan WhatsApp (Dapat Diedit):</Text>
+                <View style={styles.waReadyBadge}>
+                  <View style={styles.waReadyDot} />
+                  <Text style={styles.waReadyText}>Siap Dikirim</Text>
+                </View>
+              </View>
+
+              <View style={styles.waBox}>
+                <TextInput
+                  style={styles.waTextArea}
+                  value={waText}
+                  onChangeText={setWaText}
+                  multiline
+                  textAlignVertical="top"
+                  placeholder="Ketik atau edit isi pesan..."
+                  placeholderTextColor={COLORS.tintaLembut}
+                />
+              </View>
+
+              <Text style={styles.waHint}>
+                * Anda dapat menambahkan salam atau info tambahan langsung pada kotak teks di atas sebelum dikirim atau disalin.
+              </Text>
+
+              <View style={styles.waActionsRow}>
+                <TouchableOpacity
+                  style={styles.waCloseBtn}
+                  onPress={() => setWaModalVisible(false)}
+                >
+                  <Text style={styles.waCloseBtnText}>Tutup</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.waCopyBtn}
+                  onPress={() => void handleCopyWa()}
+                >
+                  {waCopied ? (
+                    <Check size={15} color={COLORS.hijau700} />
+                  ) : (
+                    <Copy size={15} color={COLORS.tinta} />
+                  )}
+                  <Text style={styles.waCopyBtnText}>
+                    {waCopied ? 'Tersalin!' : 'Salin Teks'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.waSendBtn}
+                  onPress={() => void handleSendWa()}
+                >
+                  <Send size={15} color={COLORS.putih} />
+                  <Text style={styles.waSendBtnText}>Kirim ke WA</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1760,5 +1891,114 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 13,
     color: COLORS.tinta,
+  },
+  waSubtitle: {
+    fontSize: 11,
+    color: COLORS.tintaLembut,
+    marginTop: 2,
+  },
+  waLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  waLabel: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: COLORS.tinta,
+    flexShrink: 1,
+  },
+  waReadyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  waReadyDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 999,
+    backgroundColor: '#10b981',
+  },
+  waReadyText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.hijau700,
+  },
+  waBox: {
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    backgroundColor: '#ecfdf5',
+    padding: 8,
+  },
+  waTextArea: {
+    minHeight: 220,
+    maxHeight: 280,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderColor: '#6ee7b7',
+    backgroundColor: COLORS.putih,
+    padding: 10,
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.tinta,
+  },
+  waHint: {
+    fontSize: 11,
+    fontStyle: 'italic',
+    color: COLORS.tintaLembut,
+    lineHeight: 15,
+  },
+  waActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 4,
+  },
+  waCloseBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: RADIUS.md,
+    backgroundColor: COLORS.hijau50,
+    borderWidth: 1,
+    borderColor: COLORS.inputBorder,
+  },
+  waCloseBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.tintaLembut,
+  },
+  waCopyBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.inputBorder,
+    backgroundColor: COLORS.putih,
+  },
+  waCopyBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.tinta,
+  },
+  waSendBtn: {
+    flex: 1.15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#16a34a',
+  },
+  waSendBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.putih,
   },
 });

@@ -140,6 +140,13 @@ class AbsensiSholatController extends AbsensiSholatAdminController
 
         $semuaPetugas = AbsensiPetugas::orderBy('bagian')->orderBy('nama')->get();
 
+        $pesanWa = $this->buildPesanWa(
+            $tanggalTerpilih,
+            $semuaPetugas->count(),
+            $ringkasanPerSholat,
+            $presensiHariIni
+        );
+
         return response()->json([
             'success' => true,
             'tanggal_terpilih' => $tanggalTerpilih,
@@ -151,6 +158,7 @@ class AbsensiSholatController extends AbsensiSholatAdminController
                 'petugas_aktif' => $semuaPetugas->where('status', 'aktif')->count(),
             ],
             'ringkasan_per_sholat' => $ringkasanPerSholat,
+            'pesan_wa' => $pesanWa,
             'jadwals' => $jadwals,
             'petugas_list' => $semuaPetugas->map(fn (AbsensiPetugas $p) => $this->formatPetugas($p))->values(),
             'pengurus_list' => Pengurus::orderBy('nama')->get(['id', 'nama', 'jabatan']),
@@ -179,6 +187,88 @@ class AbsensiSholatController extends AbsensiSholatAdminController
             'rekap_bulanan' => $rekapBulanan,
             'bulan_options' => $bulanOptions,
         ]);
+    }
+
+    /**
+     * Susun teks laporan WhatsApp presensi sholat jamaah (identik dengan versi web).
+     */
+    private function buildPesanWa(
+        string $tanggalTerpilih,
+        int $totalPetugas,
+        array $ringkasanPerSholat,
+        $presensiHariIni
+    ): string {
+        $tglFormatWa = Carbon::parse($tanggalTerpilih)->locale('id')->translatedFormat('l, d F Y');
+        $tidakHadirList = $presensiHariIni->filter(fn ($p) => in_array($p->status, ['sakit', 'izin', 'alfa'], true));
+        $garisWa = str_repeat('━', 32);
+
+        $pesanWaText = "🕌 *LAPORAN PRESENSI SHOLAT JAMAAH*\n"
+            . "*PONDOK PESANTREN AL-FALAH PUTRA*\n"
+            . $garisWa . "\n"
+            . "📅 *Hari, Tanggal :* " . $tglFormatWa . "\n"
+            . "👥 *Total Petugas :* " . $totalPetugas . " Orang\n\n"
+            . "📊 *REKAP KEHADIRAN 5 WAKTU:*\n";
+
+        foreach ($ringkasanPerSholat as $r) {
+            $namaSholat = $r['nama'];
+            $totalHadir = (int) ($r['hadir_tepat'] + $r['hadir_telat']);
+            $totalRecord = (int) ($r['total'] ?? 0);
+
+            if ($totalRecord === 0) {
+                $pesanWaText .= "• *" . $namaSholat . "* : ⏳ _Belum dimulai_\n";
+            } else {
+                $detailList = [];
+                $detailList[] = $totalHadir . ' Hadir' . ($r['hadir_telat'] > 0 ? ' (Tepat: ' . $r['hadir_tepat'] . ', Telat: ' . $r['hadir_telat'] . ')' : '');
+
+                $absenList = [];
+                if ($r['sakit'] > 0) {
+                    $absenList[] = $r['sakit'] . ' Sakit';
+                }
+                if ($r['izin'] > 0) {
+                    $absenList[] = $r['izin'] . ' Izin';
+                }
+                if ($r['alfa'] > 0) {
+                    $absenList[] = $r['alfa'] . ' Alfa';
+                }
+
+                if (! empty($absenList)) {
+                    $detailList[] = implode(', ', $absenList);
+                }
+
+                $pesanWaText .= "• *" . $namaSholat . "* : " . implode(' | ', $detailList) . "\n";
+            }
+        }
+
+        $pesanWaText .= "\n" . $garisWa . "\n"
+            . "⚠️ *CATATAN PETUGAS TIDAK HADIR:*\n";
+
+        if ($tidakHadirList->isEmpty()) {
+            $pesanWaText .= "✅ _Alhamdulillah seluruh petugas terjadwal hadir._\n";
+        } else {
+            foreach ($tidakHadirList as $th) {
+                $namaPt = $th->petugas->nama ?? 'Petugas';
+                $sholatPt = ucfirst($th->waktu_sholat);
+                $statusPt = ucfirst($th->status);
+
+                $ket = trim((string) ($th->keterangan ?? ''));
+                if (stripos($ket, 'Otomatis Alfa') !== false || stripos($ket, 'Tidak mengisi presensi') !== false) {
+                    $ketTampil = ' (Tidak absen)';
+                } elseif ($ket !== '') {
+                    $ketTampil = ' (' . $ket . ')';
+                } else {
+                    $ketTampil = '';
+                }
+
+                $pesanWaText .= "• *" . $namaPt . "* [" . $sholatPt . "] ➔ " . $statusPt . $ketTampil . "\n";
+            }
+        }
+
+        $pesanWaText .= "\n🔗 *Tautan Presensi Online:*\n"
+            . route('absensi-sholat.index') . "\n"
+            . $garisWa . "\n"
+            . '_Sistem Administrasi Pondok (SAP) Al-Falah Putra_';
+
+        return $pesanWaText;
     }
 
     /**

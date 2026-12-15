@@ -671,6 +671,7 @@ export interface AbsensiAdminResponse {
     koordinator: string;
     tidak_hadir_nama: string[];
   }[];
+  pesan_wa?: string;
   jadwals: AbsensiJadwalItem[];
   petugas_list: AbsensiPetugasItem[];
   pengurus_list: { id: number; nama: string; jabatan: string }[];
