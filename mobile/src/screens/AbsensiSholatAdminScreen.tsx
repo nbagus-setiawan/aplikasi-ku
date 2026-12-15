@@ -727,6 +727,15 @@ export function AbsensiSholatAdminScreen() {
                       </Text>
                     </View>
                   </View>
+
+                  {r.tidak_hadir_nama.length > 0 ? (
+                    <View style={styles.tidakHadirBox}>
+                      <Text style={styles.tidakHadirLabel}>Tidak hadir / Alfa:</Text>
+                      <Text style={styles.tidakHadirNames}>
+                        {r.tidak_hadir_nama.join(', ')}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               ))}
 
@@ -1995,5 +2004,24 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: COLORS.putih,
+  },
+  tidakHadirBox: {
+    marginTop: 6,
+    padding: 10,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    gap: 3,
+  },
+  tidakHadirLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.bahaya,
+  },
+  tidakHadirNames: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.tinta,
   },
 });
