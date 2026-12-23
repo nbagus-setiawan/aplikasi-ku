@@ -37,6 +37,7 @@ export function LoginScreen() {
   const [biometricReady, setBiometricReady] = useState(false);
   const [biometricLoading, setBiometricLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<'email' | 'password' | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -126,9 +127,11 @@ export function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <LinearGradient
-          colors={[COLORS.hijau800, COLORS.hijau900]}
+          colors={[COLORS.hijau900, COLORS.hijau800, COLORS.hijau700]}
           style={styles.header}
         >
+          <View style={styles.ringTopRight} pointerEvents="none" />
+          <View style={styles.ringBottomLeft} pointerEvents="none" />
           <View style={styles.logoBadge}>
             <Image
               source={require('../../assets/logo-pesantren.png')}
@@ -154,8 +157,17 @@ export function LoginScreen() {
 
             <View style={styles.field}>
               <Text style={styles.label}>Alamat Email</Text>
-              <View style={styles.inputBox}>
-                <Mail size={18} color={COLORS.tintaLembut} strokeWidth={1.8} />
+              <View
+                style={[
+                  styles.inputBox,
+                  focusedField === 'email' && styles.inputBoxFocused,
+                ]}
+              >
+                <Mail
+                  size={18}
+                  color={focusedField === 'email' ? COLORS.hijau800 : COLORS.tintaLembut}
+                  strokeWidth={1.8}
+                />
                 <TextInput
                   style={styles.input}
                   value={email}
@@ -165,15 +177,26 @@ export function LoginScreen() {
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  editable={!submitting}
+                  editable={!submitting && !biometricLoading}
+                  onFocus={() => setFocusedField('email')}
+                  onBlur={() => setFocusedField((prev) => (prev === 'email' ? null : prev))}
                 />
               </View>
             </View>
 
             <View style={styles.field}>
               <Text style={styles.label}>Kata Sandi</Text>
-              <View style={styles.inputBox}>
-                <Lock size={18} color={COLORS.tintaLembut} strokeWidth={1.8} />
+              <View
+                style={[
+                  styles.inputBox,
+                  focusedField === 'password' && styles.inputBoxFocused,
+                ]}
+              >
+                <Lock
+                  size={18}
+                  color={focusedField === 'password' ? COLORS.hijau800 : COLORS.tintaLembut}
+                  strokeWidth={1.8}
+                />
                 <TextInput
                   style={styles.input}
                   value={password}
@@ -182,11 +205,14 @@ export function LoginScreen() {
                   placeholderTextColor={COLORS.tintaLembut}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
-                  editable={!submitting}
+                  editable={!submitting && !biometricLoading}
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={() => setFocusedField((prev) => (prev === 'password' ? null : prev))}
                 />
                 <TouchableOpacity
                   onPress={() => setShowPassword((prev) => !prev)}
                   hitSlop={10}
+                  disabled={submitting || biometricLoading}
                 >
                   {showPassword ? (
                     <EyeOff size={18} color={COLORS.tintaLembut} strokeWidth={1.8} />
@@ -202,6 +228,7 @@ export function LoginScreen() {
                 style={styles.rememberBtn}
                 onPress={() => setRememberEmail((prev) => !prev)}
                 activeOpacity={0.75}
+                disabled={submitting || biometricLoading}
               >
                 <View
                   style={[
@@ -229,13 +256,19 @@ export function LoginScreen() {
             </View>
 
             <TouchableOpacity
-              style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
+              style={[
+                styles.submitBtn,
+                (submitting || biometricLoading) && styles.submitBtnDisabled,
+              ]}
               onPress={() => void handleSubmit()}
               disabled={submitting || biometricLoading}
               activeOpacity={0.85}
             >
               {submitting ? (
-                <ActivityIndicator color={COLORS.putih} />
+                <>
+                  <ActivityIndicator size="small" color={COLORS.putih} />
+                  <Text style={styles.submitBtnText}>Memproses...</Text>
+                </>
               ) : (
                 <>
                   <Text style={styles.submitBtnText}>Masuk ke Panel</Text>
@@ -245,21 +278,35 @@ export function LoginScreen() {
             </TouchableOpacity>
 
             {biometricReady ? (
-              <TouchableOpacity
-                style={[styles.bioBtn, (biometricLoading || submitting) && styles.submitBtnDisabled]}
-                onPress={() => void handleBiometricLogin()}
-                disabled={biometricLoading || submitting}
-                activeOpacity={0.85}
-              >
-                {biometricLoading ? (
-                  <ActivityIndicator color={COLORS.hijau800} />
-                ) : (
-                  <>
-                    <Fingerprint size={20} color={COLORS.hijau800} strokeWidth={2} />
-                    <Text style={styles.bioBtnText}>Masuk dengan Sidik Jari</Text>
-                  </>
-                )}
-              </TouchableOpacity>
+              <>
+                <View style={styles.dividerRow}>
+                  <View style={styles.dividerLine} />
+                  <Text style={styles.dividerText}>atau</Text>
+                  <View style={styles.dividerLine} />
+                </View>
+
+                <TouchableOpacity
+                  style={[
+                    styles.bioBtn,
+                    (biometricLoading || submitting) && styles.submitBtnDisabled,
+                  ]}
+                  onPress={() => void handleBiometricLogin()}
+                  disabled={biometricLoading || submitting}
+                  activeOpacity={0.85}
+                >
+                  {biometricLoading ? (
+                    <>
+                      <ActivityIndicator size="small" color={COLORS.hijau800} />
+                      <Text style={styles.bioBtnText}>Memverifikasi sidik jari...</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Fingerprint size={20} color={COLORS.hijau800} strokeWidth={2} />
+                      <Text style={styles.bioBtnText}>Masuk dengan Sidik Jari</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </>
             ) : null}
           </View>
 
@@ -333,6 +380,8 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xxl,
   },
   header: {
+    position: 'relative',
+    overflow: 'hidden',
     paddingTop: 58,
     paddingBottom: 62,
     paddingHorizontal: SPACING.md,
@@ -340,10 +389,30 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 28,
     alignItems: 'center',
   },
+  ringTopRight: {
+    position: 'absolute',
+    top: -48,
+    right: -42,
+    width: 164,
+    height: 164,
+    borderRadius: 82,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.16)',
+  },
+  ringBottomLeft: {
+    position: 'absolute',
+    bottom: -56,
+    left: -46,
+    width: 148,
+    height: 148,
+    borderRadius: 74,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.16)',
+  },
   logoBadge: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     backgroundColor: 'rgba(255, 255, 255, 0.14)',
     borderWidth: 2,
     borderColor: COLORS.emas400,
@@ -376,7 +445,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.putih,
     borderWidth: 1,
     borderColor: COLORS.garis,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.xl,
     padding: SPACING.xl,
     shadowColor: COLORS.hijau800,
     shadowOffset: { width: 0, height: 8 },
@@ -413,15 +482,20 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   inputBox: {
-    height: 48,
-    borderWidth: 1.5,
+    height: 50,
+    borderWidth: 1,
     borderColor: COLORS.inputBorder,
     borderRadius: RADIUS.md,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    backgroundColor: '#f8faf8',
+  },
+  inputBoxFocused: {
     backgroundColor: COLORS.putih,
+    borderColor: COLORS.hijau700,
+    borderWidth: 1.5,
   },
   input: {
     flex: 1,
@@ -480,12 +554,28 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '800',
   },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.garis,
+  },
+  dividerText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.tintaLembut,
+  },
   bioBtn: {
-    marginTop: SPACING.sm,
     height: 48,
     borderRadius: RADIUS.md,
     borderWidth: 1.5,
-    borderColor: COLORS.hijau800,
+    borderColor: COLORS.hijau300,
     backgroundColor: COLORS.hijau50,
     flexDirection: 'row',
     justifyContent: 'center',
