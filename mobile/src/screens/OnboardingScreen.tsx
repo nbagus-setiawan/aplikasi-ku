@@ -345,7 +345,16 @@ export function OnboardingScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.topRow}>
-        <Text style={styles.topBrand}>SAP</Text>
+        <View style={styles.brandRow}>
+          <View style={styles.brandCrest}>
+            <Image
+              source={require('../../assets/logo-pesantren.png')}
+              style={styles.brandLogo}
+              resizeMode="contain"
+            />
+          </View>
+          <Text style={styles.topBrand}>SAP</Text>
+        </View>
         {!isLast ? (
           <TouchableOpacity
             style={styles.skipPill}
@@ -383,7 +392,11 @@ export function OnboardingScreen() {
         {SLIDES.map((s, idx) => (
           <View
             key={s.id}
-            style={[styles.dot, idx === activeIndex && styles.dotActive]}
+            style={[
+              styles.dot,
+              idx === activeIndex && styles.dotActive,
+              idx === activeIndex && isLast && styles.dotActiveGold,
+            ]}
           />
         ))}
       </View>
@@ -441,6 +454,25 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xs,
     minHeight: 46,
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  brandCrest: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.hijau800,
+    borderWidth: 1.5,
+    borderColor: COLORS.emas400,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandLogo: {
+    width: 18,
+    height: 18,
+  },
   topBrand: {
     fontSize: 12,
     fontWeight: '800',
@@ -448,7 +480,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   skipPill: {
-    backgroundColor: COLORS.hijau100,
+    backgroundColor: COLORS.putih,
+    borderWidth: 1,
+    borderColor: COLORS.garis,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: RADIUS.full,
@@ -464,19 +498,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   illustrationBox: {
-    height: 280,
-    backgroundColor: COLORS.hijau100,
+    height: 292,
+    backgroundColor: COLORS.putih,
+    borderWidth: 1,
+    borderColor: COLORS.garis,
     borderRadius: RADIUS.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 12,
     marginBottom: SPACING.xl,
+    shadowColor: COLORS.hijau900,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 3,
   },
   illustrationInner: {
     width: '100%',
     height: '100%',
+    backgroundColor: COLORS.hijau100,
+    borderRadius: RADIUS.lg,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
+    overflow: 'hidden',
   },
   cornerEmblem: {
     position: 'absolute',
@@ -519,6 +562,9 @@ const styles = StyleSheet.create({
   dotActive: {
     width: 28,
     backgroundColor: COLORS.hijau800,
+  },
+  dotActiveGold: {
+    backgroundColor: COLORS.emas400,
   },
   actionsRow: {
     flexDirection: 'row',

@@ -317,7 +317,7 @@ export function AppLockScreen() {
 
   return (
     <LinearGradient
-      colors={[COLORS.hijau800, COLORS.hijau900]}
+      colors={[COLORS.hijau900, COLORS.hijau800, COLORS.hijau700]}
       style={[
         styles.container,
         {
@@ -326,6 +326,8 @@ export function AppLockScreen() {
         },
       ]}
     >
+      <View style={styles.ringTopRight} pointerEvents="none" />
+      <View style={styles.ringBottomLeft} pointerEvents="none" />
       <View style={styles.headerBlock}>
         <View style={styles.logoWrap}>
           <Image
@@ -343,9 +345,11 @@ export function AppLockScreen() {
           {user?.name?.trim() || 'Pengguna SAP'}
         </Text>
         {user?.jabatan_tampil ? (
-          <Text style={styles.userRole} numberOfLines={1}>
-            {user.jabatan_tampil}
-          </Text>
+          <View style={styles.userRolePill}>
+            <Text style={styles.userRole} numberOfLines={1}>
+              {user.jabatan_tampil}
+            </Text>
+          </View>
         ) : null}
       </View>
 
@@ -633,7 +637,10 @@ export function AppLockScreen() {
               activeOpacity={0.85}
             >
               {savingNewPin ? (
-                <ActivityIndicator color={COLORS.putih} />
+                <View style={styles.savePinLoadingRow}>
+                  <ActivityIndicator size="small" color={COLORS.putih} />
+                  <Text style={styles.savePinButtonText}>Menyimpan PIN...</Text>
+                </View>
               ) : (
                 <Text style={styles.savePinButtonText}>Simpan PIN Baru</Text>
               )}
@@ -659,6 +666,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
+    overflow: 'hidden',
+  },
+  ringTopRight: {
+    position: 'absolute',
+    top: -80,
+    right: -80,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.16)',
+  },
+  ringBottomLeft: {
+    position: 'absolute',
+    bottom: -100,
+    left: -90,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.16)',
   },
   headerBlock: {
     alignItems: 'center',
@@ -666,19 +694,20 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   logoWrap: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 2,
+    borderColor: COLORS.emas400,
+    padding: 10,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 3,
   },
   logoImg: {
-    width: 50,
-    height: 50,
+    width: '100%',
+    height: '100%',
   },
   lockBadge: {
     flexDirection: 'row',
@@ -687,7 +716,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: 'rgba(0,0,0,0.22)',
+    backgroundColor: 'rgba(0, 0, 0, 0.24)',
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.28)',
     marginBottom: 2,
   },
   lockBadgeText: {
@@ -708,11 +739,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 1,
   },
+  userRolePill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.24)',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: RADIUS.full,
+    marginTop: 2,
+  },
   userRole: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.78)',
-    marginTop: 2,
+    color: COLORS.emas100,
     textAlign: 'center',
   },
   centerBox: {
@@ -816,15 +855,15 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
+    borderColor: 'rgba(255, 255, 255, 0.20)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   keyBtnBio: {
-    backgroundColor: 'rgba(250, 204, 21, 0.14)',
-    borderColor: 'rgba(250, 204, 21, 0.4)',
+    backgroundColor: 'rgba(242, 193, 78, 0.16)',
+    borderColor: 'rgba(242, 193, 78, 0.45)',
   },
   keyBtnGhost: {
     backgroundColor: 'transparent',
@@ -915,6 +954,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.hijau800,
     marginTop: 2,
+  },
+  savePinLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   disabledButton: {
     opacity: 0.65,
