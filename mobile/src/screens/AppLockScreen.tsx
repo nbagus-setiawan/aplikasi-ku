@@ -33,13 +33,10 @@ const KEYPAD_ROWS = [
 
 export function AppLockScreen() {
   const insets = useSafeAreaInsets();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { height: screenHeight } = useWindowDimensions();
   const { user, setUser, unlockApp, logout, setAuthenticatingBiometric } = useAuth();
 
-  const keypadButtonSize = Math.min(screenWidth * 0.167, 76);
-  const keypadColumnGap = Math.min(screenWidth * 0.118, 54);
   const headerOffset = Math.min(screenHeight * 0.018, 16);
-  const pinPromptOffset = Math.min(screenHeight * 0.018, 16);
 
   const [loadingConfig, setLoadingConfig] = useState(true);
   const pinActive = Boolean(user?.has_app_pin);
@@ -360,12 +357,7 @@ export function AppLockScreen() {
       ) : (
         <View style={[styles.bodyBlock, !pinActive && styles.bioBodyBlock]}>
           {pinActive ? (
-            <View
-              style={[
-                styles.pinSection,
-                { paddingTop: 22 + pinPromptOffset },
-              ]}
-            >
+            <View style={styles.pinSection}>
               <View style={styles.pinPromptGroup}>
                 <View style={styles.dotsRow}>
                   {[0, 1, 2, 3, 4, 5].map((idx) => {
@@ -404,20 +396,12 @@ export function AppLockScreen() {
               <View style={styles.keypadActionsGroup}>
                 <View style={styles.keypad}>
                   {KEYPAD_ROWS.map((row, rIdx) => (
-                    <View
-                      key={rIdx}
-                      style={[styles.keyRow, { gap: keypadColumnGap }]}
-                    >
+                    <View key={rIdx} style={styles.keyRow}>
                       {row.map((digit) => (
                         <TouchableOpacity
                           key={digit}
                           style={[
                             styles.keyBtn,
-                            {
-                              width: keypadButtonSize,
-                              height: keypadButtonSize,
-                              borderRadius: keypadButtonSize / 2,
-                            },
                             keypadDisabled && styles.keyBtnDisabled,
                           ]}
                           activeOpacity={0.7}
@@ -429,20 +413,10 @@ export function AppLockScreen() {
                       ))}
                     </View>
                   ))}
-                  <View
-                    style={[styles.keyRow, { gap: keypadColumnGap }]}
-                  >
+                  <View style={styles.keyRow}>
                     {bioActive ? (
                       <TouchableOpacity
-                        style={[
-                          styles.keyBtn,
-                          styles.keyBtnBio,
-                          {
-                            width: keypadButtonSize,
-                            height: keypadButtonSize,
-                            borderRadius: keypadButtonSize / 2,
-                          },
-                        ]}
+                        style={[styles.keyBtn, styles.keyBtnBio]}
                         activeOpacity={0.7}
                         onPress={() => void triggerBiometric()}
                         disabled={verifyingBio}
@@ -450,25 +424,12 @@ export function AppLockScreen() {
                         <Fingerprint size={26} color={COLORS.emas400} />
                       </TouchableOpacity>
                     ) : (
-                      <View
-                        style={[
-                          styles.keySpacer,
-                          {
-                            width: keypadButtonSize,
-                            height: keypadButtonSize,
-                          },
-                        ]}
-                      />
+                      <View style={styles.keySpacer} />
                     )}
 
                     <TouchableOpacity
                       style={[
                         styles.keyBtn,
-                        {
-                          width: keypadButtonSize,
-                          height: keypadButtonSize,
-                          borderRadius: keypadButtonSize / 2,
-                        },
                         keypadDisabled && styles.keyBtnDisabled,
                       ]}
                       activeOpacity={0.7}
@@ -482,11 +443,6 @@ export function AppLockScreen() {
                       style={[
                         styles.keyBtn,
                         styles.keyBtnGhost,
-                        {
-                          width: keypadButtonSize,
-                          height: keypadButtonSize,
-                          borderRadius: keypadButtonSize / 2,
-                        },
                         keypadDisabled && styles.keyBtnDisabled,
                       ]}
                       activeOpacity={0.7}
@@ -691,19 +647,19 @@ const styles = StyleSheet.create({
   headerBlock: {
     alignItems: 'center',
     width: '100%',
-    gap: 5,
+    gap: 8,
   },
   logoWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     backgroundColor: 'rgba(255, 255, 255, 0.14)',
     borderWidth: 2,
     borderColor: COLORS.emas400,
     padding: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 3,
+    marginBottom: 4,
   },
   logoImg: {
     width: '100%',
@@ -774,11 +730,11 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 22,
+    paddingTop: 26,
   },
   pinPromptGroup: {
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
   },
   keypadActionsGroup: {
     alignItems: 'center',
@@ -789,7 +745,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
+    marginTop: 12,
+    paddingTop: 8,
   },
   accountAction: {
     minHeight: 44,
@@ -819,12 +776,12 @@ const styles = StyleSheet.create({
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 17,
+    gap: 22,
   },
   dot: {
-    width: 15,
-    height: 15,
-    borderRadius: 8,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.65)',
     backgroundColor: 'transparent',
@@ -843,18 +800,18 @@ const styles = StyleSheet.create({
   },
   keypad: {
     marginTop: 0,
-    marginBottom: 28,
-    gap: 16,
+    marginBottom: 16,
+    gap: 22,
   },
   keyRow: {
     flexDirection: 'row',
-    gap: 28,
+    gap: 36,
     justifyContent: 'center',
   },
   keyBtn: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.20)',
@@ -873,8 +830,9 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   keySpacer: {
-    width: 60,
-    height: 60,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
   },
   keyText: {
     fontSize: 22,
