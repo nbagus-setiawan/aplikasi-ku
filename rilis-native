@@ -265,9 +265,20 @@ fs.writeFileSync(appPath, JSON.stringify(app, null, 2) + "\n", "utf8");
 }
 trap restore_version_code_after_failed_build EXIT
 
+EAS_TMP_DIR="${EAS_TMP_DIR:-$HOME/.cache/eas-build-tmp}"
+rm -rf "$EAS_TMP_DIR"
+mkdir -p "$EAS_TMP_DIR/workingdir"
+
+cleanup_eas_tmp_dir() {
+  rm -rf "$EAS_TMP_DIR"
+}
+
 JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-Dorg.gradle.workers.max=1" \
+TMPDIR="$EAS_TMP_DIR" \
+EAS_LOCAL_BUILD_WORKINGDIR="$EAS_TMP_DIR/workingdir" \
   npx --yes eas-cli@latest build --profile production --platform android --local \
     --output "./$APK_FILENAME" --non-interactive
+cleanup_eas_tmp_dir
 
 if [ ! -s "$APK_PATH" ]; then
   echo "Error: Build lokal tidak menghasilkan APK di $APK_PATH."
