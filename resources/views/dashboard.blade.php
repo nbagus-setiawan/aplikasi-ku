@@ -467,6 +467,10 @@
 
                 <div class="relative w-full h-44 sm:h-48 lg:h-52 flex items-center justify-center my-auto py-2">
                     <canvas id="chartSantri"></canvas>
+                    <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+                        <span class="text-2xl sm:text-3xl font-extrabold text-slate-800 tabular-nums leading-none">{{ number_format($totalSantriSemua, 0, ',', '.') }}</span>
+                        <span class="text-[11px] font-medium text-slate-500 mt-1">Total Santri</span>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100 text-xs">
