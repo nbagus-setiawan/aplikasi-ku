@@ -36,16 +36,19 @@
     :class="{
         'translate-x-0': sidebarOpen,
         '-translate-x-full': !sidebarOpen,
-        'lg:w-[74px]': sidebarCollapsed,
-        'lg:w-64': !sidebarCollapsed
+        'lg:w-[74px] border-r-emerald-950/20 text-white': sidebarCollapsed,
+        'lg:w-64 bg-white text-slate-800 border-r-slate-200/70': !sidebarCollapsed
     }"
+    :style="sidebarCollapsed
+        ? 'background: linear-gradient(180deg, #0f5132 0%, #157347 55%, #198754 100%); box-shadow: 4px 0 24px rgba(15, 23, 42, 0.12);'
+        : 'background: #ffffff; box-shadow: 4px 0 24px rgba(15, 23, 42, 0.05);'"
     @keydown.window.escape="sidebarOpen = false"
-    class="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] -translate-x-full lg:translate-x-0 bg-white text-slate-800 transition-all duration-200 ease-in-out lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] flex flex-col justify-between overflow-hidden flex-shrink-0 border-r border-slate-200/70"
-    style="box-shadow: 4px 0 24px rgba(15, 23, 42, 0.05);"
+    class="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] -translate-x-full lg:translate-x-0 transition-all duration-200 ease-in-out lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] flex flex-col justify-between overflow-hidden flex-shrink-0 border-r"
 >
-    <!-- Header Sidebar Berwarna Selaras Header (Tidak Polos) -->
-    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b border-emerald-900/10"
-         style="background: linear-gradient(135deg, #e7f4ec 0%, #f3faf6 100%);">
+    <!-- Header Sidebar -->
+    <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b"
+         :class="sidebarCollapsed ? 'border-white/15' : 'border-emerald-900/10'"
+         :style="sidebarCollapsed ? '' : 'background: linear-gradient(135deg, #e7f4ec 0%, #f3faf6 100%);'">
         <div x-show="!sidebarCollapsed" class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full bg-[#157347] shrink-0"></span>
             <span class="text-[13px] font-bold text-[#0f5132] truncate tracking-tight">
@@ -53,8 +56,10 @@
             </span>
         </div>
         <button @click="toggleSidebarCollapse()"
-                class="hidden lg:inline-flex p-1.5 rounded-lg bg-white/80 text-[#157347] hover:bg-[#157347] hover:text-white border border-emerald-200/70 shadow-2xs transition-colors focus:outline-none"
-                :class="sidebarCollapsed ? 'mx-auto' : ''"
+                class="hidden lg:inline-flex p-1.5 rounded-lg shadow-2xs transition-colors focus:outline-none border"
+                :class="sidebarCollapsed
+                    ? 'mx-auto bg-white/15 text-white hover:bg-white/25 border-white/20'
+                    : 'bg-white/80 text-[#157347] hover:bg-[#157347] hover:text-white border-emerald-200/70'"
                 title="Lipat / Perluas Menu">
             <svg class="w-4 h-4 transition-transform duration-200" :class="sidebarCollapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
@@ -75,9 +80,17 @@
         <!-- Dashboard -->
         <a href="{{ route('dashboard') }}"
            title="Dashboard"
-           class="group flex items-center gap-3 px-3.5 py-2 mx-2 rounded-xl transition-all duration-150 {{ request()->routeIs('dashboard') ? 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold' }}"
-           :class="sidebarCollapsed ? 'justify-center px-2' : ''">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors {{ request()->routeIs('dashboard') ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]' }}">
+           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           :class="[
+               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               {{ request()->routeIs('dashboard') ? 'true' : 'false' }}
+                   ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
+                   : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
+           ]">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                  :class="{{ request()->routeIs('dashboard') ? 'true' : 'false' }}
+                      ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                      : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                 <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                     <path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1v-9.5z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
                 </svg>
@@ -86,18 +99,22 @@
         </a>
 
         <!-- Grup 1: Persuratan -->
-        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'persuratan' ? 'bg-[#eef7f2] pb-1.5' : ''">
+        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'persuratan' && !sidebarCollapsed ? 'bg-[#eef7f2] pb-1.5' : ''">
             <button type="button"
                     @click="toggleGroup('persuratan')"
                     title="Persuratan"
-                    class="group w-full flex items-center justify-between px-3.5 py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        openGroup === 'persuratan' ? 'text-[#0f5132] font-bold' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold',
-                        sidebarCollapsed ? 'justify-center px-2' : ''
+                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        {{ $isPersuratan ? 'true' : 'false' }} || (openGroup === 'persuratan' && !sidebarCollapsed)
+                            ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
+                            : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
                 <div class="flex items-center gap-3 min-w-0">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                          :class="openGroup === 'persuratan' ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]'">
+                          :class="({{ $isPersuratan ? 'true' : 'false' }} || (openGroup === 'persuratan' && !sidebarCollapsed))
+                              ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                              : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                             <rect x="3" y="5" width="18" height="14" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
                             <path d="M4 7l8 5.5L20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
@@ -135,18 +152,22 @@
         </div>
 
         <!-- Grup 2: Kesantrian -->
-        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'kesantrian' ? 'bg-[#eef7f2] pb-1.5' : ''">
+        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'kesantrian' && !sidebarCollapsed ? 'bg-[#eef7f2] pb-1.5' : ''">
             <button type="button"
                     @click="toggleGroup('kesantrian')"
                     title="Kesantrian"
-                    class="group w-full flex items-center justify-between px-3.5 py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        openGroup === 'kesantrian' ? 'text-[#0f5132] font-bold' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold',
-                        sidebarCollapsed ? 'justify-center px-2' : ''
+                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        {{ $isKesantrian ? 'true' : 'false' }} || (openGroup === 'kesantrian' && !sidebarCollapsed)
+                            ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
+                            : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
                 <div class="flex items-center gap-3 min-w-0">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                          :class="openGroup === 'kesantrian' ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]'">
+                          :class="({{ $isKesantrian ? 'true' : 'false' }} || (openGroup === 'kesantrian' && !sidebarCollapsed))
+                              ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                              : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                             <circle cx="9.5" cy="8" r="3.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2" />
                             <path d="M3.5 19c0-3 2.7-5 6-5s6 2 6 5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -173,18 +194,22 @@
         </div>
 
         <!-- Grup 3: Agenda & Arsip -->
-        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'kegiatan' ? 'bg-[#eef7f2] pb-1.5' : ''">
+        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'kegiatan' && !sidebarCollapsed ? 'bg-[#eef7f2] pb-1.5' : ''">
             <button type="button"
                     @click="toggleGroup('kegiatan')"
                     title="Agenda & Arsip"
-                    class="group w-full flex items-center justify-between px-3.5 py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        openGroup === 'kegiatan' ? 'text-[#0f5132] font-bold' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold',
-                        sidebarCollapsed ? 'justify-center px-2' : ''
+                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        {{ $isKegiatan ? 'true' : 'false' }} || (openGroup === 'kegiatan' && !sidebarCollapsed)
+                            ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
+                            : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
                 <div class="flex items-center gap-3 min-w-0">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                          :class="openGroup === 'kegiatan' ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]'">
+                          :class="({{ $isKegiatan ? 'true' : 'false' }} || (openGroup === 'kegiatan' && !sidebarCollapsed))
+                              ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                              : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                             <rect x="3" y="5" width="18" height="16" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
                             <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -214,9 +239,17 @@
         <!-- Absensi Korlap -->
         <a href="{{ route('admin.absensi-sholat.index') }}"
            title="Absensi Korlap"
-           class="group flex items-center gap-3 px-3.5 py-2 mx-2 rounded-xl transition-all duration-150 {{ request()->routeIs('admin.absensi-sholat.*') ? 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold' }}"
-           :class="sidebarCollapsed ? 'justify-center px-2' : ''">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors {{ request()->routeIs('admin.absensi-sholat.*') ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]' }}">
+           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           :class="[
+               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               {{ request()->routeIs('admin.absensi-sholat.*') ? 'true' : 'false' }}
+                   ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
+                   : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
+           ]">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                  :class="{{ request()->routeIs('admin.absensi-sholat.*') ? 'true' : 'false' }}
+                      ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                      : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                 <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                     <rect x="4" y="4" width="16" height="17" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
                     <path d="M9 12l2.2 2.2L15.5 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
@@ -228,9 +261,17 @@
         <!-- Bendahara -->
         <a href="{{ route('admin.bendahara.index') }}"
            title="Bendahara"
-           class="group flex items-center gap-3 px-3.5 py-2 mx-2 rounded-xl transition-all duration-150 {{ request()->routeIs('admin.bendahara.*') ? 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold' }}"
-           :class="sidebarCollapsed ? 'justify-center px-2' : ''">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors {{ request()->routeIs('admin.bendahara.*') ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]' }}">
+           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           :class="[
+               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               {{ request()->routeIs('admin.bendahara.*') ? 'true' : 'false' }}
+                   ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
+                   : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
+           ]">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                  :class="{{ request()->routeIs('admin.bendahara.*') ? 'true' : 'false' }}
+                      ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                      : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                 <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                     <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
                     <path d="M2.5 10.5h19M7 15h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -240,18 +281,22 @@
         </a>
 
         <!-- Grup 4: Publikasi & Web -->
-        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'publikasi' ? 'bg-[#eef7f2] pb-1.5' : ''">
+        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'publikasi' && !sidebarCollapsed ? 'bg-[#eef7f2] pb-1.5' : ''">
             <button type="button"
                     @click="toggleGroup('publikasi')"
                     title="Publikasi & Web"
-                    class="group w-full flex items-center justify-between px-3.5 py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        openGroup === 'publikasi' ? 'text-[#0f5132] font-bold' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold',
-                        sidebarCollapsed ? 'justify-center px-2' : ''
+                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        {{ $isPublikasi ? 'true' : 'false' }} || (openGroup === 'publikasi' && !sidebarCollapsed)
+                            ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
+                            : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
                 <div class="flex items-center gap-3 min-w-0">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                          :class="openGroup === 'publikasi' ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]'">
+                          :class="({{ $isPublikasi ? 'true' : 'false' }} || (openGroup === 'publikasi' && !sidebarCollapsed))
+                              ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                              : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                             <rect x="3" y="4" width="18" height="16" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
                             <path d="M7 9h10M7 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -278,9 +323,17 @@
         <!-- Rekap Laporan -->
         <a href="{{ route('admin.laporan.index') }}"
            title="Rekap Laporan"
-           class="group flex items-center gap-3 px-3.5 py-2 mx-2 rounded-xl transition-all duration-150 {{ request()->routeIs('admin.laporan.*') ? 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold' }}"
-           :class="sidebarCollapsed ? 'justify-center px-2' : ''">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors {{ request()->routeIs('admin.laporan.*') ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]' }}">
+           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           :class="[
+               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               {{ request()->routeIs('admin.laporan.*') ? 'true' : 'false' }}
+                   ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
+                   : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
+           ]">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                  :class="{{ request()->routeIs('admin.laporan.*') ? 'true' : 'false' }}
+                      ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                      : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                 <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                     <path d="M6 3h9l4 4v14H6a2 2 0 01-2-2V5a2 2 0 012-2z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
                     <path d="M9 17v-3M12.5 17v-5M16 17v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -292,9 +345,17 @@
         <!-- Pengaturan Sistem -->
         <a href="{{ route('admin.pengaturan.index') }}"
            title="Pengaturan Sistem"
-           class="group flex items-center gap-3 px-3.5 py-2 mx-2 rounded-xl transition-all duration-150 {{ request()->routeIs('admin.pengaturan.*') ? 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold' }}"
-           :class="sidebarCollapsed ? 'justify-center px-2' : ''">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors {{ request()->routeIs('admin.pengaturan.*') ? 'bg-[#157347] text-white shadow-xs' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]' }}">
+           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           :class="[
+               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               {{ request()->routeIs('admin.pengaturan.*') ? 'true' : 'false' }}
+                   ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
+                   : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
+           ]">
+            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                  :class="{{ request()->routeIs('admin.pengaturan.*') ? 'true' : 'false' }}
+                      ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                      : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
                 <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
                     <circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2" />
                     <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" stroke="currentColor" stroke-width="1.9" />
