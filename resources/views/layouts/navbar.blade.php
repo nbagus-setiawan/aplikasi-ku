@@ -12,11 +12,11 @@
             <!-- Toggle mobile drawer -->
             <button
                 @click="sidebarOpen = !sidebarOpen"
-                class="lg:hidden ml-auto p-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/10 focus:outline-none transition-colors"
+                class="lg:hidden ml-auto p-1.5 rounded-lg text-white hover:bg-white/15 focus:outline-none transition-colors"
                 title="Buka Menu Navigasi"
                 aria-label="Buka Navigasi"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
@@ -24,11 +24,11 @@
             <!-- Toggle desktop collapse -->
             <button
                 @click="toggleSidebarCollapse()"
-                class="hidden lg:inline-flex ml-auto p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 focus:outline-none transition-colors"
+                class="hidden lg:inline-flex ml-auto p-1.5 rounded-lg text-white hover:bg-white/15 focus:outline-none transition-colors"
                 title="Lipat / Perluas Sidebar"
                 aria-label="Toggle Sidebar"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
@@ -64,7 +64,7 @@
              @click.outside="searchOpen = false">
             <div class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-colors"
                  :class="searchOpen ? 'bg-white/15' : 'hover:bg-white/10'">
-                <svg class="w-4 h-4 text-white/80 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <input
@@ -74,7 +74,7 @@
                     @keydown.escape="searchOpen = false"
                     @keydown.enter.prevent="if (filtered.length) window.location.href = filtered[0].url"
                     placeholder="Cari menu, santri, surat, atau agenda..."
-                    class="w-full bg-transparent border-0 p-0 text-[13px] text-white placeholder-white/75 focus:ring-0 focus:outline-none"
+                    class="w-full bg-transparent border-0 p-0 text-[13px] text-white placeholder-white/90 focus:ring-0 focus:outline-none"
                 >
             </div>
             <div x-show="searchOpen" x-cloak
@@ -83,15 +83,15 @@
                 <template x-for="item in filtered" :key="item.url">
                     <a :href="item.url" class="flex items-center justify-between px-3.5 py-2 hover:bg-emerald-50/70 transition-colors">
                         <div>
-                            <p class="text-xs font-semibold text-slate-700" x-text="item.label"></p>
-                            <p class="text-[11px] text-slate-400" x-text="item.sub"></p>
+                            <p class="text-xs font-semibold text-slate-800" x-text="item.label"></p>
+                            <p class="text-[11px] text-slate-500" x-text="item.sub"></p>
                         </div>
-                        <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                         </svg>
                     </a>
                 </template>
-                <div x-show="filtered.length === 0" class="px-3.5 py-3 text-xs text-slate-400 text-center">
+                <div x-show="filtered.length === 0" class="px-3.5 py-3 text-xs text-slate-500 text-center">
                     Menu tidak ditemukan
                 </div>
             </div>
@@ -102,9 +102,9 @@
     <div class="flex items-center gap-3 sm:gap-4 shrink-0">
         <!-- Tautan ke Beranda Publik -->
         <a href="{{ url('/') }}" target="_blank"
-           class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+           class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-white/15 rounded-lg transition-colors"
            title="Buka Website Publik">
-            <svg class="w-4 h-4 text-white/80" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
             <span>Lihat Web</span>
