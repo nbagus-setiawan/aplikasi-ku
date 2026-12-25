@@ -1,22 +1,25 @@
-<header class="h-14 text-white px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs" style="background-color: #16804f;">
+<header class="h-14 text-white px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40 shadow-md border-b border-emerald-950/15"
+        style="background: linear-gradient(90deg, #0f5132 0%, #157347 50%, #198754 100%);">
     <div class="flex items-center gap-3 min-w-0 flex-1">
         <!-- Brand Wordmark + Toggle Sidebar -->
         <div class="flex items-center gap-3 lg:w-56 shrink-0">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0 group">
-                <img src="{{ asset('images/logo.png') }}"
-                     alt="Logo Al-Falah Putra"
-                     class="w-7 h-7 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105">
-                <span class="font-serif font-bold text-[18px] tracking-tight text-white truncate">SAP Al-Falah</span>
+                <div class="w-8 h-8 rounded-lg bg-white/15 border border-amber-300/50 p-1 flex items-center justify-center shrink-0 shadow-xs">
+                    <img src="{{ asset('images/logo.png') }}"
+                         alt="Logo SAP"
+                         class="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105">
+                </div>
+                <span class="font-bold text-[19px] tracking-wider text-white truncate">SAP</span>
             </a>
 
             <!-- Toggle mobile drawer -->
             <button
                 @click="sidebarOpen = !sidebarOpen"
-                class="lg:hidden ml-auto p-1.5 rounded-lg text-white hover:bg-white/15 focus:outline-none transition-colors"
+                class="lg:hidden ml-auto p-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 focus:outline-none transition-colors"
                 title="Buka Menu Navigasi"
                 aria-label="Buka Navigasi"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
@@ -24,11 +27,11 @@
             <!-- Toggle desktop collapse -->
             <button
                 @click="toggleSidebarCollapse()"
-                class="hidden lg:inline-flex ml-auto p-1.5 rounded-lg text-white hover:bg-white/15 focus:outline-none transition-colors"
+                class="hidden lg:inline-flex ml-auto p-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 focus:outline-none transition-colors"
                 title="Lipat / Perluas Sidebar"
                 aria-label="Toggle Sidebar"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
