@@ -2,24 +2,22 @@
         style="background: linear-gradient(90deg, #0f5132 0%, #157347 50%, #198754 100%);">
     <div class="flex items-center gap-3 min-w-0 flex-1">
         <!-- Brand Wordmark + Toggle Sidebar -->
-        <div class="flex items-center gap-3 lg:w-56 shrink-0">
+        <div class="flex items-center gap-3 shrink-0">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0 group">
-                <div class="w-8 h-8 rounded-lg bg-white/15 border border-amber-300/50 p-1 flex items-center justify-center shrink-0 shadow-xs">
-                    <img src="{{ asset('images/logo.png') }}"
-                         alt="Logo SAP"
-                         class="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105">
-                </div>
-                <span class="font-bold text-[19px] tracking-wider text-white truncate">SAP</span>
+                <img src="{{ asset('images/logo.png') }}"
+                     alt="Logo SAP"
+                     class="w-7 h-7 object-contain shrink-0 drop-shadow-xs transition-transform duration-200 group-hover:scale-105">
+                <span class="font-bold text-[18px] tracking-wider text-white">SAP</span>
             </a>
 
             <!-- Toggle mobile drawer -->
             <button
                 @click="sidebarOpen = !sidebarOpen"
-                class="lg:hidden ml-auto p-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 focus:outline-none transition-colors"
+                class="lg:hidden p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/15 focus:outline-none transition-colors"
                 title="Buka Menu Navigasi"
                 aria-label="Buka Navigasi"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
@@ -27,18 +25,18 @@
             <!-- Toggle desktop collapse -->
             <button
                 @click="toggleSidebarCollapse()"
-                class="hidden lg:inline-flex ml-auto p-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 focus:outline-none transition-colors"
+                class="hidden lg:inline-flex p-1.5 rounded-lg text-white/90 hover:text-white hover:bg-white/15 focus:outline-none transition-colors"
                 title="Lipat / Perluas Sidebar"
                 aria-label="Toggle Sidebar"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
         </div>
 
-        <!-- Pencarian Cepat Modul (halus tanpa border kaku) -->
-        <div class="hidden md:block relative flex-1 max-w-md ml-2"
+        <!-- Pencarian Cepat Modul -->
+        <div class="hidden md:block relative flex-1 max-w-sm ml-2"
              x-data="{
                  q: '',
                  searchOpen: false,
@@ -65,9 +63,9 @@
                  }
              }"
              @click.outside="searchOpen = false">
-            <div class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-colors"
-                 :class="searchOpen ? 'bg-white/15' : 'hover:bg-white/10'">
-                <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 transition-colors"
+                 :class="searchOpen ? 'bg-white/20 ring-1 ring-white/25' : ''">
+                <svg class="w-4 h-4 text-white/90 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
                 <input
@@ -77,7 +75,7 @@
                     @keydown.escape="searchOpen = false"
                     @keydown.enter.prevent="if (filtered.length) window.location.href = filtered[0].url"
                     placeholder="Cari menu, santri, surat, atau agenda..."
-                    class="w-full bg-transparent border-0 p-0 text-[13px] text-white placeholder-white/90 focus:ring-0 focus:outline-none"
+                    class="w-full bg-transparent border-0 p-0 text-[12.5px] text-white placeholder-white/85 focus:ring-0 focus:outline-none"
                 >
             </div>
             <div x-show="searchOpen" x-cloak
@@ -645,12 +643,12 @@
 
         <!-- Profil & Logout Dropdown -->
         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-            <button @click="open = !open" class="flex items-center gap-2.5 text-[13px] text-white/95 hover:text-white focus:outline-none py-1 px-2 rounded-lg hover:bg-white/10 transition-colors">
-                <div class="w-7 h-7 rounded-full bg-white/20 border border-white/35 text-white flex items-center justify-center font-semibold text-xs">
+            <button @click="open = !open" class="flex items-center gap-2 text-[13px] text-white hover:bg-white/15 focus:outline-none py-1 px-2 rounded-lg transition-colors">
+                <div class="w-7 h-7 rounded-full bg-amber-300 text-emerald-950 flex items-center justify-center font-extrabold text-xs shrink-0 shadow-2xs">
                     {{ strtoupper(substr(Auth::user()->name ?? 'S', 0, 1)) }}
                 </div>
-                <span class="hidden md:inline font-medium text-white">{{ Auth::user()->name ?? 'Sekretaris' }}</span>
-                <svg class="w-3.5 h-3.5 text-white/80" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <span class="hidden md:inline font-semibold text-white max-w-[150px] truncate">{{ Auth::user()->name ?? 'Sekretaris' }}</span>
+                <svg class="w-3.5 h-3.5 text-white/90 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
             </button>
@@ -689,9 +687,9 @@
         <!-- Tombol Aksi Cepat (+) -->
         <div class="relative" x-data="{ quickOpen: false }" @click.outside="quickOpen = false">
             <button @click="quickOpen = !quickOpen"
-                    class="w-7 h-7 rounded-full border border-white/75 text-white hover:bg-white/15 flex items-center justify-center transition-colors focus:outline-none"
+                    class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors focus:outline-none"
                     title="Buat Data Baru">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
                 </svg>
             </button>
