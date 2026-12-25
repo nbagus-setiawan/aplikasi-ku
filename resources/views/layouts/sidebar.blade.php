@@ -80,9 +80,9 @@
         <!-- Dashboard -->
         <a href="{{ route('dashboard') }}"
            title="Dashboard"
-           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           class="group flex items-center py-2 mx-2 rounded-xl transition-all duration-150"
            :class="[
-               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                {{ request()->routeIs('dashboard') ? 'true' : 'false' }}
                    ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
                    : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
@@ -103,14 +103,14 @@
             <button type="button"
                     @click="toggleGroup('persuratan')"
                     title="Persuratan"
-                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3.5',
                         {{ $isPersuratan ? 'true' : 'false' }} || (openGroup === 'persuratan' && !sidebarCollapsed)
                             ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
                             : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center min-w-0" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                           :class="({{ $isPersuratan ? 'true' : 'false' }} || (openGroup === 'persuratan' && !sidebarCollapsed))
                               ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
@@ -156,14 +156,14 @@
             <button type="button"
                     @click="toggleGroup('kesantrian')"
                     title="Kesantrian"
-                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3.5',
                         {{ $isKesantrian ? 'true' : 'false' }} || (openGroup === 'kesantrian' && !sidebarCollapsed)
                             ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
                             : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center min-w-0" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                           :class="({{ $isKesantrian ? 'true' : 'false' }} || (openGroup === 'kesantrian' && !sidebarCollapsed))
                               ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
@@ -198,14 +198,14 @@
             <button type="button"
                     @click="toggleGroup('kegiatan')"
                     title="Agenda & Arsip"
-                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3.5',
                         {{ $isKegiatan ? 'true' : 'false' }} || (openGroup === 'kegiatan' && !sidebarCollapsed)
                             ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
                             : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center min-w-0" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                           :class="({{ $isKegiatan ? 'true' : 'false' }} || (openGroup === 'kegiatan' && !sidebarCollapsed))
                               ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
@@ -239,9 +239,9 @@
         <!-- Absensi Korlap -->
         <a href="{{ route('admin.absensi-sholat.index') }}"
            title="Absensi Korlap"
-           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           class="group flex items-center py-2 mx-2 rounded-xl transition-all duration-150"
            :class="[
-               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                {{ request()->routeIs('admin.absensi-sholat.*') ? 'true' : 'false' }}
                    ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
                    : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
@@ -261,9 +261,9 @@
         <!-- Bendahara -->
         <a href="{{ route('admin.bendahara.index') }}"
            title="Bendahara"
-           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           class="group flex items-center py-2 mx-2 rounded-xl transition-all duration-150"
            :class="[
-               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                {{ request()->routeIs('admin.bendahara.*') ? 'true' : 'false' }}
                    ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
                    : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
@@ -285,14 +285,14 @@
             <button type="button"
                     @click="toggleGroup('publikasi')"
                     title="Publikasi & Web"
-                    class="group w-full flex items-center justify-between py-2 rounded-xl transition-colors focus:outline-none"
+                    class="group w-full flex items-center py-2 rounded-xl transition-colors focus:outline-none"
                     :class="[
-                        sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+                        sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3.5',
                         {{ $isPublikasi ? 'true' : 'false' }} || (openGroup === 'publikasi' && !sidebarCollapsed)
                             ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
                             : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
                     ]">
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center min-w-0" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
                     <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                           :class="({{ $isPublikasi ? 'true' : 'false' }} || (openGroup === 'publikasi' && !sidebarCollapsed))
                               ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
@@ -323,9 +323,9 @@
         <!-- Rekap Laporan -->
         <a href="{{ route('admin.laporan.index') }}"
            title="Rekap Laporan"
-           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           class="group flex items-center py-2 mx-2 rounded-xl transition-all duration-150"
            :class="[
-               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                {{ request()->routeIs('admin.laporan.*') ? 'true' : 'false' }}
                    ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
                    : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
@@ -345,9 +345,9 @@
         <!-- Pengaturan Sistem -->
         <a href="{{ route('admin.pengaturan.index') }}"
            title="Pengaturan Sistem"
-           class="group flex items-center gap-3 py-2 mx-2 rounded-xl transition-all duration-150"
+           class="group flex items-center py-2 mx-2 rounded-xl transition-all duration-150"
            :class="[
-               sidebarCollapsed ? 'justify-center px-2' : 'px-3.5',
+               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
                {{ request()->routeIs('admin.pengaturan.*') ? 'true' : 'false' }}
                    ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
                    : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
