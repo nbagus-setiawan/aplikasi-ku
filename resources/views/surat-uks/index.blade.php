@@ -1,20 +1,18 @@
 <x-app-layout>
     @section('title', 'Surat Izin UKS - SAP Al-Falah Putra')
 
-    <div class="space-y-6">
+    <div class="space-y-5 pb-10">
         <!-- Header & Navigasi Aksi -->
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-3-3v6m-7 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                        </svg>
-                    </span>
-                    <span>Surat Izin UKS (Pulang & Sakit)</span>
-                </h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                    Pencatatan pengeluaran surat izin santri, unduh & upload template spreadsheet/CSV, cetak PDF, dan pencatatan kas bendahara otomatis (Rp 5.000/lembar lunas).
+                <nav class="flex items-center gap-2 text-xs text-slate-500 mb-1 font-medium">
+                    <span>Persuratan</span>
+                    <span class="text-slate-300">/</span>
+                    <span class="text-[#157347] font-semibold">Surat Izin UKS</span>
+                </nav>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Surat Izin UKS (Pulang &amp; Sakit)</h1>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                    Pencatatan pengeluaran surat izin santri, template spreadsheet/CSV, cetak PDF, dan kas bendahara otomatis (Rp 5.000/lembar lunas).
                 </p>
             </div>
 
@@ -24,9 +22,9 @@
                     <button type="button"
                             @click="open = !open"
                             @click.outside="open = false"
-                            class="w-full h-10 px-3 sm:px-4 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                        <svg class="w-4 h-4 shrink-0 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            class="w-full h-10 px-3 sm:px-4 bg-white hover:bg-[#eef7f2] text-slate-700 hover:text-[#0f5132] text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 hover:border-[#157347]/40 shadow-xs transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <svg class="w-4 h-4 shrink-0 text-[#157347]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                         </svg>
                         <span>Unduh Template</span>
                         <svg class="w-3.5 h-3.5 shrink-0 opacity-70 transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
@@ -41,17 +39,17 @@
                          class="absolute right-0 sm:left-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 text-xs divide-y divide-slate-100"
                          style="display: none;">
                         <div class="p-2">
-                            <div class="px-2 py-1 bg-emerald-50 text-[10px] font-bold text-emerald-800 uppercase tracking-wider rounded-lg mb-1 flex items-center justify-between">
+                            <div class="px-2 py-1 bg-[#eef7f2] text-[10px] font-bold text-[#0f5132] uppercase tracking-wider rounded-lg mb-1 flex items-center justify-between">
                                 <span>Excel 2 Lembar (.xls)</span>
-                                <span class="text-[9px] font-semibold text-emerald-600">Disarankan</span>
+                                <span class="text-[9px] font-semibold text-[#157347]">Disarankan</span>
                             </div>
                             <a href="{{ route('admin.surat-uks.unduh-template', ['format' => 'xls']) }}"
                                @click="open = false"
-                               class="flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 transition">
-                                <span class="w-2 h-2 rounded-full bg-emerald-600 mt-1.5 shrink-0"></span>
+                               class="flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-slate-700 hover:bg-[#eef7f2] hover:text-[#0f5132] transition">
+                                <span class="w-2 h-2 rounded-full bg-[#157347] mt-1.5 shrink-0"></span>
                                 <div>
                                     <div class="font-bold text-xs">Template Excel 2 Lembar</div>
-                                    <div class="text-[10px] text-slate-500">Lembar 1: Catatan Santri &bull; Lembar 2: Rekap Bulanan (Rumus Otomatis)</div>
+                                    <div class="text-[10px] text-slate-500">Lembar 1: Catatan Santri &bull; Lembar 2: Rekap Bulanan</div>
                                 </div>
                             </a>
                         </div>
@@ -75,9 +73,9 @@
                 <!-- 2. Tombol Upload Berkas Template -->
                 <button type="button"
                         onclick="openModalUpload()"
-                        class="h-10 px-3 sm:px-4 bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        class="h-10 px-3 sm:px-4 bg-white hover:bg-[#eef7f2] text-slate-700 hover:text-[#0f5132] text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 hover:border-[#157347]/40 shadow-xs transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <svg class="w-4 h-4 shrink-0 text-[#157347]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </svg>
                     <span>Upload Berkas</span>
                 </button>
@@ -85,11 +83,11 @@
                 <!-- 3. Tombol Tambah Manual Langsung dari Sistem -->
                 <button type="button"
                         onclick="openModalTambahManual()"
-                        class="h-10 px-3 sm:px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        class="h-10 px-3 sm:px-4 bg-[#157347] hover:bg-[#0f5132] text-white text-xs sm:text-sm font-semibold rounded-xl shadow-xs transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                     </svg>
-                    <span>+ Catat Manual</span>
+                    <span>Catat Manual</span>
                 </button>
 
                 <!-- 4. Tombol Sinkron Kas ke Bendahara -->
@@ -100,9 +98,9 @@
                     @csrf
                     <button type="submit"
                             title="Sinkronkan akumulasi kas bulanan ke Bendahara"
-                            class="w-full h-10 px-3 sm:px-4 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold rounded-xl border border-slate-300 shadow-2xs transition active:scale-95 inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
-                        <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            class="w-full h-10 px-3 sm:px-4 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 shadow-xs transition active:scale-[0.98] inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
                         <span>Sinkron Kas</span>
                     </button>
@@ -113,81 +111,87 @@
         <!-- 3 KARTU LAPORAN PENGELUARAN SURAT UKS -->
         <div>
             <div class="flex items-center justify-between mb-2.5">
-                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Statistik Pengeluaran Surat UKS</span>
-                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/90 rounded-full px-2.5 py-0.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Statistik Pengeluaran Surat UKS</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0f5132] bg-[#eef7f2] rounded-full px-2.5 py-0.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#157347]"></span>
                     <span>Biaya Rp 5.000 / Lembar</span>
                 </span>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
                 <!-- 1. Total Surat Keluar -->
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col justify-between relative overflow-hidden">
+                <div class="bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #64748b;">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">1. Surat Terdaftar / Keluar</span>
-                        <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">1. Surat Terdaftar</span>
+                        <span class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                                <rect x="5" y="4" width="14" height="16" rx="2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.8" />
+                                <path d="M9 9h6M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
                             </svg>
                         </span>
                     </div>
                     <div class="mt-3">
                         <div class="flex items-baseline gap-2">
-                            <h3 id="stat-total-tercetak" class="text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">{{ number_format($totalSurat) }}</h3>
+                            <h3 id="stat-total-tercetak" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">{{ number_format($totalSurat) }}</h3>
                             <span class="text-xs text-slate-500 font-medium">lembar total</span>
                         </div>
                         <div class="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-                            <span class="text-slate-600 truncate">Pulang: <strong id="stat-cetak-pulang" class="text-emerald-700 tabular-nums">{{ number_format($totalCetakPulang) }}</strong></span>
-                            <span class="text-slate-600 truncate text-right">Sakit: <strong id="stat-cetak-sakit" class="text-blue-700 tabular-nums">{{ number_format($totalCetakSakit) }}</strong></span>
+                            <span class="text-slate-600 truncate">Pulang: <strong id="stat-cetak-pulang" class="text-[#157347] tabular-nums">{{ number_format($totalCetakPulang) }}</strong></span>
+                            <span class="text-slate-600 truncate text-right">Sakit: <strong id="stat-cetak-sakit" class="text-slate-800 tabular-nums">{{ number_format($totalCetakSakit) }}</strong></span>
                         </div>
                     </div>
                 </div>
 
                 <!-- 2. Kas Masuk Bendahara (Khusus Lunas) -->
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-300 shadow-xs flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-white to-emerald-50/30">
+                <div class="bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
                     <div class="flex items-center justify-between">
                         <div>
-                            <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider">2. Kas Masuk (Lunas Rp 5.000)</span>
-                            <span class="block text-[10px] text-emerald-600 font-medium">Otomatis Tercatat di Bendahara</span>
+                            <span class="text-xs font-semibold text-[#0f5132] uppercase tracking-wider">2. Kas Masuk (Lunas)</span>
+                            <span class="block text-[10.5px] text-slate-500 font-medium">Otomatis tercatat di Bendahara</span>
                         </div>
-                        <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        <span class="w-9 h-9 rounded-xl bg-[#eef7f2] text-[#157347] flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" />
+                                <path d="M12 7v10M9.5 10c0-1 1.1-1.7 2.5-1.7s2.5.7 2.5 1.7-1.1 1.6-2.5 1.8-2.5.8-2.5 1.9 1.1 1.8 2.5 1.8 2.5-.8 2.5-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
                             </svg>
                         </span>
                     </div>
                     <div class="mt-3">
                         <div class="flex items-baseline gap-2">
-                            <h3 id="stat-total-kas" class="text-2xl sm:text-3xl font-black text-emerald-700 tabular-nums">Rp {{ number_format($totalKasLunas, 0, ',', '.') }}</h3>
-                            <span id="stat-jumlah-terjual" class="text-xs text-emerald-600 font-semibold tabular-nums">({{ number_format($totalLunas) }} lbr)</span>
+                            <h3 id="stat-total-kas" class="text-2xl sm:text-3xl font-extrabold text-[#157347] tabular-nums">Rp {{ number_format($totalKasLunas, 0, ',', '.') }}</h3>
+                            <span id="stat-jumlah-terjual" class="text-xs text-slate-500 font-semibold tabular-nums">({{ number_format($totalLunas) }} lbr)</span>
                         </div>
-                        <div class="mt-2.5 pt-2.5 border-t border-emerald-100 grid grid-cols-2 gap-2 text-[11px]">
-                            <span class="text-slate-600 truncate">SIP Lunas: <strong id="stat-kas-pulang" class="text-emerald-700 tabular-nums">Rp {{ number_format($kasMasukPulang, 0, ',', '.') }}</strong></span>
-                            <span class="text-slate-600 truncate text-right">SIS Lunas: <strong id="stat-kas-sakit" class="text-blue-700 tabular-nums">Rp {{ number_format($kasMasukSakit, 0, ',', '.') }}</strong></span>
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
+                            <span class="text-slate-600 truncate">SIP Lunas: <strong id="stat-kas-pulang" class="text-[#157347] tabular-nums">Rp {{ number_format($kasMasukPulang, 0, ',', '.') }}</strong></span>
+                            <span class="text-slate-600 truncate text-right">SIS Lunas: <strong id="stat-kas-sakit" class="text-slate-800 tabular-nums">Rp {{ number_format($kasMasukSakit, 0, ',', '.') }}</strong></span>
                         </div>
                     </div>
                 </div>
 
                 <!-- 3. Bon Masih di UKS (Belum Lunas) -->
-                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-300 shadow-xs flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-white to-amber-50/30">
+                <div class="bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #d97706;">
                     <div class="flex items-center justify-between">
                         <div>
-                            <span class="text-xs font-bold text-amber-800 uppercase tracking-wider">3. Bon UKS / Sisa Stok Tersedia</span>
-                            <span class="block text-[10px] text-amber-600 font-medium">Tanggungan Santri di UKS</span>
+                            <span class="text-xs font-semibold text-amber-800 uppercase tracking-wider">3. Bon UKS (Belum Lunas)</span>
+                            <span class="block text-[10.5px] text-slate-500 font-medium">Tanggungan santri di UKS</span>
                         </div>
-                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold text-xs">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" />
+                                <path d="M12 8v4.5M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                             </svg>
                         </span>
                     </div>
                     <div class="mt-3">
                         <div class="flex items-baseline gap-2">
-                            <h3 id="stat-total-bon" class="text-2xl sm:text-3xl font-black text-amber-700 tabular-nums">Rp {{ number_format($totalKasBon, 0, ',', '.') }}</h3>
-                            <span id="stat-jumlah-bon" class="text-xs text-amber-600 font-semibold tabular-nums">({{ number_format($totalBon) }} lbr)</span>
+                            <h3 id="stat-total-bon" class="text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums">Rp {{ number_format($totalKasBon, 0, ',', '.') }}</h3>
+                            <span id="stat-jumlah-bon" class="text-xs text-slate-500 font-semibold tabular-nums">({{ number_format($totalBon) }} lbr)</span>
                         </div>
-                        <div class="mt-2.5 pt-2.5 border-t border-amber-100 flex items-center justify-between text-xs text-slate-600">
-                            <span>Status: <strong class="text-amber-800 font-bold">Tanggungan Santri</strong></span>
-                            <span class="text-[11px] text-slate-500">Klik "Lunasi" saat dibayar</span>
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                            <span>Status: <strong class="text-amber-800 font-semibold">Tanggungan Santri</strong></span>
+                            <span class="text-[11px]">Klik &ldquo;Lunasi&rdquo; saat dibayar</span>
                         </div>
                     </div>
                 </div>
@@ -195,28 +199,29 @@
         </div>
 
         <!-- Filter & Tab Pencarian -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+        <div class="bg-white rounded-xl p-4 sm:p-5 space-y-4"
+             style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <!-- Filter Tab Status Pembayaran & Jenis -->
                 <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
                     <a href="{{ route('admin.surat-uks.index') }}"
-                       class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ !request('status_pembayaran') && !request('jenis') ? 'bg-emerald-700 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                       class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap {{ !request('status_pembayaran') && !request('jenis') ? 'bg-[#157347] text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Semua Surat
                     </a>
                     <a href="{{ route('admin.surat-uks.index', array_merge(request()->except('page'), ['status_pembayaran' => 'lunas'])) }}"
-                       class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ request('status_pembayaran') === 'lunas' ? 'bg-emerald-700 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                       class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap {{ request('status_pembayaran') === 'lunas' ? 'bg-[#157347] text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Lunas (<span id="tab-count-lunas">{{ $totalLunas }}</span>)
                     </a>
                     <a href="{{ route('admin.surat-uks.index', array_merge(request()->except('page'), ['status_pembayaran' => 'bon'])) }}"
-                       class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ request('status_pembayaran') === 'bon' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                       class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap {{ request('status_pembayaran') === 'bon' ? 'bg-amber-600 text-white shadow-2xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Bon di UKS (<span id="tab-count-bon">{{ $totalBon }}</span>)
                     </a>
                     <a href="{{ route('admin.surat-uks.index', array_merge(request()->except('page'), ['jenis' => 'pulang'])) }}"
-                       class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ request('jenis') === 'pulang' ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                       class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap {{ request('jenis') === 'pulang' ? 'bg-[#0f5132] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Izin Pulang
                     </a>
                     <a href="{{ route('admin.surat-uks.index', array_merge(request()->except('page'), ['jenis' => 'sakit'])) }}"
-                       class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap {{ request('jenis') === 'sakit' ? 'bg-blue-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                       class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap {{ request('jenis') === 'sakit' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                         Izin Sakit
                     </a>
                 </div>
@@ -225,13 +230,13 @@
                 <form action="{{ route('admin.surat-uks.index') }}" method="GET" class="flex flex-wrap items-center gap-2 w-full md:w-auto">
                     @if (request('jenis')) <input type="hidden" name="jenis" value="{{ request('jenis') }}"> @endif
                     @if (request('status_pembayaran')) <input type="hidden" name="status_pembayaran" value="{{ request('status_pembayaran') }}"> @endif
-                    
+
                     <div class="relative">
                         <input type="month"
                                name="bulan"
                                value="{{ request('bulan') }}"
-                               title="Filter Bulan & Tahun"
-                               class="text-xs rounded-xl border-slate-200 py-2 px-3 focus:ring-emerald-500 focus:border-emerald-500 text-slate-700">
+                               title="Filter Bulan &amp; Tahun"
+                               class="text-xs rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 py-2 px-3 focus:ring-[#157347]/20 focus:border-[#157347] text-slate-700">
                     </div>
 
                     <div class="relative flex-1 md:w-60">
@@ -239,50 +244,51 @@
                                name="search"
                                value="{{ request('search') }}"
                                placeholder="Cari nama santri/kamar..."
-                               class="w-full text-xs rounded-xl border-slate-200 pl-8 pr-3 py-2 focus:ring-emerald-500 focus:border-emerald-500">
+                               class="w-full text-xs rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 pl-8 pr-3 py-2 focus:ring-[#157347]/20 focus:border-[#157347]">
                         <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <button type="submit" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition shrink-0">
+                    <button type="submit" class="px-3.5 py-2 bg-[#157347] hover:bg-[#0f5132] text-white text-xs font-semibold rounded-xl transition shrink-0">
                         Filter
                     </button>
                     @if (request('search') || request('jenis') || request('status_pembayaran') || request('bulan'))
-                        <a href="{{ route('admin.surat-uks.index') }}" class="px-2 py-2 text-slate-500 hover:text-slate-800 text-xs font-medium shrink-0">Reset</a>
+                        <a href="{{ route('admin.surat-uks.index') }}" class="px-2.5 py-2 text-slate-500 hover:text-slate-800 text-xs font-medium shrink-0">Reset</a>
                     @endif
                 </form>
             </div>
         </div>
 
         <!-- 1. TAMPILAN TABEL PENGELUARAN SURAT (DESKTOP) -->
-        <div class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="hidden md:block bg-white rounded-xl overflow-hidden"
+             style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
-                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                            <th class="py-3 px-4 w-12 text-center">No</th>
-                            <th class="py-3 px-4">Tanggal</th>
-                            <th class="py-3 px-4">Nama Santri</th>
-                            <th class="py-3 px-4">Kelas & Kamar</th>
-                            <th class="py-3 px-4">Jenis Surat</th>
-                            <th class="py-3 px-4">Batas Surat</th>
-                            <th class="py-3 px-4">Status Pembayaran</th>
-                            <th class="py-3 px-4">Berkas Fisik</th>
-                            <th class="py-3 px-4 text-center">Aksi</th>
+                        <tr class="bg-slate-50/80 border-b border-slate-100 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+                            <th class="py-3.5 px-4 w-12 text-center">No</th>
+                            <th class="py-3.5 px-4">Tanggal</th>
+                            <th class="py-3.5 px-4">Nama Santri</th>
+                            <th class="py-3.5 px-4">Kelas &amp; Kamar</th>
+                            <th class="py-3.5 px-4">Jenis Surat</th>
+                            <th class="py-3.5 px-4">Batas Surat</th>
+                            <th class="py-3.5 px-4">Status Pembayaran</th>
+                            <th class="py-3.5 px-4">Berkas Fisik</th>
+                            <th class="py-3.5 px-4 text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         @forelse ($suratUks as $index => $item)
-                            <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-3 px-4 text-center font-medium text-slate-400">
+                            <tr class="hover:bg-[#eef7f2]/45 transition-colors">
+                                <td class="py-3.5 px-4 text-center font-semibold text-slate-400 tabular-nums">
                                     {{ $suratUks->firstItem() + $index }}
                                 </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
-                                    <span class="font-semibold text-slate-800">
+                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <span class="font-semibold text-slate-800 tabular-nums">
                                         {{ $item->tanggal_pembelian ? $item->tanggal_pembelian->format('d-m-Y') : ($item->tanggal_cetak ? $item->tanggal_cetak->format('d-m-Y') : '-') }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4">
+                                <td class="py-3.5 px-4">
                                     @if ($item->nama_santri)
                                         <div class="font-bold text-slate-900 text-xs">{{ $item->nama_santri }}</div>
                                         <div class="text-[10px] text-slate-400 font-mono">Kode: {{ $item->kode_verifikasi }}</div>
@@ -290,57 +296,56 @@
                                         <span class="text-slate-400 italic text-[11px]">(Belum Terjual)</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 text-slate-600 font-medium">
+                                <td class="py-3.5 px-4 text-slate-600 font-medium">
                                     @if ($item->kelas || $item->asrama)
                                         <span>{{ $item->kelas ?: '-' }} &bull; {{ $item->asrama ?: '-' }}</span>
                                     @else
                                         <span class="text-slate-400">-</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
-                                    <span class="text-[11px] font-bold px-2.5 py-1 rounded-md border {{ $item->jenis === 'sakit' ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200' }}">
+                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-md {{ $item->jenis === 'sakit' ? 'text-slate-700 bg-slate-100' : 'text-[#0f5132] bg-[#eef7f2]' }}">
                                         {{ $item->jenis_label }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
+                                <td class="py-3.5 px-4 whitespace-nowrap">
                                     @if ($item->batas_surat)
-                                        <span class="font-semibold text-slate-700">{{ $item->batas_surat->format('d-m-Y') }}</span>
+                                        <span class="font-semibold text-slate-700 tabular-nums">{{ $item->batas_surat->format('d-m-Y') }}</span>
                                     @else
                                         <span class="text-slate-400 italic">-</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
+                                <td class="py-3.5 px-4 whitespace-nowrap">
                                     @if ($item->status_pembayaran === 'bon')
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                                             <span>Bon (di UKS)</span>
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#eef7f2] text-[#0f5132] border border-[#157347]/20">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-[#157347]"></span>
                                             <span>Lunas (+Rp 5.000)</span>
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 whitespace-nowrap">
+                                <td class="py-3.5 px-4 whitespace-nowrap">
                                     @if ($item->file_surat)
                                         <a href="{{ $item->file_url }}" target="_blank"
-                                           class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg transition">
-                                            <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                           class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#157347] hover:text-[#0f5132] bg-[#eef7f2] hover:bg-[#d8eee2] px-2.5 py-1 rounded-lg transition">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                             <span>Lihat Berkas</span>
                                         </a>
                                     @elseif ($item->file_bukti_terjual)
                                         <a href="{{ $item->file_bukti_url }}" target="_blank"
-                                           class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg transition">
+                                           class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#157347] bg-[#eef7f2] px-2.5 py-1 rounded-lg transition">
                                             <span>Lihat Bukti</span>
                                         </a>
                                     @else
                                         <span class="text-slate-400 italic text-[11px]">-</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 whitespace-nowrap text-center">
+                                <td class="py-3.5 px-4 whitespace-nowrap text-center">
                                     <div class="inline-flex items-center gap-1.5">
-                                        <!-- Tombol Lunasi Bon (Hanya tampil jika berstatus Bon) -->
                                         @if ($item->status_pembayaran === 'bon')
                                             <form action="{{ route('admin.surat-uks.lunasi', $item) }}" method="POST" class="inline"
                                                   data-konfirmasi="Lunasi pembayaran surat izin a.n {{ $item->nama_santri }} sebesar Rp 5.000? Status akan berubah menjadi Lunas dan kas masuk otomatis tercatat di Bendahara."
@@ -348,33 +353,30 @@
                                                   data-tombol="Ya, Lunasi Sekarang">
                                                 @csrf
                                                 <button type="submit"
-                                                        class="h-8 px-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-lg font-bold text-[11px] shadow-2xs transition active:scale-95 inline-flex items-center gap-1 whitespace-nowrap">
+                                                        class="h-8 px-2.5 bg-[#157347] hover:bg-[#0f5132] text-white rounded-lg font-semibold text-[11px] shadow-2xs transition active:scale-95 inline-flex items-center gap-1 whitespace-nowrap">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                                     <span>Lunasi Bon</span>
                                                 </button>
                                             </form>
                                         @endif
 
-                                        <!-- Tombol Unduh / Cetak PDF -->
                                         <a href="{{ route('admin.surat-uks.cetak', $item) }}" target="_blank"
-                                           title="Unduh & Cetak PDF Surat"
-                                           class="w-8 h-8 text-slate-600 hover:text-emerald-700 bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-lg transition shadow-2xs inline-flex items-center justify-center active:scale-95">
+                                           title="Unduh &amp; Cetak PDF Surat"
+                                           class="w-8 h-8 text-slate-600 hover:text-[#157347] bg-slate-100 hover:bg-[#eef7f2] rounded-lg transition inline-flex items-center justify-center">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
                                             </svg>
                                         </a>
 
-                                        <!-- Tombol Edit -->
                                         <button type="button"
                                                 onclick='openModalEdit(@json($item))'
                                                 title="Edit Data Surat"
-                                                class="w-8 h-8 text-slate-600 hover:text-amber-700 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-200 rounded-lg transition shadow-2xs inline-flex items-center justify-center active:scale-95">
+                                                class="w-8 h-8 text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg transition inline-flex items-center justify-center">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                             </svg>
                                         </button>
 
-                                        <!-- Tombol Hapus -->
                                         <form action="{{ route('admin.surat-uks.destroy', $item) }}"
                                               method="POST"
                                               class="inline"
@@ -385,7 +387,7 @@
                                             @method('DELETE')
                                             <button type="submit"
                                                     title="Hapus Surat"
-                                                    class="w-8 h-8 text-slate-400 hover:text-rose-600 bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 rounded-lg transition shadow-2xs inline-flex items-center justify-center active:scale-95">
+                                                    class="w-8 h-8 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition inline-flex items-center justify-center">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                             </button>
                                         </form>
@@ -395,7 +397,7 @@
                         @empty
                             <tr class="empty-state-row">
                                 <td colspan="9" class="py-12 text-center text-slate-400 text-xs">
-                                    Belum ada catatan pengeluaran surat UKS. Silakan klik tombol <strong>"+ Catat Manual"</strong> atau <strong>"Upload Berkas"</strong>.
+                                    Belum ada catatan pengeluaran surat UKS. Silakan klik tombol <strong>&ldquo;Catat Manual&rdquo;</strong> atau <strong>&ldquo;Upload Berkas&rdquo;</strong>.
                                 </td>
                             </tr>
                         @endforelse
@@ -413,65 +415,63 @@
         <!-- 2. TAMPILAN KARTU RAPI KHUSUS MOBILE / SMARTPHONE -->
         <div class="block md:hidden space-y-3">
             @forelse ($suratUks as $index => $item)
-                <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
+                <div class="bg-white rounded-xl p-4 space-y-3"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
                     <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-950 font-mono text-xs font-black">
+                                <span class="px-2 py-0.5 rounded-lg bg-[#eef7f2] text-[#0f5132] font-mono text-xs font-bold">
                                     {{ $item->kode_verifikasi }}
                                 </span>
-                                <span class="text-[10px] font-bold {{ $item->jenis === 'sakit' ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200' }} px-2 py-0.5 rounded-md border">
+                                <span class="text-[10px] font-semibold {{ $item->jenis === 'sakit' ? 'text-slate-700 bg-slate-100' : 'text-[#0f5132] bg-[#eef7f2]' }} px-2 py-0.5 rounded-md">
                                     {{ $item->jenis_label }}
                                 </span>
                             </div>
                         </div>
 
-                        <!-- Badge Pembayaran -->
                         <div>
                             @if ($item->status_pembayaran === 'bon')
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                                     Bon di UKS
                                 </span>
                             @else
-                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132] border border-[#157347]/20">
                                     Lunas (+Rp 5.000)
                                 </span>
                             @endif
                         </div>
                     </div>
 
-                    <!-- Informasi Santri & Detail Surat -->
-                    <div class="bg-slate-50/80 rounded-xl p-3 border border-slate-100 space-y-1.5 text-xs">
+                    <div class="bg-slate-50/80 rounded-xl p-3 space-y-1.5 text-xs">
                         <div class="flex items-center gap-2">
-                            <span class="text-slate-400 font-medium w-16 shrink-0">Santri</span>
+                            <span class="text-slate-400 font-medium w-20 shrink-0">Santri</span>
                             <span class="text-slate-900 font-bold">: {{ $item->nama_santri ?: '-' }}</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span class="text-slate-400 font-medium w-16 shrink-0">Kelas/Kamar</span>
+                            <span class="text-slate-400 font-medium w-20 shrink-0">Kelas/Kamar</span>
                             <span class="text-slate-700 font-semibold">: {{ $item->kelas ?: '-' }} &bull; {{ $item->asrama ?: '-' }}</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span class="text-slate-400 font-medium w-16 shrink-0">Tanggal</span>
-                            <span class="text-slate-700 font-semibold">: {{ $item->tanggal_pembelian ? $item->tanggal_pembelian->format('d-m-Y') : ($item->tanggal_cetak ? $item->tanggal_cetak->format('d-m-Y') : '-') }}</span>
+                            <span class="text-slate-400 font-medium w-20 shrink-0">Tanggal</span>
+                            <span class="text-slate-700 font-semibold tabular-nums">: {{ $item->tanggal_pembelian ? $item->tanggal_pembelian->format('d-m-Y') : ($item->tanggal_cetak ? $item->tanggal_cetak->format('d-m-Y') : '-') }}</span>
                         </div>
                         @if ($item->batas_surat)
                             <div class="flex items-center gap-2">
-                                <span class="text-slate-400 font-medium w-16 shrink-0">Batas Izin</span>
-                                <span class="text-amber-800 font-bold">: {{ $item->batas_surat->format('d-m-Y') }}</span>
+                                <span class="text-slate-400 font-medium w-20 shrink-0">Batas Izin</span>
+                                <span class="text-amber-800 font-semibold tabular-nums">: {{ $item->batas_surat->format('d-m-Y') }}</span>
                             </div>
                         @endif
 
                         @if ($item->file_surat)
-                            <div class="pt-1 border-t border-slate-200/50 flex items-center justify-between">
+                            <div class="pt-1 border-t border-slate-200/60 flex items-center justify-between">
                                 <span class="text-slate-500 text-[11px]">Berkas Fisik:</span>
-                                <a href="{{ $item->file_url }}" target="_blank" class="text-blue-600 font-bold text-[11px] hover:underline flex items-center gap-1">
-                                    <span>Lihat File</span>
+                                <a href="{{ $item->file_url }}" target="_blank" class="text-[#157347] font-semibold text-[11px] hover:underline flex items-center gap-1">
+                                    <span>Lihat File &rarr;</span>
                                 </a>
                             </div>
                         @endif
                     </div>
 
-                    <!-- Tombol Aksi Mobile -->
                     <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
                         <div class="flex items-center gap-1.5 flex-1">
                             @if ($item->status_pembayaran === 'bon')
@@ -481,7 +481,7 @@
                                       data-tombol="Ya, Lunasi">
                                     @csrf
                                     <button type="submit"
-                                            class="w-full h-9 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-xs transition active:scale-95 flex items-center justify-center gap-1">
+                                            class="w-full h-9 px-2 bg-[#157347] hover:bg-[#0f5132] text-white rounded-lg font-semibold text-xs shadow-2xs transition active:scale-95 flex items-center justify-center gap-1">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                         <span>Lunasi</span>
                                     </button>
@@ -489,14 +489,14 @@
                             @endif
 
                             <a href="{{ route('admin.surat-uks.cetak', $item) }}" target="_blank"
-                               class="h-9 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1">
+                               class="h-9 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold text-xs transition active:scale-95 flex items-center justify-center gap-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                                 <span>PDF</span>
                             </a>
 
                             <button type="button"
                                     onclick='openModalEdit(@json($item))'
-                                    class="h-9 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition active:scale-95 flex items-center justify-center gap-1">
+                                    class="h-9 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg font-semibold text-xs transition active:scale-95 flex items-center justify-center gap-1">
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                 <span>Edit</span>
                             </button>
@@ -508,20 +508,22 @@
                               data-tombol="Hapus">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="w-9 h-9 text-rose-600 bg-rose-50 rounded-xl flex items-center justify-center">
+                            <button type="submit" class="w-9 h-9 text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg flex items-center justify-center transition">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                             </button>
                         </form>
                     </div>
                 </div>
             @empty
-                <div class="bg-white rounded-2xl p-8 text-center text-slate-400 text-xs border border-slate-200">
+                <div class="bg-white rounded-xl p-8 text-center text-slate-400 text-xs"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
                     Belum ada catatan pengeluaran surat UKS.
                 </div>
             @endforelse
 
             @if ($suratUks->hasPages())
-                <div class="pt-2">
+                <div class="p-4 bg-white rounded-xl"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
                     {{ $suratUks->links() }}
                 </div>
             @endif

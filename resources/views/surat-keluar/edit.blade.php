@@ -211,37 +211,38 @@
         }
     }">
         <!-- TOP ACTION BAR (STICKY) -->
-        <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border border-gray-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="sticky top-0 z-30 bg-white/95 backdrop-blur rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+             style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);">
             <div class="flex items-center gap-3">
-                <a href="{{ route('admin.surat-keluar.show', $suratKeluar) }}" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 transition shadow-2xs" title="Kembali">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                <a href="{{ route('admin.surat-keluar.show', $suratKeluar) }}" class="p-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition shadow-2xs" title="Kembali">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
                 </a>
                 <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-base sm:text-lg font-extrabold text-gray-900">Ubah Surat Keluar</h1>
-                        <span class="px-2 py-0.5 text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold text-slate-900">Ubah Surat Keluar</h1>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold bg-[#eef7f2] text-[#0f5132] rounded-lg">
                             {{ $suratKeluar->no_surat }}
                         </span>
                     </div>
-                    <p class="text-[11px] text-gray-500">Klik dan sunting langsung di atas lembar kertas sebelah kanan.</p>
+                    <p class="text-[11px] text-slate-500">Klik dan sunting langsung di atas lembar kertas sebelah kanan.</p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <button type="button" @click="submitSurat('draft')"
-                        class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                        class="px-3.5 py-2 bg-white hover:bg-[#eef7f2] text-slate-700 hover:text-[#0f5132] border border-slate-200 hover:border-[#157347]/40 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-[#157347]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
                     <span>Simpan Perubahan</span>
                 </button>
                 <button type="button" @click="submitSurat('cetak')"
-                        class="px-4 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-extrabold transition shadow-sm flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                    <span>Simpan & Langsung Cetak PDF</span>
+                        class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition shadow-xs flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>Simpan &amp; Cetak PDF</span>
                 </button>
                 <button type="button" @click="submitSurat('siap_kirim')"
-                        class="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-extrabold transition shadow-sm flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                    <span>Simpan & Siap Kirim (Final)</span>
+                        class="px-4 py-2 bg-[#157347] hover:bg-[#0f5132] text-white rounded-xl text-xs font-semibold transition shadow-xs flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                    <span>Simpan &amp; Siap Kirim (Final)</span>
                 </button>
             </div>
         </div>
@@ -262,66 +263,69 @@
                 <!-- PANEL KIRI (4 KOLOM) -->
                 <div class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
                     <!-- 1. Pilih Cepat Template -->
-                    <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs space-y-3">
+                    <div class="bg-white rounded-xl p-4 space-y-3"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">1. Template Cepat</span>
-                            <button type="button" @click="bukaSimpanSebagaiTemplate()" class="text-[11px] font-bold text-emerald-700 hover:underline px-1.5 py-0.5 rounded bg-emerald-50">
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#0f5132]">1. Template Cepat</span>
+                            <button type="button" @click="bukaSimpanSebagaiTemplate()" class="text-[11px] font-semibold text-[#157347] hover:underline px-2 py-0.5 rounded-lg bg-[#eef7f2]">
                                 + Simpan Jadi Template
                             </button>
                         </div>
                         <div class="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
                             <template x-for="tpl in templates" :key="tpl.id">
                                 <button type="button" @click="terapkanTemplate(tpl)"
-                                        :class="String(selectedTemplateId) === String(tpl.id) ? 'border-emerald-600 bg-emerald-50/90 ring-2 ring-emerald-500/20' : 'border-gray-200 hover:border-emerald-400 bg-gray-50/60'"
+                                        :class="String(selectedTemplateId) === String(tpl.id) ? 'border-[#157347] bg-[#eef7f2] ring-2 ring-[#157347]/15' : 'border-slate-200 hover:border-[#157347]/50 bg-slate-50/70'"
                                         class="text-left rounded-xl border p-2 transition">
-                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800" x-text="tpl.kode"></span>
-                                    <div class="font-bold text-[11px] text-gray-900 mt-1 line-clamp-1" x-text="tpl.nama"></div>
+                                    <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#eef7f2] text-[#0f5132]" x-text="tpl.kode"></span>
+                                    <div class="font-semibold text-[11px] text-slate-900 mt-1 line-clamp-1" x-text="tpl.nama"></div>
                                 </button>
                             </template>
                         </div>
                     </div>
 
                     <!-- 2. Jenis & Tanggal -->
-                    <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs space-y-3">
-                        <span class="block text-xs font-extrabold uppercase tracking-wider text-emerald-900">2. Jenis & Tanggal Surat</span>
+                    <div class="bg-white rounded-xl p-4 space-y-3"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-[#0f5132]">2. Jenis &amp; Tanggal Surat</span>
                         <div class="grid grid-cols-2 gap-2.5">
                             <div class="col-span-2">
-                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Kode Jenis Surat</label>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode Jenis Surat</label>
                                 <input type="text" name="kode_jenis_surat" x-model="kodeJenis" required
-                                       class="w-full text-xs font-mono font-bold uppercase rounded-xl border-gray-300 py-1.5 px-2.5" />
+                                       class="w-full text-xs font-mono font-bold uppercase rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-1.5 px-2.5" />
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Tempat Surat</label>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tempat Surat</label>
                                 <input type="text" name="tempat_surat" x-model="tempatSurat"
-                                       class="w-full text-xs rounded-xl border-gray-300 py-1.5 px-2.5" />
+                                       class="w-full text-xs rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-1.5 px-2.5" />
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Tanggal Surat</label>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Surat</label>
                                 <input type="date" name="tgl_surat" x-model="tglSurat" required
-                                       class="w-full text-xs rounded-xl border-gray-300 py-1.5 px-2.5" />
+                                       class="w-full text-xs rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-1.5 px-2.5" />
                             </div>
                         </div>
                     </div>
 
                     <!-- 3. Penandatangan & Metode TTD -->
-                    <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs space-y-3">
+                    <div class="bg-white rounded-xl p-4 space-y-3"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">3. Penandatangan & TTD</span>
-                            <div class="inline-flex rounded-lg border border-gray-300 bg-gray-50 p-0.5">
-                                <button type="button" @click="jmlTtd = 1" :class="jmlTtd === 1 ? 'bg-emerald-700 text-white font-bold' : 'text-gray-600'" class="px-2 py-0.5 rounded text-[11px]">1 Org</button>
-                                <button type="button" @click="jmlTtd = 2" :class="jmlTtd === 2 ? 'bg-emerald-700 text-white font-bold' : 'text-gray-600'" class="px-2 py-0.5 rounded text-[11px]">2 Org</button>
-                                <button type="button" @click="jmlTtd = 3" :class="jmlTtd === 3 ? 'bg-emerald-700 text-white font-bold' : 'text-gray-600'" class="px-2 py-0.5 rounded text-[11px]">3 Org</button>
+                            <span class="text-xs font-bold uppercase tracking-wider text-[#0f5132]">3. Penandatangan &amp; TTD</span>
+                            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                                <button type="button" @click="jmlTtd = 1" :class="jmlTtd === 1 ? 'bg-[#157347] text-white font-semibold' : 'text-slate-600'" class="px-2 py-0.5 rounded text-[11px]">1 Org</button>
+                                <button type="button" @click="jmlTtd = 2" :class="jmlTtd === 2 ? 'bg-[#157347] text-white font-semibold' : 'text-slate-600'" class="px-2 py-0.5 rounded text-[11px]">2 Org</button>
+                                <button type="button" @click="jmlTtd = 3" :class="jmlTtd === 3 ? 'bg-[#157347] text-white font-semibold' : 'text-slate-600'" class="px-2 py-0.5 rounded text-[11px]">3 Org</button>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
+                        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
                             <button type="button" @click="metodeTtd = 'digital'"
-                                    :class="metodeTtd === 'digital' ? 'bg-white text-emerald-900 font-bold shadow-2xs' : 'text-gray-600'"
+                                    :class="metodeTtd === 'digital' ? 'bg-white text-[#0f5132] font-semibold shadow-2xs' : 'text-slate-600'"
                                     class="py-1.5 px-2 rounded-lg text-[11px] transition text-center">
                                 TTD Digital di Layar
                             </button>
                             <button type="button" @click="metodeTtd = 'basah'"
-                                    :class="metodeTtd === 'basah' ? 'bg-white text-gray-900 font-bold shadow-2xs' : 'text-gray-600'"
+                                    :class="metodeTtd === 'basah' ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-600'"
                                     class="py-1.5 px-2 rounded-lg text-[11px] transition text-center">
                                 TTD Basah (Cetak)
                             </button>
@@ -329,12 +333,12 @@
 
                         <div class="space-y-2.5">
                             <!-- Penandatangan 1 -->
-                            <div class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5">
+                            <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-1.5">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-[11px] font-bold text-emerald-900">Penandatangan 1</span>
+                                    <span class="text-[11px] font-semibold text-[#0f5132]">Penandatangan 1</span>
                                     @if ($pengurusList->isNotEmpty())
                                         <select @change="pilihPengurus(1, $event.target.value); $event.target.value = ''"
-                                                class="text-[10px] rounded-lg border-gray-300 py-0.5 pl-1.5 pr-5 bg-white text-gray-700">
+                                                class="text-[10px] rounded-lg border-slate-200 py-0.5 pl-1.5 pr-5 bg-white text-slate-700">
                                             <option value="">Pilih Pengurus</option>
                                             @foreach ($pengurusList as $idx => $p)
                                                 <option value="{{ $idx }}">{{ $p->nama }} ({{ $p->jabatan }})</option>
@@ -343,77 +347,78 @@
                                     @endif
                                 </div>
                                 <div class="grid grid-cols-2 gap-1.5">
-                                    <input type="text" name="nama_penandatangan" x-model="namaTtd1" required class="w-full text-xs rounded-lg border-gray-300 py-1 px-2 bg-white" />
-                                    <input type="text" name="jabatan_penandatangan" x-model="jabatanTtd1" required class="w-full text-xs rounded-lg border-gray-300 py-1 px-2 bg-white" />
+                                    <input type="text" name="nama_penandatangan" x-model="namaTtd1" required class="w-full text-xs rounded-lg border-slate-200 py-1 px-2 bg-white" />
+                                    <input type="text" name="jabatan_penandatangan" x-model="jabatanTtd1" required class="w-full text-xs rounded-lg border-slate-200 py-1 px-2 bg-white" />
                                 </div>
                                 <div x-show="metodeTtd === 'digital'" class="flex items-center justify-between pt-1">
-                                    <span class="text-[10px]" :class="sig1 ? 'text-emerald-700 font-bold' : 'text-gray-500'" x-text="sig1 ? '✓ Sudah Tanda Tangan' : 'Belum TTD'"></span>
-                                    <button type="button" @click="bukaModalTtd(1)" class="px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold">Gambar TTD 1</button>
+                                    <span class="text-[10px]" :class="sig1 ? 'text-[#157347] font-semibold' : 'text-slate-500'" x-text="sig1 ? '&check; Sudah Tanda Tangan' : 'Belum TTD'"></span>
+                                    <button type="button" @click="bukaModalTtd(1)" class="px-2.5 py-0.5 bg-[#157347] hover:bg-[#0f5132] text-white rounded-md text-[10px] font-semibold transition">Gambar TTD 1</button>
                                 </div>
                             </div>
 
                             <!-- Penandatangan 2 -->
-                            <div x-show="jmlTtd >= 2" x-cloak class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5">
-                                <span class="text-[11px] font-bold text-blue-900">Penandatangan 2</span>
+                            <div x-show="jmlTtd >= 2" x-cloak class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-1.5">
+                                <span class="text-[11px] font-semibold text-slate-700">Penandatangan 2</span>
                                 <div class="grid grid-cols-2 gap-1.5">
-                                    <input type="text" name="penandatangan_2_nama" x-model="namaTtd2" class="w-full text-xs rounded-lg border-gray-300 py-1 px-2 bg-white" />
-                                    <input type="text" name="penandatangan_2_jabatan" x-model="jabatanTtd2" class="w-full text-xs rounded-lg border-gray-300 py-1 px-2 bg-white" />
+                                    <input type="text" name="penandatangan_2_nama" x-model="namaTtd2" class="w-full text-xs rounded-lg border-slate-200 py-1 px-2 bg-white" />
+                                    <input type="text" name="penandatangan_2_jabatan" x-model="jabatanTtd2" class="w-full text-xs rounded-lg border-slate-200 py-1 px-2 bg-white" />
                                 </div>
                                 <div x-show="metodeTtd === 'digital'" class="flex items-center justify-between pt-1">
-                                    <span class="text-[10px]" :class="sig2 ? 'text-emerald-700 font-bold' : 'text-gray-500'" x-text="sig2 ? '✓ Sudah Tanda Tangan' : 'Belum TTD'"></span>
-                                    <button type="button" @click="bukaModalTtd(2)" class="px-2 py-0.5 bg-blue-600 text-white rounded text-[10px] font-bold">Gambar TTD 2</button>
+                                    <span class="text-[10px]" :class="sig2 ? 'text-[#157347] font-semibold' : 'text-slate-500'" x-text="sig2 ? '&check; Sudah Tanda Tangan' : 'Belum TTD'"></span>
+                                    <button type="button" @click="bukaModalTtd(2)" class="px-2.5 py-0.5 bg-slate-700 hover:bg-slate-800 text-white rounded-md text-[10px] font-semibold transition">Gambar TTD 2</button>
                                 </div>
                             </div>
 
                             <!-- Penandatangan 3 -->
-                            <div x-show="jmlTtd >= 3" x-cloak class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5">
-                                <span class="text-[11px] font-bold text-purple-900">Penandatangan 3</span>
+                            <div x-show="jmlTtd >= 3" x-cloak class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70 space-y-1.5">
+                                <span class="text-[11px] font-semibold text-slate-700">Penandatangan 3</span>
                                 <div class="grid grid-cols-2 gap-1.5">
-                                    <input type="text" name="penandatangan_3_nama" x-model="namaTtd3" class="w-full text-xs rounded-lg border-gray-300 py-1 px-2 bg-white" />
-                                    <input type="text" name="penandatangan_3_jabatan" x-model="jabatanTtd3" class="w-full text-xs rounded-lg border-gray-300 py-1 px-2 bg-white" />
+                                    <input type="text" name="penandatangan_3_nama" x-model="namaTtd3" class="w-full text-xs rounded-lg border-slate-200 py-1 px-2 bg-white" />
+                                    <input type="text" name="penandatangan_3_jabatan" x-model="jabatanTtd3" class="w-full text-xs rounded-lg border-slate-200 py-1 px-2 bg-white" />
                                 </div>
                                 <div x-show="metodeTtd === 'digital'" class="flex items-center justify-between pt-1">
-                                    <span class="text-[10px]" :class="sig3 ? 'text-emerald-700 font-bold' : 'text-gray-500'" x-text="sig3 ? '✓ Sudah Tanda Tangan' : 'Belum TTD'"></span>
-                                    <button type="button" @click="bukaModalTtd(3)" class="px-2 py-0.5 bg-purple-600 text-white rounded text-[10px] font-bold">Gambar TTD 3</button>
+                                    <span class="text-[10px]" :class="sig3 ? 'text-[#157347] font-semibold' : 'text-slate-500'" x-text="sig3 ? '&check; Sudah Tanda Tangan' : 'Belum TTD'"></span>
+                                    <button type="button" @click="bukaModalTtd(3)" class="px-2.5 py-0.5 bg-slate-700 hover:bg-slate-800 text-white rounded-md text-[10px] font-semibold transition">Gambar TTD 3</button>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     <!-- 4. Kertas & Lampiran -->
-                    <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs space-y-3">
-                        <span class="block text-xs font-extrabold uppercase tracking-wider text-emerald-900">4. Kertas & Lampiran</span>
+                    <div class="bg-white rounded-xl p-4 space-y-3"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
+                        <span class="block text-xs font-bold uppercase tracking-wider text-[#0f5132]">4. Kertas &amp; Lampiran</span>
                         <div class="grid grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Ukuran Kertas</label>
-                                <select name="ukuran_kertas" x-model="kertas" class="w-full text-xs rounded-xl border-gray-300 py-1.5 px-2">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ukuran Kertas</label>
+                                <select name="ukuran_kertas" x-model="kertas" class="w-full text-xs rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 py-1.5 px-2">
                                     <option value="a4">A4</option>
                                     <option value="f4">F4 / Folio</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Margin</label>
-                                <select name="margin" x-model="margin" class="w-full text-xs rounded-xl border-gray-300 py-1.5 px-2">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Margin</label>
+                                <select name="margin" x-model="margin" class="w-full text-xs rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 py-1.5 px-2">
                                     <option value="standar">Standar Dinas</option>
                                     <option value="ringkas">Ringkas</option>
                                     <option value="lebar">Lebar</option>
                                 </select>
                             </div>
                             <div class="col-span-2">
-                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Ganti Berkas Lampiran Utama</label>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ganti Berkas Lampiran Utama</label>
                                 <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                                       class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-800 border border-gray-300 rounded-xl" />
+                                       class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-[#eef7f2] file:text-[#0f5132] border border-slate-200 rounded-xl" />
                             </div>
-                            <div class="col-span-2 pt-2 border-t border-gray-100">
-                                <x-multi-file-upload 
+                            <div class="col-span-2 pt-2 border-t border-slate-100">
+                                <x-multi-file-upload
                                     label="Tambah Berkas Lampiran Baru (Bisa Pilih Banyak)"
                                     hint="Format: PDF, Word (.docx), atau Gambar. File akan ditambahkan ke daftar lampiran surat."
                                 />
                             </div>
                             <div class="col-span-2">
-                                <label class="block text-[11px] font-bold text-gray-600 mb-1">Kode QR Verifikasi</label>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode QR Verifikasi</label>
                                 <input type="text" name="kode_verifikasi" x-model="kodeVerifikasi" maxlength="8"
-                                       class="w-full text-xs font-mono font-bold uppercase rounded-xl border-gray-300 py-1.5 px-2.5" />
+                                       class="w-full text-xs font-mono font-bold uppercase rounded-xl bg-slate-50/70 focus:bg-white border-slate-200 py-1.5 px-2.5" />
                             </div>
                         </div>
                     </div>
@@ -421,28 +426,28 @@
 
                 <!-- KANAN: KERTAS INTERAKTIF WYSIWYG (8 KOLOM) -->
                 <div class="lg:col-span-8 space-y-2.5">
-                    <div class="bg-slate-800 text-white rounded-2xl p-2.5 shadow-md flex flex-wrap items-center justify-between gap-2 border border-slate-700">
+                    <div class="bg-[#0f5132] text-white rounded-xl p-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap items-center gap-1">
-                            <button type="button" @click="execCmd('bold')" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg font-bold text-xs">B</button>
-                            <button type="button" @click="execCmd('italic')" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg italic font-serif text-xs">I</button>
-                            <button type="button" @click="execCmd('underline')" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg underline text-xs">U</button>
-                            <span class="h-4 w-px bg-slate-600 mx-1"></span>
-                            <button type="button" @click="execCmd('justifyLeft')" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-[11px]">Rata Kiri</button>
-                            <button type="button" @click="execCmd('justifyCenter')" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-[11px]">Tengah</button>
-                            <button type="button" @click="execCmd('justifyFull')" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 rounded-lg text-[11px]">Rata Kanan-Kiri</button>
+                            <button type="button" @click="execCmd('bold')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-lg font-bold text-xs">B</button>
+                            <button type="button" @click="execCmd('italic')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-lg italic font-serif text-xs">I</button>
+                            <button type="button" @click="execCmd('underline')" class="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-lg underline text-xs">U</button>
+                            <span class="h-4 w-px bg-white/20 mx-1"></span>
+                            <button type="button" @click="execCmd('justifyLeft')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-[11px]">Rata Kiri</button>
+                            <button type="button" @click="execCmd('justifyCenter')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-[11px]">Tengah</button>
+                            <button type="button" @click="execCmd('justifyFull')" class="px-2 py-1 bg-white/10 hover:bg-white/20 rounded-lg text-[11px]">Rata Kanan-Kiri</button>
                         </div>
                         <div class="flex flex-wrap items-center gap-1">
-                            <button type="button" @click="insertSnippet('jadwal')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold">+ Jadwal</button>
-                            <button type="button" @click="insertSnippet('biodata')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold">+ Santri</button>
-                            <button type="button" @click="insertSnippet('tabel')" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold">+ Tabel</button>
+                            <button type="button" @click="insertSnippet('jadwal')" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white rounded-lg text-[11px] font-semibold">+ Jadwal</button>
+                            <button type="button" @click="insertSnippet('biodata')" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white rounded-lg text-[11px] font-semibold">+ Santri</button>
+                            <button type="button" @click="insertSnippet('tabel')" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white rounded-lg text-[11px] font-semibold">+ Tabel</button>
                             <button type="button" @click="modeHtmlRaw = !modeHtmlRaw; if (!modeHtmlRaw) $nextTick(() => syncFromRaw())"
-                                    class="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-[11px] font-semibold">
+                                    class="px-2.5 py-1 bg-amber-300 text-emerald-950 hover:bg-amber-200 rounded-lg text-[11px] font-bold">
                                 <span x-text="modeHtmlRaw ? 'Visual' : 'HTML'"></span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="bg-slate-200/80 rounded-2xl p-4 sm:p-8 border border-slate-300 shadow-inner overflow-x-auto flex justify-center">
+                    <div class="bg-slate-200/70 rounded-xl p-4 sm:p-8 border border-slate-200 shadow-inner overflow-x-auto flex justify-center">
                         <div class="bg-white text-gray-900 shadow-2xl w-full max-w-[21cm] min-h-[29.7cm] p-[2cm_2.5cm] flex flex-col justify-between relative"
                              style="font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.45;">
                             <div>
