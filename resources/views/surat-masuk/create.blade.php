@@ -40,23 +40,23 @@
             <button type="button" @click="errorMsg = ''" class="text-rose-600 font-bold">✕</button>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- KOLOM KIRI / UTAMA (8 KOLOM) -->
-            <div class="lg:col-span-8 space-y-5">
-                <form method="POST" action="{{ route('admin.surat-masuk.store') }}" enctype="multipart/form-data" id="formUploadSuratMasuk" class="space-y-5">
-                    @csrf
-                    <input type="hidden" name="no_surat" :value="inputNomorManual">
-                    <input type="hidden" name="jenis_surat" :value="detected.jenis_surat">
-                    <input type="hidden" name="perihal" :value="detected.perihal">
-                    <input type="hidden" name="lampiran_teks" :value="detected.lampiran_teks">
-                    <input type="hidden" name="pengirim" :value="detected.pengirim">
-                    <input type="hidden" name="tgl_surat" :value="detected.tgl_surat">
-                    <input type="hidden" name="tgl_diterima" :value="detected.tgl_diterima">
-                    <input type="hidden" name="tempat_surat" :value="detected.tempat_surat">
-                    <input type="hidden" name="status_disposisi" value="baru">
+        <form method="POST" action="{{ route('admin.surat-masuk.store') }}" enctype="multipart/form-data" id="formUploadSuratMasuk" class="space-y-5">
+            @csrf
+            <input type="hidden" name="no_surat" :value="inputNomorManual">
+            <input type="hidden" name="jenis_surat" :value="detected.jenis_surat">
+            <input type="hidden" name="perihal" :value="detected.perihal">
+            <input type="hidden" name="lampiran_teks" :value="detected.lampiran_teks">
+            <input type="hidden" name="pengirim" :value="detected.pengirim">
+            <input type="hidden" name="tgl_surat" :value="detected.tgl_surat">
+            <input type="hidden" name="tgl_diterima" :value="detected.tgl_diterima">
+            <input type="hidden" name="tempat_surat" :value="detected.tempat_surat">
+            <input type="hidden" name="status_disposisi" value="baru">
 
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <!-- KOLOM KIRI / UTAMA (8 KOLOM) -->
+                <div class="lg:col-span-8 flex flex-col">
                     <!-- TAHAP 1: UPLOAD FILE SURAT MASUK & BAR PROGRES 1 -->
-                    <div class="bg-white rounded-xl p-5 sm:p-6 space-y-4 transition"
+                    <div class="bg-white rounded-xl p-5 sm:p-6 flex-1 flex flex-col gap-4 transition"
                          style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
@@ -74,10 +74,10 @@
                             </span>
                         </div>
 
-                        <label class="block cursor-pointer border-2 border-dashed rounded-xl p-6 sm:p-8 text-center transition"
+                        <label class="flex-1 flex flex-col items-center justify-center cursor-pointer border-2 border-dashed rounded-xl p-6 sm:p-8 text-center transition"
                                :class="progress1 === 100 ? 'border-[#157347]/40 bg-[#eef7f2]/40' : 'border-slate-200 hover:border-[#157347]/60 bg-slate-50/70 hover:bg-[#eef7f2]/25'">
                             <input type="file" name="file_surat_asli[]" multiple accept=".docx,.doc,.pdf,.jpg,.jpeg,.png" required class="hidden" @change="handleFileSurat($event)">
-                            <div class="space-y-2.5">
+                            <div class="space-y-2.5 w-full">
                                 <div class="w-12 h-12 mx-auto rounded-xl bg-[#eef7f2] text-[#157347] flex items-center justify-center">
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -261,129 +261,135 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- TAHAP 2: UPLOAD BERKAS LAMPIRAN (MULTI-FILE) -->
-                    <div x-show="progress1 === 100" x-cloak
-                         class="bg-white rounded-xl p-5 sm:p-6 space-y-4 transition"
-                         :style="progress2 === 100 ? 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;' : 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #64748b;'">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold"
-                                      :class="progress2 === 100 ? 'bg-[#157347] text-white' : 'bg-slate-100 text-slate-700'">
-                                    2
-                                </span>
-                                <div>
-                                    <h2 class="text-sm font-bold text-slate-900">
-                                        Tahap 2: Upload Berkas Lampiran Multi-File
-                                        <span x-show="detected.ada_lampiran" class="text-amber-700" x-text="'(' + detected.lampiran_teks + ' - Wajib)'"></span>
-                                        <span x-show="!detected.ada_lampiran" class="text-slate-500 text-xs font-normal">(Opsional jika ada berkas tambahan)</span>
-                                    </h2>
-                                    <p class="text-[11px] text-slate-500">
-                                        Bisa pilih banyak berkas sekaligus (PDF, Word, atau Gambar).
-                                    </p>
-                                </div>
-                            </div>
-                            <span x-show="progress2 === 100" class="px-2.5 py-1 bg-[#eef7f2] text-[#0f5132] rounded-full text-xs font-semibold">
-                                &check; Berkas Lampiran Siap
-                            </span>
-                        </div>
-
-                        <label class="block cursor-pointer border-2 border-dashed rounded-xl p-5 text-center transition"
-                               :class="progress2 === 100 ? 'border-[#157347]/40 bg-[#eef7f2]/40' : 'border-slate-200 hover:border-[#157347]/50 bg-slate-50/70'">
-                            <input type="file" name="lampiran_berkas[]" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="hidden" @change="handleFileLampiran($event)">
-                            <div class="space-y-1.5">
-                                <div class="text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5" x-show="!fileLampiranName">
-                                    <svg class="w-4 h-4 text-[#157347]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
-                                    </svg>
-                                    <span>Klik untuk memilih berkas lampiran (Word / Gambar / PDF)</span>
-                                </div>
-                                <div class="text-sm font-bold text-[#0f5132]" x-show="fileLampiranName" x-text="fileLampiranName"></div>
-                            </div>
-                        </label>
-
-                        <div x-show="progress2 > 0" class="space-y-1.5">
-                            <div class="flex justify-between text-xs font-semibold">
-                                <span class="text-[#0f5132]" x-text="progress2 < 100 ? 'Memuat berkas lampiran...' : 'Berkas lampiran siap disertakan'"></span>
-                                <span class="text-[#157347] tabular-nums" x-text="progress2 + '%'"></span>
-                            </div>
-                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full bg-[#157347] transition-all duration-300 rounded-full" :style="'width: ' + progress2 + '%'"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- TOMBOL LANJUT SIMPAN -->
-                    <div x-show="progress1 === 100" x-cloak class="flex items-center justify-end gap-3">
-                        <a href="{{ route('admin.surat-masuk.index') }}" class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition">
-                            Batal
-                        </a>
-                        <button type="button" @click="lanjutKonfirmasi()"
-                                class="px-5 py-2.5 bg-[#157347] hover:bg-[#0f5132] text-white rounded-xl text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span>Lanjutkan &amp; Simpan Surat Masuk</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- KOLOM KANAN: PANEL NOMOR AGENDA & PANDUAN (4 KOLOM) -->
-            <div class="lg:col-span-4 space-y-4">
-                <!-- Kartu Nomor Agenda Berikutnya -->
-                <div class="bg-white rounded-xl p-5 space-y-3"
-                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Nomor Agenda Masuk</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132]">Otomatis</span>
-                    </div>
-                    <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-[#eef7f2] text-[#157347] flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <span class="block text-[10.5px] text-slate-400 font-semibold uppercase">Agenda Berikutnya</span>
-                            <span class="block font-mono text-sm font-bold text-[#0f5132] truncate">#<span x-text="noAgenda"></span></span>
-                            <span class="block text-[11px] text-slate-500 mt-0.5">Dicatat otomatis saat disimpan</span>
-                        </div>
-                    </div>
                 </div>
 
-                <!-- Kartu Alur Pencatatan -->
-                <div class="bg-white rounded-xl p-5 space-y-3.5"
-                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Alur Pencatatan Otomatis</h3>
-                    <div class="space-y-3 text-xs">
-                        <div class="flex items-start gap-2.5">
-                            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
-                                  :class="progress1 === 100 ? 'bg-[#157347] text-white' : 'bg-[#eef7f2] text-[#157347]'">1</span>
+                <!-- KOLOM KANAN: PANEL NOMOR AGENDA & PANDUAN (4 KOLOM, SEJAJAR PENUH) -->
+                <div class="lg:col-span-4 flex flex-col">
+                    <div class="bg-white rounded-xl p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
+                        <div class="space-y-4">
                             <div>
-                                <p class="font-semibold text-slate-800">Unggah &amp; Deteksi Berkas</p>
-                                <p class="text-[11px] text-slate-500">Sistem membaca Nomor Surat, Perihal, Pengirim, dan Tanggal secara otomatis.</p>
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Nomor Agenda Masuk</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132]">Otomatis</span>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-[#eef7f2] text-[#157347] flex items-center justify-center shrink-0">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="block text-[10.5px] text-slate-400 font-semibold uppercase">Agenda Berikutnya</span>
+                                        <span class="block font-mono text-sm font-bold text-[#0f5132] truncate">#<span x-text="noAgenda"></span></span>
+                                        <span class="block text-[11px] text-slate-500 mt-0.5">Dicatat otomatis saat disimpan</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-slate-100 space-y-3">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Alur Pencatatan Otomatis</h3>
+                                <div class="space-y-3 text-xs">
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
+                                              :class="progress1 === 100 ? 'bg-[#157347] text-white' : 'bg-[#eef7f2] text-[#157347]'">1</span>
+                                        <div>
+                                            <p class="font-semibold text-slate-800">Unggah &amp; Deteksi Berkas</p>
+                                            <p class="text-[11px] text-slate-500">Sistem membaca Nomor Surat, Perihal, Pengirim, dan Tanggal otomatis.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
+                                              :class="progress1 === 100 ? 'bg-[#eef7f2] text-[#157347]' : 'bg-slate-100 text-slate-500'">2</span>
+                                        <div>
+                                            <p class="font-semibold text-slate-800">Periksa &amp; Koreksi Data</p>
+                                            <p class="text-[11px] text-slate-500">Sesuaikan rincian jika perlu dan tambahkan lampiran apabila ada.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-[11px] font-bold shrink-0">3</span>
+                                        <div>
+                                            <p class="font-semibold text-slate-800">Simpan ke Buku Agenda</p>
+                                            <p class="text-[11px] text-slate-500">Berkas disimpan 100% asli dan siap diberi disposisi pimpinan.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="flex items-start gap-2.5">
-                            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
-                                  :class="progress1 === 100 ? 'bg-[#eef7f2] text-[#157347]' : 'bg-slate-100 text-slate-500'">2</span>
-                            <div>
-                                <p class="font-semibold text-slate-800">Periksa &amp; Koreksi Data</p>
-                                <p class="text-[11px] text-slate-500">Sesuaikan rincian jika perlu dan tambahkan lampiran apabila ada.</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-[11px] font-bold shrink-0">3</span>
-                            <div>
-                                <p class="font-semibold text-slate-800">Simpan ke Buku Agenda</p>
-                                <p class="text-[11px] text-slate-500">Berkas disimpan 100% asli dan siap diberi disposisi pimpinan.</p>
-                            </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                            <span>Keaslian Dokumen</span>
+                            <span class="font-semibold text-[#0f5132]">100% Asli Tanpa Ubah</span>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+
+            <!-- TAHAP 2: UPLOAD BERKAS LAMPIRAN (MULTI-FILE) -->
+            <div x-show="progress1 === 100" x-cloak
+                 class="bg-white rounded-xl p-5 sm:p-6 space-y-4 transition"
+                 :style="progress2 === 100 ? 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;' : 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #64748b;'">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold"
+                              :class="progress2 === 100 ? 'bg-[#157347] text-white' : 'bg-slate-100 text-slate-700'">
+                            2
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">
+                                Tahap 2: Upload Berkas Lampiran Multi-File
+                                <span x-show="detected.ada_lampiran" class="text-amber-700" x-text="'(' + detected.lampiran_teks + ' - Wajib)'"></span>
+                                <span x-show="!detected.ada_lampiran" class="text-slate-500 text-xs font-normal">(Opsional jika ada berkas tambahan)</span>
+                            </h2>
+                            <p class="text-[11px] text-slate-500">
+                                Bisa pilih banyak berkas sekaligus (PDF, Word, atau Gambar).
+                            </p>
+                        </div>
+                    </div>
+                    <span x-show="progress2 === 100" class="px-2.5 py-1 bg-[#eef7f2] text-[#0f5132] rounded-full text-xs font-semibold">
+                        &check; Berkas Lampiran Siap
+                    </span>
+                </div>
+
+                <label class="block cursor-pointer border-2 border-dashed rounded-xl p-5 text-center transition"
+                       :class="progress2 === 100 ? 'border-[#157347]/40 bg-[#eef7f2]/40' : 'border-slate-200 hover:border-[#157347]/50 bg-slate-50/70'">
+                    <input type="file" name="lampiran_berkas[]" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="hidden" @change="handleFileLampiran($event)">
+                    <div class="space-y-1.5">
+                        <div class="text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5" x-show="!fileLampiranName">
+                            <svg class="w-4 h-4 text-[#157347]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                            </svg>
+                            <span>Klik untuk memilih berkas lampiran (Word / Gambar / PDF)</span>
+                        </div>
+                        <div class="text-sm font-bold text-[#0f5132]" x-show="fileLampiranName" x-text="fileLampiranName"></div>
+                    </div>
+                </label>
+
+                <div x-show="progress2 > 0" class="space-y-1.5">
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span class="text-[#0f5132]" x-text="progress2 < 100 ? 'Memuat berkas lampiran...' : 'Berkas lampiran siap disertakan'"></span>
+                        <span class="text-[#157347] tabular-nums" x-text="progress2 + '%'"></span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-[#157347] transition-all duration-300 rounded-full" :style="'width: ' + progress2 + '%'"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOMBOL LANJUT SIMPAN -->
+            <div x-show="progress1 === 100" x-cloak class="flex items-center justify-end gap-3">
+                <a href="{{ route('admin.surat-masuk.index') }}" class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition">
+                    Batal
+                </a>
+                <button type="button" @click="lanjutKonfirmasi()"
+                        class="px-5 py-2.5 bg-[#157347] hover:bg-[#0f5132] text-white rounded-xl text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Lanjutkan &amp; Simpan Surat Masuk</span>
+                </button>
+            </div>
+        </form>
 
         <!-- POP-UP KONFIRMASI PENYIMPANAN DOKUMEN SURAT MASUK -->
         <div x-show="showConfirmModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">

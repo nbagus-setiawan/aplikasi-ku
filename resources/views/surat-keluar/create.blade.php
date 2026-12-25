@@ -40,19 +40,19 @@
             <button type="button" @click="errorMsg = ''" class="text-rose-600 font-bold">✕</button>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- KOLOM KIRI / UTAMA (8 KOLOM) -->
-            <div class="lg:col-span-8 space-y-5">
-                <form method="POST" action="{{ route('admin.surat-keluar.store') }}" enctype="multipart/form-data" id="formUploadSurat" class="space-y-5">
-                    @csrf
-                    <input type="hidden" name="aksi_simpan" value="terbitkan_word">
-                    <input type="hidden" name="kode_verifikasi" :value="kodeVerifikasi">
-                    <input type="hidden" name="nama_penandatangan" value="-">
-                    <input type="hidden" name="jabatan_penandatangan" value="-">
+        <form method="POST" action="{{ route('admin.surat-keluar.store') }}" enctype="multipart/form-data" id="formUploadSurat" class="space-y-5">
+            @csrf
+            <input type="hidden" name="aksi_simpan" value="terbitkan_word">
+            <input type="hidden" name="kode_verifikasi" :value="kodeVerifikasi">
+            <input type="hidden" name="nama_penandatangan" value="-">
+            <input type="hidden" name="jabatan_penandatangan" value="-">
 
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <!-- KOLOM KIRI / UTAMA (8 KOLOM) -->
+                <div class="lg:col-span-8 flex flex-col">
                     <!-- TAHAP 1: UPLOAD SURAT ANDA -->
-                    <div class="bg-white rounded-xl p-5 sm:p-6 space-y-4 transition"
-                         :style="uploadBerhasil ? 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;' : 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;'">
+                    <div class="bg-white rounded-xl p-5 sm:p-6 flex-1 flex flex-col gap-4 transition"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
                                 <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold"
@@ -69,10 +69,10 @@
                             </span>
                         </div>
 
-                        <label class="block cursor-pointer border-2 border-dashed rounded-xl p-6 sm:p-8 text-center transition"
+                        <label class="flex-1 flex flex-col items-center justify-center cursor-pointer border-2 border-dashed rounded-xl p-6 sm:p-8 text-center transition"
                                :class="uploadBerhasil ? 'border-[#157347]/40 bg-[#eef7f2]/40' : 'border-slate-200 hover:border-[#157347]/60 bg-slate-50/70 hover:bg-[#eef7f2]/25'">
                             <input type="file" name="file_surat_asli[]" multiple accept=".docx,.doc,.pdf,.jpg,.jpeg,.png" required class="hidden" @change="handleFileSurat($event)">
-                            <div class="space-y-2.5">
+                            <div class="space-y-2.5 w-full">
                                 <div class="w-12 h-12 mx-auto rounded-xl bg-[#eef7f2] text-[#157347] flex items-center justify-center">
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
@@ -121,194 +121,200 @@
                             </div>
                         </label>
                     </div>
+                </div>
 
-                    <!-- TAHAP 2: FORMULIR INPUT MANUAL -->
-                    <div x-show="uploadBerhasil" x-cloak class="bg-white rounded-xl p-5 sm:p-6 space-y-5 transition"
+                <!-- KOLOM KANAN: PANEL IDENTITAS QR & PANDUAN (4 KOLOM, SEJAJAR PENUH) -->
+                <div class="lg:col-span-4 flex flex-col">
+                    <div class="bg-white rounded-xl p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5"
                          style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-7 h-7 rounded-lg bg-[#157347] text-white flex items-center justify-center text-xs font-bold">
-                                    2
-                                </span>
-                                <div>
-                                    <h2 class="text-sm font-bold text-slate-900">Rincian Informasi Dokumen Surat</h2>
-                                    <p class="text-[11px] text-slate-500">Silakan isi formulir secara manual sesuai isi surat Anda</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2 bg-[#eef7f2] px-3 py-1.5 rounded-xl">
-                                <span class="text-[10px] text-[#0f5132] font-semibold uppercase tracking-wider">Kode QR:</span>
-                                <strong class="font-mono text-xs text-[#0f5132]" x-text="kodeVerifikasi"></strong>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                            <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
-                                <div class="flex items-center justify-between">
-                                    <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
-                                        1. Jenis Surat <span class="text-rose-500">*</span>
-                                    </label>
-                                    <span class="text-[10px] text-[#157347] font-semibold">Ketik Manual / Pilih Rekomendasi</span>
-                                </div>
-                                <input type="text" name="jenis_surat" list="list-jenis-surat-keluar" x-model="formData.jenis_surat" required
-                                       placeholder="Ketik jenis surat (contoh: Surat Permohonan, Surat Undangan, Surat Tugas, dll)..."
-                                       class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
-                                <datalist id="list-jenis-surat-keluar">
-                                    @foreach($kategoriList as $kat)
-                                        <option value="{{ $kat->nama }}">{{ $kat->nama }} ({{ $kat->kode }})</option>
-                                    @endforeach
-                                </datalist>
-                            </div>
-
-                            <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
-                                <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
-                                    2. Perihal Surat <span class="text-rose-500">*</span>
-                                </label>
-                                <input type="text" name="perihal" x-model="formData.perihal" required
-                                       placeholder="Masukkan perihal surat..."
-                                       class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
-                            </div>
-
-                            <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
-                                <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
-                                    3. Tujuan Surat (Kepada Yth.) <span class="text-rose-500">*</span>
-                                </label>
-                                <input type="text" name="tujuan" x-model="formData.tujuan" required
-                                       placeholder="Contoh: Kepala Kantor Kemenag / Wali Santri / Instansi..."
-                                       class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
-                            </div>
-
-                            <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
-                                <div class="flex flex-wrap items-center justify-between gap-1">
-                                    <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
-                                        4. Nomor Surat (Manual)
-                                    </label>
-                                    <span class="text-[10px] text-[#157347] font-semibold">Ketik angka urut (misal: 001) atau nomor lengkap</span>
-                                </div>
-                                <input type="text" name="no_surat_manual" x-model="formData.no_surat"
-                                       placeholder="Contoh: 001 atau 001/SPm.01/AF-PA/X/2026 (kosongkan jika ingin nomor otomatis)"
-                                       class="w-full font-mono text-xs font-bold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
-                            </div>
-
-                            <div class="space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
-                                <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
-                                    5. Keterangan Lampiran
-                                </label>
-                                <input type="text" name="lampiran_teks" x-model="formData.lampiran_teks"
-                                       placeholder="Contoh: - atau 1 Lembar / 1 Berkas"
-                                       class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white" />
-                                <div class="flex flex-wrap items-center gap-1 pt-1">
-                                    <button type="button" @click="setLampiranCepat('-')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-white text-slate-700 hover:bg-slate-100 border-slate-200">Tanpa (-)</button>
-                                    <button type="button" @click="setLampiranCepat('1 Lembar')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132] hover:bg-[#d8eee2] border-[#157347]/20">1 Lembar</button>
-                                    <button type="button" @click="setLampiranCepat('2 Lembar')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132] hover:bg-[#d8eee2] border-[#157347]/20">2 Lembar</button>
-                                    <button type="button" @click="setLampiranCepat('1 Berkas')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132] hover:bg-[#d8eee2] border-[#157347]/20">1 Berkas</button>
-                                </div>
-                            </div>
-
-                            <div class="space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
-                                <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
-                                    6. Status Dokumen Surat
-                                </label>
-                                <select name="status" x-model="formData.status"
-                                        class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white">
-                                    <option value="final">Final (Terkunci &amp; Diberi QR Code Resmi)</option>
-                                    <option value="draft">Draft (Konsep Sementara)</option>
-                                    <option value="terkirim">Terkirim (Sudah Didistribusikan)</option>
-                                </select>
-                                <p class="text-[10px] text-slate-500">Pilih status penerbitan dokumen surat keluar ini.</p>
-                            </div>
-
-                            <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
-                                <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
-                                    7. Tempat &amp; Tanggal Surat
-                                </label>
-                                <div class="grid grid-cols-2 gap-3">
-                                    <input type="text" name="tempat_surat" x-model="formData.tempat_surat" placeholder="Tempat (Putak)"
-                                           class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white" />
-                                    <input type="date" name="tgl_surat" x-model="formData.tgl_surat"
-                                           class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white" />
-                                </div>
-                            </div>
-
-                            <div class="sm:col-span-2">
-                                <x-multi-file-upload
-                                    label="8. Berkas Lampiran Tambahan (Multi-File - Opsional)"
-                                    hint="Bisa pilih atau drag banyak berkas sekaligus (Tahan Ctrl / Shift). Format: PDF, Word, atau Gambar (Maks 10 MB per berkas)."
-                                />
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                            <a href="{{ route('admin.surat-keluar.index') }}" class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition">
-                                Batal
-                            </a>
-                            <button type="button" @click="lanjutKonfirmasi()"
-                                    class="px-5 py-2.5 bg-[#157347] hover:bg-[#0f5132] text-white rounded-xl text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-                                <span>&check; Simpan &amp; Terbitkan Surat</span>
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-            <!-- KOLOM KANAN: PANEL PANDUAN & INFO QR (4 KOLOM) -->
-            <div class="lg:col-span-4 space-y-4">
-                <!-- Kartu Preview Kode Verifikasi QR -->
-                <div class="bg-white rounded-xl p-5 space-y-3"
-                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Identitas Verifikasi QR</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132]">Otomatis</span>
-                    </div>
-                    <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-100">
-                        @if (!empty($qrPreviewDataUri))
-                            <img src="{{ $qrPreviewDataUri }}" alt="QR Preview" class="w-14 h-14 rounded-lg border border-slate-200 bg-white p-1 shrink-0" />
-                        @else
-                            <div class="w-12 h-12 rounded-xl bg-[#eef7f2] text-[#157347] flex items-center justify-center shrink-0">
-                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                                </svg>
-                            </div>
-                        @endif
-                        <div class="min-w-0">
-                            <span class="block text-[10.5px] text-slate-400 font-semibold uppercase">Kode Verifikasi</span>
-                            <span class="block font-mono text-sm font-bold text-[#0f5132] truncate" x-text="kodeVerifikasi || '-'"></span>
-                            <span class="block text-[11px] text-slate-500 mt-0.5">Tertanam otomatis di footer dokumen</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Kartu Alur Penerbitan -->
-                <div class="bg-white rounded-xl p-5 space-y-3.5"
-                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Alur Penerbitan Surat</h3>
-                    <div class="space-y-3 text-xs">
-                        <div class="flex items-start gap-2.5">
-                            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
-                                  :class="uploadBerhasil ? 'bg-[#157347] text-white' : 'bg-[#eef7f2] text-[#157347]'">1</span>
+                        <div class="space-y-4">
                             <div>
-                                <p class="font-semibold text-slate-800">Unggah Berkas Utama</p>
-                                <p class="text-[11px] text-slate-500">Pilih file surat (.docx, .pdf, atau foto). File tambahan otomatis jadi lampiran.</p>
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-800">Identitas Verifikasi QR</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132]">Otomatis</span>
+                                </div>
+                                <div class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50/80 border border-slate-100">
+                                    @if (!empty($qrPreviewDataUri))
+                                        <img src="{{ $qrPreviewDataUri }}" alt="QR Preview" class="w-12 h-12 rounded-lg border border-slate-200 bg-white p-1 shrink-0" />
+                                    @else
+                                        <div class="w-11 h-11 rounded-xl bg-[#eef7f2] text-[#157347] flex items-center justify-center shrink-0">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+                                            </svg>
+                                        </div>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <span class="block text-[10.5px] text-slate-400 font-semibold uppercase">Kode Verifikasi</span>
+                                        <span class="block font-mono text-sm font-bold text-[#0f5132] truncate" x-text="kodeVerifikasi || '-'"></span>
+                                        <span class="block text-[11px] text-slate-500 mt-0.5">Tertanam di footer dokumen</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-slate-100 space-y-3">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">Alur Penerbitan Surat</h3>
+                                <div class="space-y-3 text-xs">
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
+                                              :class="uploadBerhasil ? 'bg-[#157347] text-white' : 'bg-[#eef7f2] text-[#157347]'">1</span>
+                                        <div>
+                                            <p class="font-semibold text-slate-800">Unggah Berkas Utama</p>
+                                            <p class="text-[11px] text-slate-500">Pilih file surat (.docx, .pdf, atau foto). File tambahan otomatis jadi lampiran.</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
+                                              :class="uploadBerhasil ? 'bg-[#eef7f2] text-[#157347]' : 'bg-slate-100 text-slate-500'">2</span>
+                                        <div>
+                                            <p class="font-semibold text-slate-800">Lengkapi Rincian Surat</p>
+                                            <p class="text-[11px] text-slate-500">Isi jenis surat, perihal, tujuan, dan nomor urut (atau biarkan otomatis).</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-start gap-2.5">
+                                        <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-[11px] font-bold shrink-0">3</span>
+                                        <div>
+                                            <p class="font-semibold text-slate-800">Terbitkan &amp; Verifikasi QR</p>
+                                            <p class="text-[11px] text-slate-500">Dokumen siap diunduh sebagai PDF/Word ber-QR Code resmi.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div class="flex items-start gap-2.5">
-                            <span class="w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-bold shrink-0"
-                                  :class="uploadBerhasil ? 'bg-[#eef7f2] text-[#157347]' : 'bg-slate-100 text-slate-500'">2</span>
-                            <div>
-                                <p class="font-semibold text-slate-800">Lengkapi Rincian Surat</p>
-                                <p class="text-[11px] text-slate-500">Isi jenis surat, perihal, tujuan, dan nomor urut (atau biarkan otomatis).</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start gap-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-[11px] font-bold shrink-0">3</span>
-                            <div>
-                                <p class="font-semibold text-slate-800">Terbitkan &amp; Verifikasi QR</p>
-                                <p class="text-[11px] text-slate-500">Dokumen siap diunduh sebagai PDF/Word ber-QR Code resmi pesantren.</p>
-                            </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                            <span>Format Output Resmi</span>
+                            <span class="font-semibold text-[#0f5132]">PDF &amp; Word Ber-QR</span>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+
+            <!-- TAHAP 2: FORMULIR INPUT MANUAL -->
+            <div x-show="uploadBerhasil" x-cloak class="bg-white rounded-xl p-5 sm:p-6 space-y-5 transition"
+                 style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-[#157347] text-white flex items-center justify-center text-xs font-bold">
+                            2
+                        </span>
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-900">Rincian Informasi Dokumen Surat</h2>
+                            <p class="text-[11px] text-slate-500">Silakan isi formulir secara manual sesuai isi surat Anda</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-[#eef7f2] px-3 py-1.5 rounded-xl">
+                        <span class="text-[10px] text-[#0f5132] font-semibold uppercase tracking-wider">Kode QR:</span>
+                        <strong class="font-mono text-xs text-[#0f5132]" x-text="kodeVerifikasi"></strong>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
+                                1. Jenis Surat <span class="text-rose-500">*</span>
+                            </label>
+                            <span class="text-[10px] text-[#157347] font-semibold">Ketik Manual / Pilih Rekomendasi</span>
+                        </div>
+                        <input type="text" name="jenis_surat" list="list-jenis-surat-keluar" x-model="formData.jenis_surat" required
+                               placeholder="Ketik jenis surat (contoh: Surat Permohonan, Surat Undangan, Surat Tugas, dll)..."
+                               class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
+                        <datalist id="list-jenis-surat-keluar">
+                            @foreach($kategoriList as $kat)
+                                <option value="{{ $kat->nama }}">{{ $kat->nama }} ({{ $kat->kode }})</option>
+                            @endforeach
+                        </datalist>
+                    </div>
+
+                    <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                        <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
+                            2. Perihal Surat <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" name="perihal" x-model="formData.perihal" required
+                               placeholder="Masukkan perihal surat..."
+                               class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
+                    </div>
+
+                    <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                        <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
+                            3. Tujuan Surat (Kepada Yth.) <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" name="tujuan" x-model="formData.tujuan" required
+                               placeholder="Contoh: Kepala Kantor Kemenag / Wali Santri / Instansi..."
+                               class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
+                    </div>
+
+                    <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-1">
+                            <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
+                                4. Nomor Surat (Manual)
+                            </label>
+                            <span class="text-[10px] text-[#157347] font-semibold">Ketik angka urut (misal: 001) atau nomor lengkap</span>
+                        </div>
+                        <input type="text" name="no_surat_manual" x-model="formData.no_surat"
+                               placeholder="Contoh: 001 atau 001/SPm.01/AF-PA/X/2026 (kosongkan jika ingin nomor otomatis)"
+                               class="w-full font-mono text-xs font-bold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2.5 px-3 bg-white" />
+                    </div>
+
+                    <div class="space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                        <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
+                            5. Keterangan Lampiran
+                        </label>
+                        <input type="text" name="lampiran_teks" x-model="formData.lampiran_teks"
+                               placeholder="Contoh: - atau 1 Lembar / 1 Berkas"
+                               class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white" />
+                        <div class="flex flex-wrap items-center gap-1 pt-1">
+                            <button type="button" @click="setLampiranCepat('-')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-white text-slate-700 hover:bg-slate-100 border-slate-200">Tanpa (-)</button>
+                            <button type="button" @click="setLampiranCepat('1 Lembar')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132] hover:bg-[#d8eee2] border-[#157347]/20">1 Lembar</button>
+                            <button type="button" @click="setLampiranCepat('2 Lembar')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132] hover:bg-[#d8eee2] border-[#157347]/20">2 Lembar</button>
+                            <button type="button" @click="setLampiranCepat('1 Berkas')" class="px-2 py-0.5 rounded border text-[10px] font-semibold bg-[#eef7f2] text-[#0f5132] hover:bg-[#d8eee2] border-[#157347]/20">1 Berkas</button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                        <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
+                            6. Status Dokumen Surat
+                        </label>
+                        <select name="status" x-model="formData.status"
+                                class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white">
+                            <option value="final">Final (Terkunci &amp; Diberi QR Code Resmi)</option>
+                            <option value="draft">Draft (Konsep Sementara)</option>
+                            <option value="terkirim">Terkirim (Sudah Didistribusikan)</option>
+                        </select>
+                        <p class="text-[10px] text-slate-500">Pilih status penerbitan dokumen surat keluar ini.</p>
+                    </div>
+
+                    <div class="sm:col-span-2 space-y-1.5 p-3.5 bg-slate-50/70 rounded-xl border border-slate-100">
+                        <label class="block text-slate-700 font-semibold text-[11px] uppercase tracking-wider">
+                            7. Tempat &amp; Tanggal Surat
+                        </label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="text" name="tempat_surat" x-model="formData.tempat_surat" placeholder="Tempat (Putak)"
+                                   class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white" />
+                            <input type="date" name="tgl_surat" x-model="formData.tgl_surat"
+                                   class="w-full text-xs font-semibold text-slate-900 rounded-xl border-slate-200 focus:border-[#157347] focus:ring-[#157347]/20 py-2 px-2.5 bg-white" />
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <x-multi-file-upload
+                            label="8. Berkas Lampiran Tambahan (Multi-File - Opsional)"
+                            hint="Bisa pilih atau drag banyak berkas sekaligus (Tahan Ctrl / Shift). Format: PDF, Word, atau Gambar (Maks 10 MB per berkas)."
+                        />
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                    <a href="{{ route('admin.surat-keluar.index') }}" class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition">
+                        Batal
+                    </a>
+                    <button type="button" @click="lanjutKonfirmasi()"
+                            class="px-5 py-2.5 bg-[#157347] hover:bg-[#0f5132] text-white rounded-xl text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
+                        <span>&check; Simpan &amp; Terbitkan Surat</span>
+                    </button>
+                </div>
+            </div>
+        </form>
 
         <!-- POP-UP KONFIRMASI PENERBITAN DOKUMEN -->
         <div x-show="showConfirmModal" x-cloak class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
