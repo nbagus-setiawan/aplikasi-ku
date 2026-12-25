@@ -1,37 +1,113 @@
-<header class="h-16 bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
-    <div class="flex items-center gap-3">
-        <!-- Toggle button mobile & tablet -->
-        <button
-            @click="sidebarOpen = !sidebarOpen"
-            class="lg:hidden p-2 rounded-xl text-gray-600 hover:text-emerald-800 hover:bg-emerald-50 border border-gray-200/80 focus:outline-none transition-colors"
-            title="Buka Menu Navigasi"
-            aria-label="Buka Navigasi"
-        >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-        </button>
+<header class="h-14 text-white px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs" style="background-color: #16804f;">
+    <div class="flex items-center gap-3 min-w-0 flex-1">
+        <!-- Brand Wordmark + Toggle Sidebar -->
+        <div class="flex items-center gap-3 lg:w-56 shrink-0">
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0 group">
+                <img src="{{ asset('images/logo.png') }}"
+                     alt="Logo Al-Falah Putra"
+                     class="w-7 h-7 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <span class="font-serif font-bold text-[18px] tracking-tight text-white truncate">SAP Al-Falah</span>
+            </a>
 
-        <!-- Judul / Info Singkat Halaman -->
-        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-            <span class="text-xs sm:text-base font-bold text-gray-800 tracking-tight truncate max-w-[160px] xs:max-w-[200px] sm:max-w-xs md:max-w-md lg:max-w-lg" title="@yield('title', 'Panel Sekretariat')">
-                @yield('title', 'Panel Sekretariat')
-            </span>
-            <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">
-                Pondok Pesantren Al-Falah Putra
-            </span>
+            <!-- Toggle mobile drawer -->
+            <button
+                @click="sidebarOpen = !sidebarOpen"
+                class="lg:hidden ml-auto p-1.5 rounded-lg text-white/85 hover:text-white hover:bg-white/10 focus:outline-none transition-colors"
+                title="Buka Menu Navigasi"
+                aria-label="Buka Navigasi"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+
+            <!-- Toggle desktop collapse -->
+            <button
+                @click="toggleSidebarCollapse()"
+                class="hidden lg:inline-flex ml-auto p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 focus:outline-none transition-colors"
+                title="Lipat / Perluas Sidebar"
+                aria-label="Toggle Sidebar"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Pencarian Cepat Modul (halus tanpa border kaku) -->
+        <div class="hidden md:block relative flex-1 max-w-md ml-2"
+             x-data="{
+                 q: '',
+                 searchOpen: false,
+                 items: [
+                     { label: 'Dashboard', sub: 'Ringkasan panel sekretariat', url: '{{ route('dashboard') }}' },
+                     { label: 'Data Santri', sub: 'Daftar & biodata santri', url: '{{ route('admin.santri.index') }}' },
+                     { label: 'Data Pengurus', sub: 'Struktur & data pengurus', url: '{{ route('admin.pengurus.index') }}' },
+                     { label: 'Surat Masuk', sub: 'Agenda & disposisi surat masuk', url: '{{ route('admin.surat-masuk.index') }}' },
+                     { label: 'Surat Keluar', sub: 'Buat, cetak & TTD surat keluar', url: '{{ route('admin.surat-keluar.index') }}' },
+                     { label: 'Surat Izin UKS', sub: 'Pencatatan izin santri UKS', url: '{{ route('admin.surat-uks.index') }}' },
+                     { label: 'Agenda Kegiatan', sub: 'Jadwal & kalender pondok', url: '{{ route('admin.agenda.index') }}' },
+                     { label: 'Arsip Dokumen', sub: 'Penyimpanan arsip digital', url: '{{ route('admin.arsip.index') }}' },
+                     { label: 'Absensi Korlap', sub: 'Presensi sholat jamaah 5 waktu', url: '{{ route('admin.absensi-sholat.index') }}' },
+                     { label: 'Bendahara & Kas', sub: 'Buku kas, laba rugi & neraca', url: '{{ route('admin.bendahara.index') }}' },
+                     { label: 'Editor Beranda', sub: 'Kelola tampilan web publik', url: '{{ route('admin.halaman.beranda') }}' },
+                     { label: 'Warta Pengumuman', sub: 'Kelola pengumuman publik', url: '{{ route('admin.pengumuman.index') }}' },
+                     { label: 'Rekap Laporan', sub: 'Laporan periode PDF', url: '{{ route('admin.laporan.index') }}' },
+                     { label: 'Pengaturan Sistem', sub: 'Identitas, kop & kode surat', url: '{{ route('admin.pengaturan.index') }}' }
+                 ],
+                 get filtered() {
+                     const s = this.q.trim().toLowerCase();
+                     if (!s) return this.items.slice(0, 6);
+                     return this.items.filter(i => i.label.toLowerCase().includes(s) || i.sub.toLowerCase().includes(s)).slice(0, 8);
+                 }
+             }"
+             @click.outside="searchOpen = false">
+            <div class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg transition-colors"
+                 :class="searchOpen ? 'bg-white/15' : 'hover:bg-white/10'">
+                <svg class="w-4 h-4 text-white/80 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                    type="text"
+                    x-model="q"
+                    @focus="searchOpen = true"
+                    @keydown.escape="searchOpen = false"
+                    @keydown.enter.prevent="if (filtered.length) window.location.href = filtered[0].url"
+                    placeholder="Cari menu, santri, surat, atau agenda..."
+                    class="w-full bg-transparent border-0 p-0 text-[13px] text-white placeholder-white/75 focus:ring-0 focus:outline-none"
+                >
+            </div>
+            <div x-show="searchOpen" x-cloak
+                 class="absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-50 overflow-hidden"
+                 style="display: none;">
+                <template x-for="item in filtered" :key="item.url">
+                    <a :href="item.url" class="flex items-center justify-between px-3.5 py-2 hover:bg-emerald-50/70 transition-colors">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-700" x-text="item.label"></p>
+                            <p class="text-[11px] text-slate-400" x-text="item.sub"></p>
+                        </div>
+                        <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                    </a>
+                </template>
+                <div x-show="filtered.length === 0" class="px-3.5 py-3 text-xs text-slate-400 text-center">
+                    Menu tidak ditemukan
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- Sisi Kanan Navbar -->
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-3 sm:gap-4 shrink-0">
         <!-- Tautan ke Beranda Publik -->
         <a href="{{ url('/') }}" target="_blank"
-           class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-xl border border-emerald-200/80 shadow-xs transition">
-            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+           class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
+           title="Buka Website Publik">
+            <svg class="w-4 h-4 text-white/80" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
-            <span class="hidden sm:inline">Lihat Web Publik</span>
+            <span>Lihat Web</span>
         </a>
 
         <!-- LONCENG NOTIFIKASI AKTIVITAS PUBLIK (LIKE, KOMENTAR, SHARE) -->
@@ -260,17 +336,17 @@
             <!-- Tombol Lonceng dengan Badge Angka -->
             <button
                 @click="notifOpen = !notifOpen"
-                class="relative p-2 rounded-xl text-gray-600 hover:text-emerald-800 hover:bg-emerald-50/80 border border-gray-200/80 transition focus:outline-none"
+                class="relative p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition focus:outline-none"
                 title="Notifikasi Aktivitas">
-                <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </svg>
 
                 <!-- Badge Angka Saja -->
                 <span
                     x-show="unreadCount > 0"
                     x-cloak
-                    class="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-extrabold text-white bg-rose-600 rounded-full shadow-sm animate-pulse"
+                    class="absolute top-0.5 right-0.5 flex items-center justify-center min-w-[16px] h-[16px] px-1 text-[9.5px] font-extrabold text-emerald-950 bg-amber-300 rounded-full shadow-xs"
                     x-text="unreadCount > 99 ? '99+' : unreadCount">
                 </span>
             </button>
@@ -566,44 +642,65 @@
 
         <!-- Profil & Logout Dropdown -->
         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
-            <button @click="open = !open" class="flex items-center gap-2 text-sm text-gray-700 hover:text-emerald-800 focus:outline-none py-1 px-2 rounded-lg hover:bg-gray-50">
-                <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+            <button @click="open = !open" class="flex items-center gap-2.5 text-[13px] text-white/95 hover:text-white focus:outline-none py-1 px-2 rounded-lg hover:bg-white/10 transition-colors">
+                <div class="w-7 h-7 rounded-full bg-white/20 border border-white/35 text-white flex items-center justify-center font-semibold text-xs">
                     {{ strtoupper(substr(Auth::user()->name ?? 'S', 0, 1)) }}
                 </div>
-                <span class="hidden md:inline font-medium text-gray-700">{{ Auth::user()->name ?? 'Sekretaris' }}</span>
-                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                <span class="hidden md:inline font-medium text-white">{{ Auth::user()->name ?? 'Sekretaris' }}</span>
+                <svg class="w-3.5 h-3.5 text-white/80" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
             </button>
 
             <!-- Dropdown Menu -->
             <div x-show="open" x-cloak
-                 class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-50">
+                 class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-50 text-slate-700">
                 <a href="{{ route('profile.edit') }}"
-                   class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700">
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                   class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                     </svg>
                     Profil Saya
                 </a>
                 <a href="{{ route('admin.pengaturan.index') }}"
-                   class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50 hover:text-emerald-700">
-                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                   class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                     </svg>
                     Pengaturan
                 </a>
-                <div class="border-t border-gray-100 my-1"></div>
+                <div class="border-t border-slate-100 my-1"></div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit"
-                            class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50">
-                        <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                            class="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50">
+                        <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                         </svg>
                         Keluar
                     </button>
                 </form>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi Cepat (+) -->
+        <div class="relative" x-data="{ quickOpen: false }" @click.outside="quickOpen = false">
+            <button @click="quickOpen = !quickOpen"
+                    class="w-7 h-7 rounded-full border border-white/75 text-white hover:bg-white/15 flex items-center justify-center transition-colors focus:outline-none"
+                    title="Buat Data Baru">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
+                </svg>
+            </button>
+            <div x-show="quickOpen" x-cloak
+                 class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-50 text-slate-700"
+                 style="display: none;">
+                <p class="px-3.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">Aksi Cepat</p>
+                <a href="{{ route('admin.surat-keluar.create') }}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Buat Surat Keluar</a>
+                <a href="{{ route('admin.surat-masuk.create') }}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Catat Surat Masuk</a>
+                <a href="{{ route('admin.santri.create') }}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Tambah Data Santri</a>
+                <a href="{{ route('admin.agenda.create') }}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Tambah Agenda Kegiatan</a>
+                <a href="{{ route('admin.bendahara.index') }}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Catat Kas Bendahara</a>
             </div>
         </div>
     </div>

@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="robots" content="noindex, nofollow, noarchive">
 
-        <title>{{ \App\Models\Pengaturan::get('nama_situs', 'SAP | SEKRETARIS AL-FALAH PUTRA') }}</title>
+        <title>@hasSection('title')@yield('title') — @endif{{ \App\Models\Pengaturan::get('nama_situs', 'SAP | SEKRETARIS AL-FALAH PUTRA') }}</title>
 
         <!-- Favicon -->
         <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
@@ -43,63 +43,74 @@
             }
         </style>
     </head>
-    <body class="font-sans antialiased bg-gray-50 text-gray-900" x-data="{ sidebarOpen: false }">
+    <body class="font-sans antialiased text-slate-700" style="background-color: #eef3f0;"
+          x-data="{
+              sidebarOpen: false,
+              sidebarCollapsed: localStorage.getItem('sap_sidebar_collapsed') === '1',
+              toggleSidebarCollapse() {
+                  this.sidebarCollapsed = !this.sidebarCollapsed;
+                  localStorage.setItem('sap_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0');
+              }
+          }">
         <x-page-loader />
 
-        <div class="min-h-screen flex flex-col lg:flex-row">
-            <!-- Sidebar -->
-            @include('layouts.sidebar')
+        <div class="min-h-screen flex flex-col">
+            <!-- Full-Width Top Navbar -->
+            @include('layouts.navbar')
 
-            <!-- Overlay for mobile and tablet sidebar -->
-            <div
-                x-show="sidebarOpen"
-                @click="sidebarOpen = false"
-                x-cloak
-                x-transition:enter="transition ease-out duration-200"
-                x-transition:enter-start="opacity-0"
-                x-transition:enter-end="opacity-100"
-                x-transition:leave="transition ease-in duration-150"
-                x-transition:leave-start="opacity-100"
-                x-transition:leave-end="opacity-0"
-                class="fixed inset-0 bg-slate-950/60 z-40 lg:hidden backdrop-blur-xs"
-            ></div>
+            <!-- Workspace Body: Sidebar + Main Content -->
+            <div class="flex-1 flex min-w-0 relative">
+                <!-- Sidebar -->
+                @include('layouts.sidebar')
 
-            <!-- Main Content Area -->
-            <div class="flex-1 flex flex-col min-w-0 min-h-screen">
-                <!-- Top Navbar -->
-                @include('layouts.navbar')
+                <!-- Overlay for mobile and tablet sidebar -->
+                <div
+                    x-show="sidebarOpen"
+                    @click="sidebarOpen = false"
+                    x-cloak
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="fixed inset-0 bg-slate-950/50 z-40 lg:hidden backdrop-blur-xs"
+                ></div>
 
-                <!-- Modal Toast Terpusat di Tengah dengan Animasi Ceklis & Timer 2 Detik -->
-                <x-modal-toast />
+                <!-- Main Content Area -->
+                <div class="flex-1 flex flex-col min-w-0">
+                    <!-- Modal Toast Terpusat di Tengah dengan Animasi Ceklis & Timer 2 Detik -->
+                    <x-modal-toast />
 
-                <!-- Page Content Slot -->
-                <main class="flex-1 max-w-screen-2xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-                    @isset($slot)
-                        {{ $slot }}
-                    @else
-                        @yield('content')
-                    @endisset
-                </main>
+                    <!-- Page Content Slot -->
+                    <main class="flex-1 max-w-screen-2xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                        @isset($slot)
+                            {{ $slot }}
+                        @else
+                            @yield('content')
+                        @endisset
+                    </main>
 
-                <!-- Footer Bersih & Responsif -->
-                <footer class="bg-white border-t border-gray-200/80 px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 mt-auto">
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-gray-500">
-                        <div class="flex items-center gap-1.5 flex-wrap justify-center sm:justify-start">
-                            <span>&copy; {{ date('Y') }}</span>
-                            <span class="font-bold text-gray-800">SAP Al-Falah Putra</span>
-                            <span class="text-gray-300 hidden sm:inline">&bull;</span>
-                            <span class="text-gray-500">Pondok Pesantren Al-Falah Putak</span>
+                    <!-- Footer Bersih & Responsif -->
+                    <footer class="bg-white/80 border-t border-slate-200/70 px-4 sm:px-6 lg:px-8 py-3.5 mt-auto">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-500">
+                            <div class="flex items-center gap-1.5 flex-wrap justify-center sm:justify-start">
+                                <span>&copy; {{ date('Y') }}</span>
+                                <span class="font-semibold text-slate-700">SAP Al-Falah Putra</span>
+                                <span class="text-slate-300 hidden sm:inline">&bull;</span>
+                                <span class="text-slate-500">Pondok Pesantren Al-Falah Putak</span>
+                            </div>
+                            <div class="flex items-center gap-2.5 text-[11px] text-slate-400 font-mono">
+                                <span>v1.0 Produksi</span>
+                                <span>&bull;</span>
+                                <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    Sistem Aktif
+                                </span>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2.5 text-[11px] text-gray-400 font-mono">
-                            <span>v1.0 Produksi</span>
-                            <span>&bull;</span>
-                            <span class="inline-flex items-center gap-1 text-emerald-600 font-semibold">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                Sistem Aktif
-                            </span>
-                        </div>
-                    </div>
-                </footer>
+                    </footer>
+                </div>
             </div>
         </div>
 
