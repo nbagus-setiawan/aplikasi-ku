@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\NotifikasiController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\ArsipController;
 use App\Http\Controllers\BendaharaController;
+use App\Http\Controllers\DaftarUlangController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DokumenLampiranController;
 use App\Http\Controllers\HalamanController;
@@ -52,6 +53,10 @@ Route::get('/verifikasi/{kode}', [VerifikasiPublikController::class, 'show'])->m
 Route::get('/absensi-sholat', [AbsensiSholatPublikController::class, 'index'])->name('absensi-sholat.index');
 Route::post('/absensi-sholat', [AbsensiSholatPublikController::class, 'store'])->name('absensi-sholat.store');
 
+// Rute Publik: Formulir Daftar Ulang Santri
+Route::get('/daftar-ulang', [DaftarUlangController::class, 'publicForm'])->name('publik.daftar-ulang');
+Route::post('/daftar-ulang', [DaftarUlangController::class, 'publicStore'])->middleware('throttle:15,1')->name('publik.daftar-ulang.store');
+
 // Rute Pengalihan 301 (Pencegahan & Validasi Bersih Google Search Console)
 Route::redirect('/cetak', '/', 301);
 Route::redirect('/template', '/', 301);
@@ -73,6 +78,12 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::get('/santri-impor/template', [SantriImportController::class, 'template'])->name('admin.santri.template');
     Route::post('/santri-impor', [SantriImportController::class, 'import'])->name('admin.santri.impor');
     Route::resource('santri', SantriController::class)->names('admin.santri');
+
+    // Modul Daftar Ulang Santri (Kesantrian)
+    Route::get('/daftar-ulang', [DaftarUlangController::class, 'index'])->name('admin.daftar-ulang.index');
+    Route::get('/daftar-ulang/cari-santri', [DaftarUlangController::class, 'cariSantri'])->name('admin.daftar-ulang.cari-santri');
+    Route::post('/daftar-ulang/{daftarUlang}/terapkan', [DaftarUlangController::class, 'terapkan'])->name('admin.daftar-ulang.terapkan');
+    Route::delete('/daftar-ulang/{daftarUlang}', [DaftarUlangController::class, 'destroy'])->name('admin.daftar-ulang.destroy');
 
     // Modul Pengurus (Fase 2)
     Route::get('/pengurus-ekspor', [PengurusImportController::class, 'export'])->name('admin.pengurus.export');

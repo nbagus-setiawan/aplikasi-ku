@@ -5,9 +5,10 @@
         ->where('status', 'terjadwal')
         ->count();
     $badgeUksAktif = \App\Models\SuratUks::where('status', 'terjual')->count();
+    $badgeDaftarUlang = \App\Models\DaftarUlang::count();
 
     $isPersuratan = request()->routeIs('admin.surat-masuk.*', 'admin.surat-keluar.*', 'admin.surat-uks.*');
-    $isKesantrian = request()->routeIs('admin.santri.*', 'admin.pengurus.*');
+    $isKesantrian = request()->routeIs('admin.santri.*', 'admin.pengurus.*', 'admin.daftar-ulang.*');
     $isKegiatan = request()->routeIs('admin.agenda.*', 'admin.arsip.*');
     $isAbsensi = request()->routeIs('admin.absensi-sholat.*');
     $activeAbsensiTab = request('tab', 'monitoring');
@@ -196,6 +197,13 @@
                 <a href="{{ route('admin.pengurus.index') }}"
                    class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ request()->routeIs('admin.pengurus.*') ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
                     Data Pengurus
+                </a>
+                <a href="{{ route('admin.daftar-ulang.index') }}"
+                   class="flex items-center justify-between pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ request()->routeIs('admin.daftar-ulang.*') ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    <span>Daftar Ulang</span>
+                    @if($badgeDaftarUlang > 0)
+                        <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 tabular-nums">{{ $badgeDaftarUlang }}</span>
+                    @endif
                 </a>
             </div>
         </div>
