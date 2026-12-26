@@ -14,14 +14,20 @@ import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as ImagePicker from 'expo-image-picker';
 import {
+  ArrowDownLeft,
   ArrowLeft,
+  ArrowUpRight,
+  Calendar,
+  Camera,
   Check,
   ChevronDown,
   ChevronUp,
   Download,
+  FolderOpen,
   Lock,
-  Paperclip,
   Save,
   X,
   ZoomIn,
@@ -76,6 +82,9 @@ export function BendaharaFormScreen() {
   const [keterangan, setKeterangan] = useState('');
   const [pickedFile, setPickedFile] = useState<PickedDocument | null>(null);
   const [zoomUrl, setZoomUrl] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<
+    'tanggal' | 'nominal' | 'kategori' | 'pihak' | 'keterangan' | null
+  >(null);
 
   const [detail, setDetail] = useState<KasTransaksiItem | null>(null);
   const [kategoriDebit, setKategoriDebit] = useState<string[]>([
@@ -124,12 +133,46 @@ export function BendaharaFormScreen() {
   const previews = detail?.lampiran_preview_urls ?? [];
   const pickedIsImage = Boolean(pickedFile?.type?.startsWith('image/'));
 
+  const handlePickCamera = async () => {
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Izin Ditolak', 'Izin kamera diperlukan untuk mengambil foto kwitansi.');
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets?.[0]) {
+        const asset = result.assets[0];
+        if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
+          Alert.alert('Ukuran Terlalu Besar', 'Ukuran foto kwitansi maksimal 5 MB.');
+          return;
+        }
+        setPickedFile({
+          uri: asset.uri,
+          name: asset.fileName || `kwitansi-${Date.now()}.jpg`,
+          type: 'image/jpeg',
+          size: asset.fileSize,
+        });
+      }
+    } catch (err: any) {
+      Alert.alert(
+        'Gagal Membuka Kamera',
+        err?.message || 'Tidak dapat mengambil foto kwitansi dari kamera.'
+      );
+    }
+  };
+
   const handlePickFile = async () => {
     try {
       const picked = await pickDocumentFile(['application/pdf', 'image/*']);
       if (picked) setPickedFile(picked);
     } catch (err: any) {
-      Alert.alert('Berkas Ditolak', err?.message || 'Gagal memilih lampiran.');
+      Alert.alert('Berkas Ditolak', err?.message || 'Gagal memilih kwitansi.');
     }
   };
 
@@ -142,7 +185,7 @@ export function BendaharaFormScreen() {
         `${detail.kode_transaksi}.${ext}`
       );
     } catch (err: any) {
-      Alert.alert('Gagal Mengunduh', err?.message || 'Lampiran gagal diunduh.');
+      Alert.alert('Gagal Mengunduh', err?.message || 'Kwitansi gagal diunduh.');
     }
   };
 
@@ -196,14 +239,22 @@ export function BendaharaFormScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.appbar, { paddingTop: Math.max(insets.top + 8, 18) }]}>
+      <LinearGradient
+        colors={[COLORS.hijau900, COLORS.hijau800]}
+        style={[styles.appbar, { paddingTop: insets.top + 12 }]}
+      >
         <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.goBack()}>
           <ArrowLeft size={20} color={COLORS.putih} strokeWidth={2} />
         </TouchableOpacity>
-        <Text style={styles.appbarTitle} numberOfLines={1}>
-          {isEdit ? 'Ubah Transaksi' : 'Tambah Transaksi'}
-        </Text>
-      </View>
+        <View style={styles.appbarTitleWrap}>
+          <Text style={styles.appbarTitle} numberOfLines={1}>
+            {isEdit ? 'Ubah Transaksi' : 'Tambah Transaksi'}
+          </Text>
+          <Text style={styles.appbarSubtitle} numberOfLines={1}>
+            {isEdit && detail?.kode_transaksi ? detail.kode_transaksi : 'Buku Kas Bendahara'}
+          </Text>
+        </View>
+      </LinearGradient>
 
       {loading ? (
         <View style={styles.centerBox}>
@@ -247,6 +298,11 @@ export function BendaharaFormScreen() {
                       }
                     }}
                   >
+                    <ArrowDownLeft
+                      size={16}
+                      color={jenis === 'debit' ? COLORS.putih : COLORS.tintaLembut}
+                      strokeWidth={2.2}
+                    />
                     <Text
                       style={[
                         styles.jenisText,
@@ -270,6 +326,11 @@ export function BendaharaFormScreen() {
                       }
                     }}
                   >
+                    <ArrowUpRight
+                      size={16}
+                      color={jenis === 'kredit' ? COLORS.putih : COLORS.tintaLembut}
+                      strokeWidth={2.2}
+                    />
                     <Text
                       style={[
                         styles.jenisText,
@@ -283,21 +344,41 @@ export function BendaharaFormScreen() {
               </View>
 
               <View style={styles.rowTwo}>
-                <View style={[styles.fieldGroup, { width: 124 }]}>
+                <View style={[styles.fieldGroup, { width: 142 }]}>
                   <Text style={styles.label}>Tanggal *</Text>
-                  <TextInput
-                    style={[styles.input, isLocked && styles.inputLocked]}
-                    editable={!isLocked}
-                    value={tanggal}
-                    onChangeText={setTanggal}
-                    placeholder="dd-mm-yyyy"
-                    placeholderTextColor={COLORS.tintaLembut}
-                  />
+                  <View
+                    style={[
+                      styles.dateBox,
+                      !isLocked && focusedField === 'tanggal' && styles.inputFocused,
+                      isLocked && styles.inputLocked,
+                    ]}
+                  >
+                    <Calendar
+                      size={15}
+                      color={isLocked ? COLORS.tintaLembut : COLORS.hijau800}
+                    />
+                    <TextInput
+                      style={[styles.dateInput, isLocked && { color: COLORS.tintaLembut }]}
+                      editable={!isLocked}
+                      value={tanggal}
+                      onChangeText={setTanggal}
+                      onFocus={() => setFocusedField('tanggal')}
+                      onBlur={() => setFocusedField((prev) => (prev === 'tanggal' ? null : prev))}
+                      placeholder="dd-mm-yyyy"
+                      placeholderTextColor={COLORS.tintaLembut}
+                    />
+                  </View>
                 </View>
 
                 <View style={[styles.fieldGroup, { flex: 1 }]}>
                   <Text style={styles.label}>Nominal *</Text>
-                  <View style={[styles.nominalBox, isLocked && styles.inputLocked]}>
+                  <View
+                    style={[
+                      styles.nominalBox,
+                      !isLocked && focusedField === 'nominal' && styles.inputFocused,
+                      isLocked && styles.inputLocked,
+                    ]}
+                  >
                     <Text style={[styles.nominalPrefix, isLocked && { color: COLORS.tintaLembut }]}>
                       Rp
                     </Text>
@@ -306,6 +387,8 @@ export function BendaharaFormScreen() {
                       editable={!isLocked}
                       value={nominal}
                       onChangeText={(val) => setNominal(formatNominalInput(val))}
+                      onFocus={() => setFocusedField('nominal')}
+                      onBlur={() => setFocusedField((prev) => (prev === 'nominal' ? null : prev))}
                       keyboardType="numeric"
                       placeholder="50.000"
                       placeholderTextColor={COLORS.tintaLembut}
@@ -316,12 +399,20 @@ export function BendaharaFormScreen() {
 
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Pos Akun *</Text>
-                <View style={[styles.comboBox, isLocked && styles.inputLocked]}>
+                <View
+                  style={[
+                    styles.comboBox,
+                    !isLocked && focusedField === 'kategori' && styles.inputFocused,
+                    isLocked && styles.inputLocked,
+                  ]}
+                >
                   <TextInput
-                    style={styles.comboInput}
+                    style={[styles.comboInput, isLocked && { color: COLORS.tintaLembut }]}
                     editable={!isLocked}
                     value={kategori}
                     onChangeText={setKategori}
+                    onFocus={() => setFocusedField('kategori')}
+                    onBlur={() => setFocusedField((prev) => (prev === 'kategori' ? null : prev))}
                     placeholder="Ketik atau pilih pos..."
                     placeholderTextColor={COLORS.tintaLembut}
                   />
@@ -368,10 +459,16 @@ export function BendaharaFormScreen() {
                   {jenis === 'debit' ? 'Penyetor' : 'Penerima'}
                 </Text>
                 <TextInput
-                  style={[styles.input, isLocked && styles.inputLocked]}
+                  style={[
+                    styles.input,
+                    !isLocked && focusedField === 'pihak' && styles.inputFocused,
+                    isLocked && styles.inputLocked,
+                  ]}
                   editable={!isLocked}
                   value={namaPihak}
                   onChangeText={setNamaPihak}
+                  onFocus={() => setFocusedField('pihak')}
+                  onBlur={() => setFocusedField((prev) => (prev === 'pihak' ? null : prev))}
                   placeholder="Opsional"
                   placeholderTextColor={COLORS.tintaLembut}
                 />
@@ -380,10 +477,17 @@ export function BendaharaFormScreen() {
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Keterangan</Text>
                 <TextInput
-                  style={[styles.input, styles.textArea, isLocked && styles.inputLocked]}
+                  style={[
+                    styles.input,
+                    styles.textArea,
+                    !isLocked && focusedField === 'keterangan' && styles.inputFocused,
+                    isLocked && styles.inputLocked,
+                  ]}
                   editable={!isLocked}
                   value={keterangan}
                   onChangeText={setKeterangan}
+                  onFocus={() => setFocusedField('keterangan')}
+                  onBlur={() => setFocusedField((prev) => (prev === 'keterangan' ? null : prev))}
                   placeholder="Keterangan..."
                   placeholderTextColor={COLORS.tintaLembut}
                   multiline
@@ -392,28 +496,45 @@ export function BendaharaFormScreen() {
               </View>
 
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>Lampiran</Text>
+                <View style={styles.kwitansiHeader}>
+                  <Text style={styles.label}>Kwitansi</Text>
+                  <Text style={styles.kwitansiHint}>Foto atau berkas PDF</Text>
+                </View>
+
                 {!isLocked ? (
                   <View style={styles.pickRow}>
                     <TouchableOpacity
                       style={styles.pickBtn}
-                      onPress={() => void handlePickFile()}
+                      onPress={() => void handlePickCamera()}
                     >
-                      <Paperclip size={18} color={COLORS.hijau800} />
+                      <Camera size={17} color={COLORS.hijau800} />
                       <Text style={styles.pickBtnText} numberOfLines={1}>
-                        {pickedFile
-                          ? pickedFile.name
-                          : detail?.has_lampiran
-                            ? 'Ganti Lampiran'
-                            : 'Pilih Lampiran'}
+                        Kamera
                       </Text>
                     </TouchableOpacity>
-                    {pickedFile ? (
+                    <TouchableOpacity
+                      style={styles.pickBtn}
+                      onPress={() => void handlePickFile()}
+                    >
+                      <FolderOpen size={17} color={COLORS.hijau800} />
+                      <Text style={styles.pickBtnText} numberOfLines={1}>
+                        Galeri / Berkas
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+
+                {pickedFile ? (
+                  <View style={styles.pickedChip}>
+                    <Text style={styles.pickedChipText} numberOfLines={1}>
+                      {pickedFile.name}
+                    </Text>
+                    {!isLocked ? (
                       <TouchableOpacity
                         style={styles.clearPickBtn}
                         onPress={() => setPickedFile(null)}
                       >
-                        <X size={18} color={COLORS.bahaya} />
+                        <X size={16} color={COLORS.bahaya} />
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -431,7 +552,7 @@ export function BendaharaFormScreen() {
                       resizeMode="contain"
                     />
                     <View style={styles.previewFoot}>
-                      <Text style={styles.previewFootText}>Pratinjau Lampiran</Text>
+                      <Text style={styles.previewFootText}>Pratinjau Kwitansi</Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <ZoomIn size={13} color={COLORS.hijau800} />
                         <Text style={styles.zoomText}>Perbesar</Text>
@@ -475,7 +596,7 @@ export function BendaharaFormScreen() {
                       onPress={() => void handleDownloadLampiran()}
                     >
                       <Download size={15} color={COLORS.hijau800} />
-                      <Text style={styles.downloadBtnText}>Unduh Lampiran</Text>
+                      <Text style={styles.downloadBtnText}>Unduh Kwitansi</Text>
                     </TouchableOpacity>
                   </View>
                 ) : null}
@@ -489,7 +610,10 @@ export function BendaharaFormScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator color={COLORS.putih} />
+                  <View style={styles.savingRow}>
+                    <ActivityIndicator color={COLORS.putih} size="small" />
+                    <Text style={styles.saveBtnText}>Menyimpan...</Text>
+                  </View>
                 ) : (
                   <>
                     <Save size={18} color={COLORS.putih} strokeWidth={2} />
@@ -533,7 +657,6 @@ export function BendaharaFormScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.hijau50 },
   appbar: {
-    backgroundColor: COLORS.hijau800,
     paddingBottom: 14,
     paddingHorizontal: SPACING.md,
     flexDirection: 'row',
@@ -548,7 +671,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appbarTitle: { flex: 1, color: COLORS.putih, fontSize: 16.5, fontWeight: '800' },
+  appbarTitleWrap: { flex: 1, gap: 2 },
+  appbarTitle: { color: COLORS.putih, fontSize: 16.5, fontWeight: '800' },
+  appbarSubtitle: { color: COLORS.hijau100, fontSize: 12, fontWeight: '600' },
   centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   formContent: { padding: SPACING.md, gap: 14 },
   lockedBanner: {
@@ -565,11 +690,13 @@ const styles = StyleSheet.create({
   lockedText: { flex: 1, fontSize: 11.5, fontWeight: '700', color: COLORS.emas800 },
   card: {
     backgroundColor: COLORS.putih,
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.xl,
     borderWidth: 1,
     borderColor: COLORS.garis,
-    padding: SPACING.md,
-    gap: 14,
+    borderTopWidth: 3,
+    borderTopColor: COLORS.hijau800,
+    padding: SPACING.lg,
+    gap: SPACING.md,
   },
   fieldGroup: { gap: 6 },
   rowTwo: { flexDirection: 'row', gap: 10 },
@@ -577,13 +704,15 @@ const styles = StyleSheet.create({
   jenisRow: { flexDirection: 'row', gap: 10 },
   jenisBtn: {
     flex: 1,
-    height: 44,
+    height: 46,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.garis,
-    backgroundColor: COLORS.hijau50,
+    backgroundColor: '#f8faf8',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
   jenisDebitActive: { backgroundColor: COLORS.hijau800, borderColor: COLORS.hijau800 },
   jenisKreditActive: { backgroundColor: COLORS.bahaya, borderColor: COLORS.bahaya },
@@ -594,21 +723,37 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     borderWidth: 1.5,
     borderColor: COLORS.inputBorder,
-    backgroundColor: COLORS.hijau50,
+    backgroundColor: '#f8faf8',
     paddingHorizontal: 12,
     fontSize: 13,
     color: COLORS.tinta,
+  },
+  inputFocused: {
+    backgroundColor: COLORS.putih,
+    borderColor: COLORS.hijau700,
   },
   inputLocked: {
     backgroundColor: '#f1f5f2',
     color: COLORS.tintaLembut,
   },
+  dateBox: {
+    height: 46,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    borderColor: COLORS.inputBorder,
+    backgroundColor: '#f8faf8',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    gap: 6,
+  },
+  dateInput: { flex: 1, fontSize: 13, color: COLORS.tinta, paddingVertical: 0 },
   nominalBox: {
     height: 46,
     borderRadius: RADIUS.md,
     borderWidth: 1.5,
     borderColor: COLORS.inputBorder,
-    backgroundColor: COLORS.hijau50,
+    backgroundColor: '#f8faf8',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -621,7 +766,7 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     borderWidth: 1.5,
     borderColor: COLORS.inputBorder,
-    backgroundColor: COLORS.hijau50,
+    backgroundColor: '#f8faf8',
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 12,
@@ -647,29 +792,47 @@ const styles = StyleSheet.create({
   },
   dropdownItemActive: { backgroundColor: COLORS.hijau50 },
   dropdownItemText: { fontSize: 12.5, fontWeight: '600', color: COLORS.tinta },
-  textArea: { height: 78, paddingTop: 10 },
-  pickRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  textArea: { height: undefined, minHeight: 84, paddingTop: 12, paddingBottom: 12 },
+  kwitansiHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  kwitansiHint: { fontSize: 11, fontWeight: '600', color: COLORS.tintaLembut },
+  pickRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pickBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'center',
+    gap: 8,
     height: 46,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     borderRadius: RADIUS.md,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: COLORS.hijau700,
     backgroundColor: COLORS.hijau50,
   },
-  pickBtnText: { flex: 1, fontSize: 12, fontWeight: '700', color: COLORS.hijau800 },
-  clearPickBtn: {
-    width: 44,
-    height: 46,
+  pickBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.hijau800 },
+  pickedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 12,
+    paddingRight: 6,
+    height: 40,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     borderColor: COLORS.garis,
-    backgroundColor: COLORS.putih,
+    backgroundColor: '#f8faf8',
+    gap: 8,
+  },
+  pickedChipText: { flex: 1, fontSize: 12, fontWeight: '600', color: COLORS.tinta },
+  clearPickBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -707,6 +870,12 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.hijau800,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  savingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
