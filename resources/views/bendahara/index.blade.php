@@ -791,8 +791,28 @@
                         <input type="text" name="nama_pihak" placeholder="Nama donatur, santri, instansi..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Foto Bukti / Nota (Maks 5MB)</label>
-                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-200 bg-slate-50/70 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-[#157347]">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kwitansi (Maks 5MB)</label>
+                        <input type="file" x-ref="debitCamera" accept="image/*" capture="environment" @change="handleKwitansiSelect('debit', $event)" class="hidden">
+                        <input type="file" x-ref="debitGallery" accept="image/*,.pdf" @change="handleKwitansiSelect('debit', $event)" class="hidden">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" @click="$refs.debitCamera.click()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-[#157347] hover:text-[#157347] text-slate-700 text-xs font-semibold transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                <span>Kamera</span>
+                            </button>
+                            <button type="button" @click="$refs.debitGallery.click()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-[#157347] hover:text-[#157347] text-slate-700 text-xs font-semibold transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <span>Galeri / File</span>
+                            </button>
+                        </div>
+                        <div x-show="kwitansi.debit.name" class="mt-2 flex items-center gap-2 p-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs" style="display: none;">
+                            <template x-if="kwitansi.debit.previewUrl">
+                                <img :src="kwitansi.debit.previewUrl" alt="Pratinjau Kwitansi" class="w-8 h-8 rounded-lg object-cover shrink-0 border border-emerald-200">
+                            </template>
+                            <span class="truncate font-medium text-emerald-950 flex-1" x-text="kwitansi.debit.name"></span>
+                            <button type="button" @click="clearKwitansi('debit')" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition shrink-0" title="Hapus Kwitansi">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -888,8 +908,28 @@
                         <input type="text" name="nama_pihak" placeholder="Nama toko, rekanan, pengurus..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Foto Bukti / Nota (Maks 5MB)</label>
-                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-200 bg-slate-50/70 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-rose-50 file:text-rose-700">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kwitansi (Maks 5MB)</label>
+                        <input type="file" x-ref="kreditCamera" accept="image/*" capture="environment" @change="handleKwitansiSelect('kredit', $event)" class="hidden">
+                        <input type="file" x-ref="kreditGallery" accept="image/*,.pdf" @change="handleKwitansiSelect('kredit', $event)" class="hidden">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" @click="$refs.kreditCamera.click()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-rose-50 hover:border-rose-600 hover:text-rose-700 text-slate-700 text-xs font-semibold transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                <span>Kamera</span>
+                            </button>
+                            <button type="button" @click="$refs.kreditGallery.click()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-rose-50 hover:border-rose-600 hover:text-rose-700 text-slate-700 text-xs font-semibold transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <span>Galeri / File</span>
+                            </button>
+                        </div>
+                        <div x-show="kwitansi.kredit.name" class="mt-2 flex items-center gap-2 p-2 rounded-xl bg-rose-50/70 border border-rose-200 text-xs" style="display: none;">
+                            <template x-if="kwitansi.kredit.previewUrl">
+                                <img :src="kwitansi.kredit.previewUrl" alt="Pratinjau Kwitansi" class="w-8 h-8 rounded-lg object-cover shrink-0 border border-rose-200">
+                            </template>
+                            <span class="truncate font-medium text-rose-950 flex-1" x-text="kwitansi.kredit.name"></span>
+                            <button type="button" @click="clearKwitansi('kredit')" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition shrink-0" title="Hapus Kwitansi">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -984,8 +1024,28 @@
                         <input type="text" name="nama_pihak" x-model="editData.nama_pihak" class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ganti Nota / Bukti (Opsional)</label>
-                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-200 bg-slate-50/70 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ganti Kwitansi (Opsional)</label>
+                        <input type="file" x-ref="editCamera" accept="image/*" capture="environment" @change="handleKwitansiSelect('edit', $event)" class="hidden">
+                        <input type="file" x-ref="editGallery" accept="image/*,.pdf" @change="handleKwitansiSelect('edit', $event)" class="hidden">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" @click="$refs.editCamera.click()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-[#157347] hover:text-[#157347] text-slate-700 text-xs font-semibold transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                <span>Kamera</span>
+                            </button>
+                            <button type="button" @click="$refs.editGallery.click()" class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-[#157347] hover:text-[#157347] text-slate-700 text-xs font-semibold transition">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <span>Galeri / File</span>
+                            </button>
+                        </div>
+                        <div x-show="kwitansi.edit.name" class="mt-2 flex items-center gap-2 p-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs" style="display: none;">
+                            <template x-if="kwitansi.edit.previewUrl">
+                                <img :src="kwitansi.edit.previewUrl" alt="Pratinjau Kwitansi" class="w-8 h-8 rounded-lg object-cover shrink-0 border border-emerald-200">
+                            </template>
+                            <span class="truncate font-medium text-emerald-950 flex-1" x-text="kwitansi.edit.name"></span>
+                            <button type="button" @click="clearKwitansi('edit')" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition shrink-0" title="Hapus Kwitansi">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1073,6 +1133,13 @@ function bukuKasApp() {
         kreditNominalDisplay: '',
         kreditNominalRaw: '',
         editNominalDisplay: '',
+
+        // State Upload Kwitansi (Kamera / Galeri)
+        kwitansi: {
+            debit: { file: null, name: '', previewUrl: '' },
+            kredit: { file: null, name: '', previewUrl: '' },
+            edit: { file: null, name: '', previewUrl: '' },
+        },
 
         // Data Edit
         editData: {
@@ -1200,21 +1267,43 @@ function bukuKasApp() {
             return { raw, formatted };
         },
 
+        handleKwitansiSelect(mode, event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            if (this.kwitansi[mode].previewUrl) {
+                URL.revokeObjectURL(this.kwitansi[mode].previewUrl);
+            }
+            const previewUrl = (file.type && file.type.startsWith('image/')) ? URL.createObjectURL(file) : '';
+            this.kwitansi[mode] = { file, name: file.name, previewUrl };
+        },
+
+        clearKwitansi(mode) {
+            if (this.kwitansi[mode] && this.kwitansi[mode].previewUrl) {
+                URL.revokeObjectURL(this.kwitansi[mode].previewUrl);
+            }
+            this.kwitansi[mode] = { file: null, name: '', previewUrl: '' };
+            if (this.$refs[mode + 'Camera']) this.$refs[mode + 'Camera'].value = '';
+            if (this.$refs[mode + 'Gallery']) this.$refs[mode + 'Gallery'].value = '';
+        },
+
         openDebitModal() {
             this.debitNominalDisplay = '';
             this.debitNominalRaw = '';
+            this.clearKwitansi('debit');
             this.modalDebitOpen = true;
         },
 
         openKreditModal() {
             this.kreditNominalDisplay = '';
             this.kreditNominalRaw = '';
+            this.clearKwitansi('kredit');
             this.modalKreditOpen = true;
         },
 
         openEdit(item) {
             const r = this.formatRibuan(item.nominal);
             this.editNominalDisplay = r.formatted;
+            this.clearKwitansi('edit');
             this.editData = {
                 id: item.id,
                 kode_transaksi: item.kode_transaksi,
@@ -1281,6 +1370,9 @@ function bukuKasApp() {
             this.submitting = true;
             const form = e.target;
             const formData = new FormData(form);
+            if (this.kwitansi[jenis] && this.kwitansi[jenis].file) {
+                formData.set('lampiran', this.kwitansi[jenis].file);
+            }
 
             fetch('{{ route("admin.bendahara.store") }}', {
                 method: 'POST',
@@ -1305,6 +1397,7 @@ function bukuKasApp() {
                     this.kreditNominalDisplay = '';
                     this.kreditNominalRaw = '';
                 }
+                this.clearKwitansi(jenis);
                 form.reset();
 
                 this.showToast('success', 'Berhasil', data.message);
@@ -1332,6 +1425,9 @@ function bukuKasApp() {
             const form = e.target;
             const formData = new FormData(form);
             formData.append('_method', 'PUT');
+            if (this.kwitansi.edit && this.kwitansi.edit.file) {
+                formData.set('lampiran', this.kwitansi.edit.file);
+            }
 
             const url = '{{ url("admin/bendahara") }}/' + this.editData.id;
 
@@ -1349,6 +1445,7 @@ function bukuKasApp() {
             })
             .then(data => {
                 this.modalEditOpen = false;
+                this.clearKwitansi('edit');
                 this.showToast('success', 'Berhasil Diperbarui', data.message);
                 const editedId = this.editData.id;
                 this.applyFilter();
