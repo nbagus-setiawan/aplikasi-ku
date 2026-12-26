@@ -11,12 +11,16 @@
     <!-- Header Hijau -->
     <header class="text-white px-4 py-5 shadow-md" style="background: linear-gradient(90deg, #0f5132 0%, #157347 55%, #198754 100%);">
         <div class="max-w-xl mx-auto flex items-center gap-3.5">
+            @php
+                $logoUrl = (!empty($pengaturans['logo']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($pengaturans['logo']))
+                    ? asset('storage/' . $pengaturans['logo'])
+                    : asset('images/logo.png');
+            @endphp
             <div class="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-xs">
-                @if(!empty($pengaturans['logo']))
-                    <img src="{{ asset('storage/' . $pengaturans['logo']) }}" alt="Logo" class="w-full h-full object-contain">
-                @else
-                    <img src="{{ asset('images/logo.png') }}" alt="Logo" class="w-full h-full object-contain">
-                @endif
+                <img src="{{ $logoUrl }}"
+                     onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
+                     alt="Logo Pondok"
+                     class="w-full h-full object-contain">
             </div>
             <div>
                 <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">{{ $pengaturans['nama_lembaga'] ?? 'Pondok Pesantren Al Falah Putra' }}</h1>
