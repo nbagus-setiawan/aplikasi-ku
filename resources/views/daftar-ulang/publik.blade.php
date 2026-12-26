@@ -135,10 +135,33 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="kamar" class="block text-xs font-semibold text-slate-700 mb-1">Kamar</label>
-                            <input type="text" id="kamar" name="kamar" value="{{ old('kamar') }}" placeholder="Contoh: Darussalam 03"
-                                   class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                        <div x-data="{
+                                pilihan: @js(old('kamar', '')),
+                                manual: @js(old('kamar', '')),
+                                daftar: @js($listKamar ?? [])
+                             }"
+                             x-init="if (pilihan && !daftar.includes(pilihan)) { manual = pilihan; pilihan = '__lainnya__'; }">
+                            <label for="kamar_select" class="block text-xs font-semibold text-slate-700 mb-1">Asrama</label>
+                            <template x-if="daftar.length > 0">
+                                <div class="space-y-2">
+                                    <select id="kamar_select" x-model="pilihan"
+                                            class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                        <option value="">-- Pilih Asrama --</option>
+                                        <template x-for="asrama in daftar" :key="asrama">
+                                            <option :value="asrama" x-text="asrama"></option>
+                                        </template>
+                                        <option value="__lainnya__">Lainnya (tulis manual)</option>
+                                    </select>
+                                    <input type="hidden" name="kamar" :value="pilihan === '__lainnya__' ? manual : pilihan">
+                                    <input type="text" x-show="pilihan === '__lainnya__'" x-cloak x-model="manual"
+                                           placeholder="Tulis nama asrama"
+                                           class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                </div>
+                            </template>
+                            <template x-if="daftar.length === 0">
+                                <input type="text" id="kamar_select" name="kamar" value="{{ old('kamar') }}" placeholder="Contoh: Darussalam 03"
+                                       class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                            </template>
                         </div>
                         <div>
                             <label for="kelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>

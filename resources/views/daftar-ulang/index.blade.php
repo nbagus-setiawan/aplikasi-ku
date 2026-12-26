@@ -68,7 +68,7 @@
                     { key: 'alamat', label: 'Alamat', lama: this.selectedSantri.alamat, baru: this.pengajuan.alamat },
                     { key: 'nama_wali', label: 'Nama Wali', lama: this.selectedSantri.nama_wali, baru: this.pengajuan.nama_wali },
                     { key: 'hp_wali', label: 'No. HP Wali', lama: this.selectedSantri.hp_wali, baru: this.pengajuan.hp_wali },
-                    { key: 'kamar', label: 'Kamar', lama: this.selectedSantri.kamar, baru: this.pengajuan.kamar },
+                    { key: 'kamar', label: 'Asrama', lama: this.selectedSantri.kamar, baru: this.pengajuan.kamar },
                     { key: 'kelas', label: 'Kelas', lama: this.selectedSantri.kelas, baru: this.pengajuan.kelas },
                     { key: 'tahun_masuk', label: 'Tahun Masuk', lama: this.selectedSantri.tahun_masuk, baru: this.pengajuan.tahun_masuk },
                 ];
@@ -214,7 +214,7 @@
                                 <th class="px-4 py-3 text-left font-bold uppercase tracking-wider">Tanggal Kirim</th>
                                 <th class="px-4 py-3 text-left font-bold uppercase tracking-wider">Santri</th>
                                 <th class="px-4 py-3 text-left font-bold uppercase tracking-wider">NIS</th>
-                                <th class="px-4 py-3 text-left font-bold uppercase tracking-wider">Kelas &amp; Kamar</th>
+                                <th class="px-4 py-3 text-left font-bold uppercase tracking-wider">Kelas &amp; Asrama</th>
                                 <th class="px-4 py-3 text-left font-bold uppercase tracking-wider">Wali Santri</th>
                                 <th class="px-4 py-3 text-right font-bold uppercase tracking-wider">Aksi</th>
                             </tr>

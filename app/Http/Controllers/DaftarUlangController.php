@@ -21,8 +21,14 @@ class DaftarUlangController extends Controller
     public function publicForm(): View
     {
         $pengaturans = Pengaturan::getAllKeyValues();
+        $listKamar = Santri::whereNotNull('kamar')
+            ->where('kamar', '!=', '')
+            ->distinct()
+            ->pluck('kamar')
+            ->sort()
+            ->values();
 
-        return view('daftar-ulang.publik', compact('pengaturans'));
+        return view('daftar-ulang.publik', compact('pengaturans', 'listKamar'));
     }
 
     /**
