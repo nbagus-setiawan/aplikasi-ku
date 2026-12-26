@@ -50,7 +50,7 @@
         ? 'background: linear-gradient(180deg, #0f5132 0%, #157347 55%, #198754 100%); box-shadow: 4px 0 24px rgba(15, 23, 42, 0.12);'
         : 'background: #ffffff; box-shadow: 4px 0 24px rgba(15, 23, 42, 0.05);'"
     @keydown.window.escape="sidebarOpen = false"
-    class="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] -translate-x-full lg:translate-x-0 transition-all duration-200 ease-in-out lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] flex flex-col justify-between overflow-hidden flex-shrink-0 border-r"
+    class="fixed inset-y-0 left-0 z-50 lg:z-30 w-64 max-w-[85vw] -translate-x-full lg:translate-x-0 transition-all duration-200 ease-in-out lg:sticky lg:top-14 lg:h-[calc(100vh-3.5rem)] flex flex-col justify-between overflow-hidden flex-shrink-0 border-r"
 >
     <!-- Header Sidebar -->
     <div class="px-4 py-3 flex items-center justify-between flex-shrink-0 border-b"
