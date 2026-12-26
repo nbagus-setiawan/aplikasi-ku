@@ -49,6 +49,8 @@ class PengaturanController extends Controller
             'ukuran_kertas' => ['nullable', 'in:a4,f4'],
             'orientasi_kertas' => ['nullable', 'in:portrait'],
             'margin_kertas' => ['nullable', 'string', 'max:50'],
+            'nama_sekretaris' => ['nullable', 'string', 'max:255'],
+            'niy_sekretaris' => ['nullable', 'string', 'max:100'],
             'logo' => ['nullable', 'file', 'extensions:jpeg,png,jpg,webp,svg', 'max:5120'],
         ], [
             'nama_situs.required' => 'Nama situs wajib diisi.',
@@ -103,7 +105,8 @@ class PengaturanController extends Controller
 
         return redirect()
             ->route('admin.pengaturan.index')
-            ->with('success', 'Pengaturan sistem berhasil diperbarui.');
+            ->with('success', 'Pengaturan sistem berhasil diperbarui.')
+            ->with('active_tab', $request->input('active_tab', 'identitas'));
     }
 
     /**
@@ -115,7 +118,8 @@ class PengaturanController extends Controller
 
         return redirect()
             ->route('admin.pengaturan.index')
-            ->with('success', 'Backup terbaru (' . $info['filename'] . ') berhasil dibuat dan backup lama telah dihapus otomatis.');
+            ->with('success', 'Backup terbaru (' . $info['filename'] . ') berhasil dibuat dan backup lama telah dihapus otomatis.')
+            ->with('active_tab', 'backup');
     }
 
     /**

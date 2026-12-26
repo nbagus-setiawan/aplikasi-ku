@@ -35,7 +35,8 @@ class KategoriSuratController extends Controller
 
         return redirect()
             ->route('admin.pengaturan.index')
-            ->with('success', 'Jenis surat baru berhasil ditambahkan.');
+            ->with('success', 'Jenis surat baru berhasil ditambahkan.')
+            ->with('active_tab', 'surat');
     }
 
     /**
@@ -57,7 +58,8 @@ class KategoriSuratController extends Controller
 
         return redirect()
             ->route('admin.pengaturan.index')
-            ->with('success', 'Jenis surat berhasil diperbarui.');
+            ->with('success', 'Jenis surat berhasil diperbarui.')
+            ->with('active_tab', 'surat');
     }
 
     /**
@@ -69,6 +71,7 @@ class KategoriSuratController extends Controller
 
         return redirect()
             ->route('admin.pengaturan.index')
-            ->with('success', 'Jenis surat berhasil dihapus.');
+            ->with('success', 'Jenis surat berhasil dihapus.')
+            ->with('active_tab', 'surat');
     }
 }
