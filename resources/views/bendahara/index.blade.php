@@ -766,7 +766,18 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nominal Penerimaan (Rp) <span class="text-rose-500">*</span></label>
-                    <input type="number" name="nominal" min="1" step="any" required placeholder="Contoh: 500000" class="w-full text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] text-[#157347]">
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-slate-500 pointer-events-none select-none">Rp</span>
+                        <input type="text"
+                               inputmode="numeric"
+                               autocomplete="off"
+                               x-model="debitNominalDisplay"
+                               @input="const r = formatRibuan($event.target.value); debitNominalDisplay = r.formatted; debitNominalRaw = r.raw;"
+                               required
+                               placeholder="Contoh: 500.000"
+                               class="w-full pl-10 text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] text-[#157347]">
+                        <input type="hidden" name="nominal" :value="debitNominalRaw">
+                    </div>
                 </div>
 
                 <div>
@@ -852,7 +863,18 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nominal Pengeluaran (Rp) <span class="text-rose-500">*</span></label>
-                    <input type="number" name="nominal" min="1" step="any" required placeholder="Contoh: 150000" class="w-full text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] text-rose-700">
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-slate-500 pointer-events-none select-none">Rp</span>
+                        <input type="text"
+                               inputmode="numeric"
+                               autocomplete="off"
+                               x-model="kreditNominalDisplay"
+                               @input="const r = formatRibuan($event.target.value); kreditNominalDisplay = r.formatted; kreditNominalRaw = r.raw;"
+                               required
+                               placeholder="Contoh: 150.000"
+                               class="w-full pl-10 text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] text-rose-700">
+                        <input type="hidden" name="nominal" :value="kreditNominalRaw">
+                    </div>
                 </div>
 
                 <div>
@@ -936,7 +958,18 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nominal (Rp) <span class="text-rose-500">*</span></label>
-                        <input type="number" name="nominal" x-model="editData.nominal" min="1" step="any" required class="w-full text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-bold text-slate-500 pointer-events-none select-none">Rp</span>
+                            <input type="text"
+                                   inputmode="numeric"
+                                   autocomplete="off"
+                                   x-model="editNominalDisplay"
+                                   @input="const r = formatRibuan($event.target.value); editNominalDisplay = r.formatted; editData.nominal = r.raw;"
+                                   required
+                                   placeholder="Contoh: 500.000"
+                                   class="w-full pl-10 text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                            <input type="hidden" name="nominal" :value="editData.nominal">
+                        </div>
                     </div>
                 </div>
 
@@ -1033,6 +1066,13 @@ function bukuKasApp() {
             kode: '',
             nominal: ''
         },
+
+        // Input Nominal Terformat (Rp)
+        debitNominalDisplay: '',
+        debitNominalRaw: '',
+        kreditNominalDisplay: '',
+        kreditNominalRaw: '',
+        editNominalDisplay: '',
 
         // Data Edit
         editData: {
@@ -1154,22 +1194,34 @@ function bukuKasApp() {
             });
         },
 
+        formatRibuan(val) {
+            const raw = String(val ?? '').replace(/\D/g, '').replace(/^0+/, '');
+            const formatted = raw ? raw.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+            return { raw, formatted };
+        },
+
         openDebitModal() {
+            this.debitNominalDisplay = '';
+            this.debitNominalRaw = '';
             this.modalDebitOpen = true;
         },
 
         openKreditModal() {
+            this.kreditNominalDisplay = '';
+            this.kreditNominalRaw = '';
             this.modalKreditOpen = true;
         },
 
         openEdit(item) {
+            const r = this.formatRibuan(item.nominal);
+            this.editNominalDisplay = r.formatted;
             this.editData = {
                 id: item.id,
                 kode_transaksi: item.kode_transaksi,
                 tanggal: item.tanggal,
                 jenis: item.jenis,
                 kategori: item.kategori,
-                nominal: item.nominal,
+                nominal: r.raw,
                 keterangan: item.keterangan || '',
                 nama_pihak: item.nama_pihak || '',
                 lampiran: item.lampiran || ''
@@ -1243,8 +1295,16 @@ function bukuKasApp() {
                 return res.json();
             })
             .then(data => {
-                if (jenis === 'debit') this.modalDebitOpen = false;
-                if (jenis === 'kredit') this.modalKreditOpen = false;
+                if (jenis === 'debit') {
+                    this.modalDebitOpen = false;
+                    this.debitNominalDisplay = '';
+                    this.debitNominalRaw = '';
+                }
+                if (jenis === 'kredit') {
+                    this.modalKreditOpen = false;
+                    this.kreditNominalDisplay = '';
+                    this.kreditNominalRaw = '';
+                }
                 form.reset();
 
                 this.showToast('success', 'Berhasil', data.message);
