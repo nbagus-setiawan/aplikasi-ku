@@ -75,12 +75,12 @@ export function SuratKeluarFormScreen() {
     void (async () => {
       try {
         const res = await apiRequest<{
-          kategoris: KategoriSuratItem[];
+          kategori_list: KategoriSuratItem[];
           tempat_surat_default?: string;
         }>('/surat-keluar/options');
-        setKategoris(res.kategoris || []);
-        if (!isEdit && res.kategoris?.length && !kategoriId) {
-          setKategoriId(res.kategoris[0].id);
+        setKategoris(res.kategori_list || []);
+        if (!isEdit && res.kategori_list?.length && !kategoriId) {
+          setKategoriId(res.kategori_list[0].id);
         }
         if (!isEdit && res.tempat_surat_default) {
           setTempatSurat(res.tempat_surat_default);

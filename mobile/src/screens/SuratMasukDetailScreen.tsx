@@ -183,7 +183,17 @@ export function SuratMasukDetailScreen() {
             {docUrl ? (
               <TouchableOpacity
                 style={styles.fileBtn}
-                onPress={() => void Linking.openURL(docUrl)}
+                onPress={() => {
+                  const trimmed = docUrl.trim();
+                  if (!/^https?:\/\//i.test(trimmed)) {
+                    Alert.alert(
+                      'Tautan Tidak Valid',
+                      'URL dokumen harus menggunakan protokol http atau https.'
+                    );
+                    return;
+                  }
+                  void Linking.openURL(trimmed);
+                }}
               >
                 <ExternalLink size={16} color={COLORS.hijau800} strokeWidth={2} />
                 <Text style={styles.fileBtnText}>

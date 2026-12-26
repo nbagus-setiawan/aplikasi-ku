@@ -303,6 +303,23 @@ export function BantuanChatScreen() {
   const flatListRef = useRef<FlatList<BantuanPesanItem>>(null);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const lastTypingPingRef = useRef(0);
+  const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const scheduleTimeout = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      timeoutsRef.current = timeoutsRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timeoutsRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      timeoutsRef.current.forEach((t) => clearTimeout(t));
+      timeoutsRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -312,7 +329,7 @@ export function BantuanChatScreen() {
       if (Platform.OS === 'android') {
         const kbTop = e.endCoordinates?.screenY ?? 0;
         const kbHeight = e.endCoordinates?.height ?? 0;
-        setTimeout(() => {
+        scheduleTimeout(() => {
           if (containerRef.current && kbTop > 0) {
             containerRef.current.measureInWindow(
               (_x: number, y: number, _w: number, h: number) => {
@@ -327,7 +344,7 @@ export function BantuanChatScreen() {
           flatListRef.current?.scrollToEnd({ animated: true });
         }, 60);
       } else {
-        setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 80);
+        scheduleTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 80);
       }
     });
     const hideSub = Keyboard.addListener(hideEvt, () => {
@@ -340,7 +357,7 @@ export function BantuanChatScreen() {
       showSub.remove();
       hideSub.remove();
     };
-  }, []);
+  }, [scheduleTimeout]);
 
   useEffect(() => {
     if (!isRecording) return;
@@ -422,7 +439,7 @@ export function BantuanChatScreen() {
       setText('');
       setReplyingTo(null);
       notifyTyping(false);
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 120);
+      scheduleTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 120);
     } catch (err) {
       Alert.alert(
         'Gagal Mengirim',
@@ -516,7 +533,7 @@ export function BantuanChatScreen() {
       });
       setMessages((prev) => [...prev, res.data]);
       setReplyingTo(null);
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 120);
+      scheduleTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 120);
     } catch (err) {
       Alert.alert(
         'Gagal Mengirim VN',
@@ -561,7 +578,7 @@ export function BantuanChatScreen() {
   const triggerReply = (msg: BantuanPesanItem) => {
     setSelectedMsg(null);
     setReplyingTo(msg);
-    setTimeout(() => inputRef.current?.focus(), 80);
+    scheduleTimeout(() => inputRef.current?.focus(), 80);
   };
 
   const statusText = peerTyping
@@ -835,7 +852,7 @@ export function BantuanChatScreen() {
               placeholderTextColor={COLORS.tintaLembut}
               multiline
               onFocus={() =>
-                setTimeout(
+                scheduleTimeout(
                   () => flatListRef.current?.scrollToEnd({ animated: true }),
                   120
                 )

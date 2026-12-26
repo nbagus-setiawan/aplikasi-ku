@@ -67,7 +67,7 @@ class DokumenLampiranController extends Controller
 
         $request->validate([
             'lampiran_berkas' => ['required', 'array', 'min:1'],
-            'lampiran_berkas.*' => ['file', 'extensions:pdf,docx,doc,jpg,jpeg,png,webp', 'max:5120'],
+            'lampiran_berkas.*' => ['file', 'extensions:pdf,docx,doc,jpg,jpeg,png,webp', 'mimes:pdf,docx,doc,jpg,jpeg,png,webp', 'max:5120'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ], [
             'lampiran_berkas.required' => 'Silakan pilih minimal satu berkas lampiran.',

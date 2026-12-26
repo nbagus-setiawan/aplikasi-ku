@@ -434,7 +434,7 @@ class DashboardController extends Controller
             'mulai' => $agenda->mulai ? $agenda->mulai->format('d-m-Y H:i') : '-',
             'selesai' => $agenda->selesai ? $agenda->selesai->format('d-m-Y H:i') : '-',
             'status' => $agenda->status,
-            'pj' => $agenda->pj?->nama,
+            'penanggung_jawab' => $agenda->pj?->nama,
         ];
     }
 }

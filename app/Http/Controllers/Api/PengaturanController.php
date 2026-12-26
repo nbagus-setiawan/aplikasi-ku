@@ -70,7 +70,7 @@ class PengaturanController extends Controller
             'kop_nama' => ['nullable', 'string', 'max:255'],
             'kop_alamat' => ['nullable', 'string', 'max:500'],
             'kop_kontak' => ['nullable', 'string', 'max:255'],
-            'kop_gambar' => ['nullable', 'file', 'extensions:jpeg,png,jpg,webp', 'max:5120'],
+            'kop_gambar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'footer_teks' => ['nullable', 'string', 'max:500'],
             'warna_tema' => ['nullable', 'string', 'max:20'],
             'telepon' => ['nullable', 'string', 'max:50'],
@@ -79,7 +79,7 @@ class PengaturanController extends Controller
             'ukuran_kertas' => ['nullable', 'in:a4,f4'],
             'orientasi_kertas' => ['nullable', 'in:portrait'],
             'margin_kertas' => ['nullable', 'string', 'max:50'],
-            'logo' => ['nullable', 'file', 'extensions:jpeg,png,jpg,webp,svg', 'max:5120'],
+            'logo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ], [
             'nama_situs.required' => 'Nama situs wajib diisi.',
             'nama_lembaga.required' => 'Nama lembaga wajib diisi.',

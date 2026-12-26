@@ -303,6 +303,15 @@ export async function apiRequest<T>(
   return parseApiResponse<T>(response.status, rawText, skipAuth);
 }
 
+function sanitizeFilename(raw: string): string {
+  const base = raw.split(/[/\\]/).pop() ?? '';
+  const cleaned = base
+    .replace(/\.\.+/g, '.')
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/^\.+/, '');
+  return cleaned || 'dokumen';
+}
+
 export async function downloadAndShareFile(
   path: string,
   filename: string,
@@ -315,8 +324,9 @@ export async function downloadAndShareFile(
     );
   }
 
+  const safeFilename = sanitizeFilename(filename);
   const token = await getAuthToken();
-  const targetFile = new File(Paths.cache, filename);
+  const targetFile = new File(Paths.cache, safeFilename);
 
   const downloaded = await File.downloadFileAsync(
     `${API_BASE_URL}${path}`,
@@ -337,7 +347,7 @@ export async function downloadAndShareFile(
 
   await Sharing.shareAsync(downloaded.uri, {
     mimeType,
-    dialogTitle: filename,
+    dialogTitle: safeFilename,
   });
 }
 

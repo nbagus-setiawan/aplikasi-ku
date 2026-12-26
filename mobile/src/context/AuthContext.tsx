@@ -3,11 +3,15 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
-import { AppState, AppStateStatus } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
 import {
+  ApiError,
   apiRequest,
   setUnauthorizedHandler,
 } from '../services/apiClient';
@@ -17,7 +21,10 @@ import {
 } from '../services/notifications';
 import {
   APP_LOCK_TIMEOUT_MS,
+  clearBiometricCredentials,
+  clearPinLockState,
   getAuthToken,
+  getBiometricCredentials,
   getHasSeenOnboarding,
   hasAppLockEnabled,
   isBiometricEnabled,
@@ -49,6 +56,24 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+async function clearLocalSessionArtifacts(): Promise<void> {
+  await removeAuthToken();
+  await clearPinLockState();
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch {
+    // Abaikan jika modul notifikasi tidak tersedia
+  }
+  try {
+    await AsyncStorage.multiRemove([
+      '@sap_agenda_h1_scheduled_v1',
+      '@sap_agenda_h1_popped_v1',
+    ]);
+  } catch {
+    // Abaikan kegagalan pembersihan cache agenda
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [booting, setBooting] = useState(true);
   const [hasSeenOnboarding, setHasSeenOnboardingState] = useState(false);
@@ -71,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const forceSignOut = useCallback(async () => {
-    await removeAuthToken();
+    await clearLocalSessionArtifacts();
     backgroundAtRef.current = null;
     setIsLocked(false);
     setUser(null);
@@ -111,11 +136,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setIsLocked(lockOn);
               }
             }
-          } catch {
-            await removeAuthToken();
-            if (active) {
-              setUser(null);
-              setIsLocked(false);
+          } catch (err) {
+            if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+              await removeAuthToken();
+              if (active) {
+                setUser(null);
+                setIsLocked(false);
+              }
             }
           }
         }
@@ -223,21 +250,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string, rememberEmail: boolean) => {
+      const normalizedEmail = email.trim();
       const res = await apiRequest<AuthResponse>('/auth/login', {
         method: 'POST',
         skipAuth: true,
         body: {
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           device_name: 'SAP Android Mobile',
         },
       });
 
       await setAuthToken(res.token);
-      await setRememberedEmail(rememberEmail ? email.trim() : '');
-      if (await isBiometricEnabled()) {
-        await saveBiometricCredentials(email.trim(), password);
+      await setRememberedEmail(rememberEmail ? normalizedEmail : '');
+
+      const existingCreds = await getBiometricCredentials();
+      if (
+        existingCreds &&
+        existingCreds.email.trim().toLowerCase() !== normalizedEmail.toLowerCase()
+      ) {
+        await clearBiometricCredentials();
+      } else if (await isBiometricEnabled()) {
+        await saveBiometricCredentials(normalizedEmail, password);
       }
+
       backgroundAtRef.current = null;
       setIsLocked(false);
       setUser(res.user);
@@ -251,7 +287,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Tetap bersihkan token lokal meskipun sesi server sudah berakhir
     } finally {
-      await removeAuthToken();
+      await clearLocalSessionArtifacts();
       backgroundAtRef.current = null;
       setIsLocked(false);
       setUser(null);
@@ -265,26 +301,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(res.user);
   }, []);
 
+  const contextValue = useMemo<AuthContextValue>(
+    () => ({
+      booting,
+      hasSeenOnboarding,
+      user,
+      isLocked,
+      unreadBantuan,
+      unreadNotifikasi,
+      unlockApp,
+      setAuthenticatingBiometric,
+      completeOnboarding,
+      replayOnboarding,
+      login,
+      logout,
+      refreshProfile,
+      refreshUnreadCounts,
+      setUser,
+    }),
+    [
+      booting,
+      hasSeenOnboarding,
+      user,
+      isLocked,
+      unreadBantuan,
+      unreadNotifikasi,
+      unlockApp,
+      setAuthenticatingBiometric,
+      completeOnboarding,
+      replayOnboarding,
+      login,
+      logout,
+      refreshProfile,
+      refreshUnreadCounts,
+    ]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        booting,
-        hasSeenOnboarding,
-        user,
-        isLocked,
-        unreadBantuan,
-        unreadNotifikasi,
-        unlockApp,
-        setAuthenticatingBiometric,
-        completeOnboarding,
-        replayOnboarding,
-        login,
-        logout,
-        refreshProfile,
-        refreshUnreadCounts,
-        setUser,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

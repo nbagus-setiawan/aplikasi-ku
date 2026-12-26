@@ -9,6 +9,7 @@ export interface VersiServerPayload {
   versiTerbaru: string;
   versiMinimum?: string;
   linkUnduh: string;
+  sha256?: string;
   catatan?: string;
 }
 
@@ -203,6 +204,10 @@ export async function fetchVersiNativeStatus(): Promise<StatusVersiNative | null
         ? json.versiMinimum.trim()
         : undefined,
     linkUnduh: json.linkUnduh.trim(),
+    sha256:
+      typeof json.sha256 === 'string' && json.sha256.trim()
+        ? json.sha256.trim()
+        : undefined,
     catatan: typeof json.catatan === 'string' ? json.catatan : undefined,
   };
 
@@ -241,6 +246,7 @@ export function tampilkanDialogVersiNative(
           onPress: () => {
             void startInAppApkUpdate(data.linkUnduh, {
               wajib: true,
+              sha256: data.sha256,
               onSettled: onPressUpdate,
             });
           },
@@ -261,6 +267,7 @@ export function tampilkanDialogVersiNative(
         onPress: () => {
           void startInAppApkUpdate(data.linkUnduh, {
             wajib: false,
+            sha256: data.sha256,
             onSettled: onPressUpdate,
           });
         },

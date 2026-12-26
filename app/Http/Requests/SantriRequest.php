@@ -41,7 +41,7 @@ class SantriRequest extends FormRequest
             'kelas' => ['nullable', 'string', 'max:100'],
             'tahun_masuk' => ['nullable', 'string', 'max:10'],
             'status' => ['required', 'string', Rule::in(['aktif', 'lulus', 'keluar', 'pindah'])],
-            'foto' => ['nullable', 'file', 'extensions:jpeg,png,jpg,webp', 'max:5120'], // maks 5MB
+            'foto' => ['nullable', 'file', 'extensions:jpeg,png,jpg,webp', 'mimes:jpeg,png,jpg,webp', 'max:5120'], // maks 5MB
         ];
     }
 

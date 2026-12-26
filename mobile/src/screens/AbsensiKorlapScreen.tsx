@@ -45,6 +45,54 @@ const STATUS_PILLS: { key: AbsensiStatusKey; label: string }[] = [
   { key: 'alfa', label: 'Alfa' },
 ];
 
+function CountdownBanner({
+  targetEpochMs,
+  fase,
+}: {
+  targetEpochMs: number;
+  fase: string;
+}) {
+  const [clockNow, setClockNow] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const secondsRemaining = Math.max(
+    0,
+    Math.floor((targetEpochMs - clockNow) / 1000)
+  );
+  const countdownLabel = `${String(Math.floor(secondsRemaining / 3600)).padStart(2, '0')}:${String(
+    Math.floor((secondsRemaining % 3600) / 60)
+  ).padStart(2, '0')}:${String(secondsRemaining % 60).padStart(2, '0')}`;
+  const countdownTitle =
+    fase === 'tepat'
+      ? 'Batas tepat waktu'
+      : fase === 'telat'
+        ? 'Presensi ditutup dalam'
+        : 'Presensi dibuka dalam';
+
+  return (
+    <View style={styles.countdownRow}>
+      <View style={styles.clockIcon}>
+        <Clock size={18} color={COLORS.hijau800} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.countdownCaption}>{countdownTitle}</Text>
+        <Text style={styles.countdownValue}>{countdownLabel}</Text>
+      </View>
+      <Text style={styles.phaseBadge}>
+        {fase === 'tepat'
+          ? 'TEPAT WAKTU'
+          : fase === 'telat'
+            ? 'TERLAMBAT'
+            : 'DITUTUP'}
+      </Text>
+    </View>
+  );
+}
+
 export function AbsensiKorlapScreen() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
@@ -52,7 +100,6 @@ export function AbsensiKorlapScreen() {
   const [formData, setFormData] = useState<AbsensiKorlapResponse | null>(null);
   const [koordinatorId, setKoordinatorId] = useState<number | null>(null);
   const [koordinatorModalVisible, setKoordinatorModalVisible] = useState(false);
-  const [clockNow, setClockNow] = useState(Date.now());
   const [presensi, setPresensi] = useState<
     Record<string, { status: AbsensiStatusKey; keterangan: string }>
   >({});
@@ -60,11 +107,6 @@ export function AbsensiKorlapScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const timer = setInterval(() => setClockNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   const loadForm = useCallback(
     async (sholatOverride?: WaktuSholatKey | null, isRefresh = false) => {
@@ -156,18 +198,6 @@ export function AbsensiKorlapScreen() {
   const selectedSchedule = formData?.jadwals.find(
     (schedule) => schedule.nama_sholat === formData.nama_sholat
   );
-  const secondsRemaining = formData
-    ? Math.max(0, Math.floor((formData.target_epoch_ms - clockNow) / 1000))
-    : 0;
-  const countdownLabel = `${String(Math.floor(secondsRemaining / 3600)).padStart(2, '0')}:${String(
-    Math.floor((secondsRemaining % 3600) / 60)
-  ).padStart(2, '0')}:${String(secondsRemaining % 60).padStart(2, '0')}`;
-  const countdownTitle =
-    formData?.fase === 'tepat'
-      ? 'Batas tepat waktu'
-      : formData?.fase === 'telat'
-        ? 'Presensi ditutup dalam'
-        : 'Presensi dibuka dalam';
 
   return (
     <View style={styles.container}>
@@ -262,22 +292,10 @@ export function AbsensiKorlapScreen() {
           </View>
 
           <View style={styles.scheduleCard}>
-            <View style={styles.countdownRow}>
-              <View style={styles.clockIcon}>
-                <Clock size={18} color={COLORS.hijau800} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.countdownCaption}>{countdownTitle}</Text>
-                <Text style={styles.countdownValue}>{countdownLabel}</Text>
-              </View>
-              <Text style={styles.phaseBadge}>
-                {formData.fase === 'tepat'
-                  ? 'TEPAT WAKTU'
-                  : formData.fase === 'telat'
-                    ? 'TERLAMBAT'
-                    : 'DITUTUP'}
-              </Text>
-            </View>
+            <CountdownBanner
+              targetEpochMs={formData.target_epoch_ms}
+              fase={formData.fase}
+            />
             <View style={styles.scheduleTimes}>
               {[
                 { label: 'Buka', value: selectedSchedule?.jam_buka },

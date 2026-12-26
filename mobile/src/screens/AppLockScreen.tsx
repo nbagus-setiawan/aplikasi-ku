@@ -70,6 +70,7 @@ export function AppLockScreen() {
         promptSubtitle: 'Verifikasi sidik jari untuk melanjutkan',
         cancelLabel: 'Batal',
         fallbackLabel: 'Gunakan PIN/Pola HP',
+        disableDeviceFallback: true,
       });
       if (authRes.success) {
         unlockApp();
@@ -112,6 +113,7 @@ export function AppLockScreen() {
 
   useEffect(() => {
     let active = true;
+    let bioTimer: ReturnType<typeof setTimeout> | null = null;
     void (async () => {
       try {
         const [bioOn, hasHw, enrolled, pinState] = await Promise.all([
@@ -142,7 +144,7 @@ export function AppLockScreen() {
         setLoadingConfig(false);
 
         if (canBio) {
-          setTimeout(() => {
+          bioTimer = setTimeout(() => {
             if (active) {
               void triggerBiometric();
             }
@@ -157,6 +159,9 @@ export function AppLockScreen() {
 
     return () => {
       active = false;
+      if (bioTimer) {
+        clearTimeout(bioTimer);
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

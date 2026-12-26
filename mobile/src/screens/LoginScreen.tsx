@@ -94,6 +94,7 @@ export function LoginScreen() {
         promptMessage: 'Masuk dengan Sidik Jari',
         cancelLabel: 'Batal',
         fallbackLabel: 'Gunakan Kata Sandi',
+        disableDeviceFallback: true,
       });
       if (!authRes.success) {
         return;

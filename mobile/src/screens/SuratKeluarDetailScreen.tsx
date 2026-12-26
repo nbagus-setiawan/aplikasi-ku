@@ -31,6 +31,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   ApiError,
   apiRequest,
+  downloadAndShareFile,
   downloadAndSharePdf,
 } from '../services/apiClient';
 import { COLORS, RADIUS, SPACING } from '../theme/tokens';
@@ -112,8 +113,34 @@ export function SuratKeluarDetailScreen() {
     if (!surat) return;
     setDownloadingDoc(true);
     try {
-      const safeName = `Surat-${surat.no_surat.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
-      await downloadAndSharePdf(`/surat-keluar/${surat.id}/cetak`, safeName);
+      const targetUrl = surat.file_final_url || surat.file_url || '';
+      const cleanUrl = targetUrl.split('?')[0].split('#')[0];
+      const rawExt = cleanUrl.split('.').pop()?.toLowerCase() ?? 'pdf';
+      let ext = 'pdf';
+      let mime = 'application/pdf';
+      if (rawExt === 'doc') {
+        ext = 'doc';
+        mime = 'application/msword';
+      } else if (rawExt === 'docx') {
+        ext = 'docx';
+        mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      } else if (rawExt === 'png') {
+        ext = 'png';
+        mime = 'image/png';
+      } else if (rawExt === 'jpg' || rawExt === 'jpeg') {
+        ext = rawExt;
+        mime = 'image/jpeg';
+      } else if (rawExt && rawExt !== 'pdf' && /^[a-z0-9]{1,8}$/.test(rawExt)) {
+        ext = rawExt;
+        mime = 'application/octet-stream';
+      }
+
+      const safeName = `Surat-${surat.no_surat.replace(/[^a-zA-Z0-9_-]/g, '_')}.${ext}`;
+      if (ext === 'pdf') {
+        await downloadAndSharePdf(`/surat-keluar/${surat.id}/cetak`, safeName);
+      } else {
+        await downloadAndShareFile(`/surat-keluar/${surat.id}/cetak`, safeName, mime);
+      }
     } catch (err: any) {
       Alert.alert(
         'Gagal Mengunduh',
@@ -264,7 +291,17 @@ export function SuratKeluarDetailScreen() {
             {docUrl ? (
               <TouchableOpacity
                 style={styles.openLinkBtn}
-                onPress={() => void Linking.openURL(docUrl)}
+                onPress={() => {
+                  const trimmed = docUrl.trim();
+                  if (!/^https?:\/\//i.test(trimmed)) {
+                    Alert.alert(
+                      'Tautan Tidak Valid',
+                      'URL dokumen harus menggunakan protokol http atau https.'
+                    );
+                    return;
+                  }
+                  void Linking.openURL(trimmed);
+                }}
               >
                 <ExternalLink size={16} color={COLORS.tinta} strokeWidth={2} />
                 <Text style={styles.openLinkBtnText}>Buka Dokumen di Browser</Text>

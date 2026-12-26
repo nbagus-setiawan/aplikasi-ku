@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -256,10 +257,12 @@ export function UksKeuanganScreen() {
 
     setSavingTrx(true);
     try {
+      const now = new Date();
+      const tanggalLokal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       await apiRequest('/uks-keuangan/transaksi', {
         method: 'POST',
         body: {
-          tanggal: new Date().toISOString().slice(0, 10),
+          tanggal: tanggalLokal,
           jenis: trxJenis,
           sumber: trxSumber,
           nama_item: trxItem.trim(),
@@ -487,7 +490,19 @@ export function UksKeuanganScreen() {
           <ActivityIndicator size="large" color={COLORS.hijau800} />
         </View>
       ) : (
-        <ScrollView
+        <FlatList<
+          | { kind: 'transaksi'; item: UksTransaksiItem }
+          | { kind: 'kuota'; item: UksKuotaItem }
+          | { kind: 'pengajuan'; item: UksPengajuanItem }
+        >
+          data={
+            tab === 'transaksi'
+              ? (data?.transaksis ?? []).map((item) => ({ kind: 'transaksi' as const, item }))
+              : tab === 'kuota'
+                ? (data?.kuotas ?? []).map((item) => ({ kind: 'kuota' as const, item }))
+                : (data?.pengajuans ?? []).map((item) => ({ kind: 'pengajuan' as const, item }))
+          }
+          keyExtractor={(row) => `${row.kind}-${row.item.id}`}
           contentContainerStyle={styles.body}
           refreshControl={
             <RefreshControl
@@ -496,63 +511,62 @@ export function UksKeuanganScreen() {
               colors={[COLORS.hijau800]}
             />
           }
-        >
-          {/* Ringkasan Saldo UKS */}
-          <View style={styles.summaryCard}>
-            <Text style={styles.summaryOverline}>KAS UKS BELUM DISETOR</Text>
-            <AnimatedNumber
-              value={data?.ringkasan.belum_diajukan_saldo ?? 0}
-              duration={1000}
-              format={formatRupiah}
-              style={styles.summaryMain}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            />
-            <View style={styles.summaryRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={styles.summarySub}>Masuk: </Text>
-                <AnimatedNumber
-                  value={data?.ringkasan.belum_diajukan_masuk ?? 0}
-                  duration={900}
-                  format={formatRupiah}
-                  style={styles.summarySub}
-                />
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={styles.summarySub}>Keluar: </Text>
-                <AnimatedNumber
-                  value={data?.ringkasan.belum_diajukan_keluar ?? 0}
-                  duration={900}
-                  format={formatRupiah}
-                  style={styles.summarySub}
-                />
-              </View>
-            </View>
-          </View>
-
-          {canManage && tab === 'transaksi' ? (
-            <View style={styles.actionRow}>
-              <TouchableOpacity
-                style={styles.btnPrimary}
-                onPress={() => setJualModal(true)}
-              >
-                <FileText size={16} color={COLORS.putih} />
-                <Text style={styles.btnPrimaryText}>Jual Surat Cepat</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.btnGold}
-                onPress={() => setTrxModal(true)}
-              >
-                <Plus size={16} color={COLORS.emas800} />
-                <Text style={styles.btnGoldText}>Obat / Pengeluaran</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null}
-
-          {tab === 'transaksi' ? (
+          ListHeaderComponent={
             <>
-              {canManage && (data?.ringkasan.belum_diajukan_count ?? 0) > 0 ? (
+              {/* Ringkasan Saldo UKS */}
+              <View style={styles.summaryCard}>
+                <Text style={styles.summaryOverline}>KAS UKS BELUM DISETOR</Text>
+                <AnimatedNumber
+                  value={data?.ringkasan.belum_diajukan_saldo ?? 0}
+                  duration={1000}
+                  format={formatRupiah}
+                  style={styles.summaryMain}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                />
+                <View style={styles.summaryRow}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={styles.summarySub}>Masuk: </Text>
+                    <AnimatedNumber
+                      value={data?.ringkasan.belum_diajukan_masuk ?? 0}
+                      duration={900}
+                      format={formatRupiah}
+                      style={styles.summarySub}
+                    />
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={styles.summarySub}>Keluar: </Text>
+                    <AnimatedNumber
+                      value={data?.ringkasan.belum_diajukan_keluar ?? 0}
+                      duration={900}
+                      format={formatRupiah}
+                      style={styles.summarySub}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {canManage && tab === 'transaksi' ? (
+                <View style={styles.actionRow}>
+                  <TouchableOpacity
+                    style={styles.btnPrimary}
+                    onPress={() => setJualModal(true)}
+                  >
+                    <FileText size={16} color={COLORS.putih} />
+                    <Text style={styles.btnPrimaryText}>Jual Surat Cepat</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.btnGold}
+                    onPress={() => setTrxModal(true)}
+                  >
+                    <Plus size={16} color={COLORS.emas800} />
+                    <Text style={styles.btnGoldText}>Obat / Pengeluaran</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+
+              {tab === 'transaksi' && canManage && (data?.ringkasan.belum_diajukan_count ?? 0) > 0 ? (
                 <TouchableOpacity
                   style={styles.submitBanner}
                   onPress={handleAjukanLaporan}
@@ -566,61 +580,7 @@ export function UksKeuanganScreen() {
                 </TouchableOpacity>
               ) : null}
 
-              {(data?.transaksis ?? []).length === 0 ? (
-                <Text style={styles.emptyText}>Belum ada transaksi UKS bulan ini.</Text>
-              ) : (
-                (data?.transaksis ?? []).map((t) => (
-                  <View key={t.id} style={styles.itemCard}>
-                    <View
-                      style={[
-                        styles.iconCircle,
-                        {
-                          backgroundColor:
-                            t.jenis === 'masuk' ? '#dcfce7' : '#fee2e2',
-                        },
-                      ]}
-                    >
-                      {t.jenis === 'masuk' ? (
-                        <ArrowDownLeft size={17} color="#166534" />
-                      ) : (
-                        <ArrowUpRight size={17} color="#991b1b" />
-                      )}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{t.nama_item}</Text>
-                      <Text style={styles.itemSub}>
-                        {t.tanggal_formatted} • {t.jumlah} {t.satuan} ×{' '}
-                        {formatRp(t.harga_satuan)} ({t.sumber.toUpperCase()})
-                      </Text>
-                      {t.keterangan ? (
-                        <Text style={styles.itemNote}>{t.keterangan}</Text>
-                      ) : null}
-                    </View>
-                    <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                      <Text
-                        style={[
-                          styles.itemAmount,
-                          { color: t.jenis === 'masuk' ? '#166534' : '#991b1b' },
-                        ]}
-                      >
-                        {t.jenis === 'masuk' ? '+' : '-'}
-                        {formatRp(t.total)}
-                      </Text>
-                      {canManage && !t.laporan_keuangan_id ? (
-                        <TouchableOpacity onPress={() => handleDeleteTrx(t)}>
-                          <Trash2 size={14} color={COLORS.bahaya} />
-                        </TouchableOpacity>
-                      ) : null}
-                    </View>
-                  </View>
-                ))
-              )}
-            </>
-          ) : null}
-
-          {tab === 'kuota' ? (
-            <>
-              {canManage ? (
+              {tab === 'kuota' && canManage ? (
                 <TouchableOpacity
                   style={styles.btnBlock}
                   onPress={() => setKuotaModal(true)}
@@ -630,35 +590,7 @@ export function UksKeuanganScreen() {
                 </TouchableOpacity>
               ) : null}
 
-              {(data?.kuotas ?? []).length === 0 ? (
-                <Text style={styles.emptyText}>
-                  Belum ada kuota surat UKS bulan {bulan}/{tahun}.
-                </Text>
-              ) : (
-                (data?.kuotas ?? []).map((k) => (
-                  <View key={k.id} style={styles.itemCard}>
-                    <View style={[styles.iconCircle, { backgroundColor: COLORS.hijau50 }]}>
-                      <FileText size={17} color={COLORS.hijau800} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>
-                        {k.jenis_surat === 'pulang' ? 'Surat Izin Pulang' : 'Surat Sakit UKS'}
-                      </Text>
-                      <Text style={styles.itemSub}>
-                        Kuota: {k.jumlah_awal} • Terjual: {k.terjual} • Sisa:{' '}
-                        {Math.max(0, k.jumlah_awal - k.terjual)}
-                      </Text>
-                    </View>
-                    <Text style={styles.itemAmount}>{formatRp(k.harga_satuan)}</Text>
-                  </View>
-                ))
-              )}
-            </>
-          ) : null}
-
-          {tab === 'pengajuan' ? (
-            <>
-              {canManage ? (
+              {tab === 'pengajuan' && canManage ? (
                 <TouchableOpacity
                   style={styles.btnBlock}
                   onPress={handleAjukanLaporan}
@@ -676,64 +608,143 @@ export function UksKeuanganScreen() {
                   )}
                 </TouchableOpacity>
               ) : null}
-
-              {(data?.pengajuans ?? []).length === 0 ? (
-                <Text style={styles.emptyText}>Belum ada pengajuan laporan keuangan UKS.</Text>
-              ) : (
-                (data?.pengajuans ?? []).map((p) => (
-                  <View key={p.id} style={styles.pengajuanCard}>
-                    <View style={styles.pengajuanTop}>
-                      <Text style={styles.itemTitle}>{p.judul}</Text>
-                      <View
-                        style={[
-                          styles.statusBadge,
-                          p.status === 'disetujui'
-                            ? styles.bgGreen
-                            : p.status === 'ditolak'
-                              ? styles.bgRed
-                              : styles.bgGold,
-                        ]}
-                      >
-                        <Text style={styles.statusText}>{p.status.toUpperCase()}</Text>
-                      </View>
-                    </View>
+            </>
+          }
+          ListEmptyComponent={
+            tab === 'transaksi' ? (
+              <Text style={styles.emptyText}>Belum ada transaksi UKS bulan ini.</Text>
+            ) : tab === 'kuota' ? (
+              <Text style={styles.emptyText}>
+                Belum ada kuota surat UKS bulan {bulan}/{tahun}.
+              </Text>
+            ) : (
+              <Text style={styles.emptyText}>Belum ada pengajuan laporan keuangan UKS.</Text>
+            )
+          }
+          renderItem={({ item: row }) => {
+            if (row.kind === 'transaksi') {
+              const t = row.item;
+              return (
+                <View style={styles.itemCard}>
+                  <View
+                    style={[
+                      styles.iconCircle,
+                      {
+                        backgroundColor:
+                          t.jenis === 'masuk' ? '#dcfce7' : '#fee2e2',
+                      },
+                    ]}
+                  >
+                    {t.jenis === 'masuk' ? (
+                      <ArrowDownLeft size={17} color="#166534" />
+                    ) : (
+                      <ArrowUpRight size={17} color="#991b1b" />
+                    )}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.itemTitle}>{t.nama_item}</Text>
                     <Text style={styles.itemSub}>
-                      Masuk: {formatRp(p.total_pemasukan)} • Keluar:{' '}
-                      {formatRp(p.total_pengeluaran)}
+                      {t.tanggal_formatted} • {t.jumlah} {t.satuan} ×{' '}
+                      {formatRp(t.harga_satuan)} ({t.sumber.toUpperCase()})
                     </Text>
-                    <Text style={styles.saldoSetor}>
-                      Saldo Setor: {formatRp(p.saldo_bersih)}
-                    </Text>
-                    {p.penyetuju_nama ? (
-                      <Text style={styles.itemNote}>
-                        Diproses oleh {p.penyetuju_nama} ({p.disetujui_at})
-                      </Text>
-                    ) : null}
-
-                    {canApprove && p.status === 'menunggu' ? (
-                      <View style={styles.approveRow}>
-                        <TouchableOpacity
-                          style={styles.approveBtn}
-                          onPress={() => handleTinjauLaporan(p, 'disetujui')}
-                        >
-                          <CheckCircle2 size={15} color={COLORS.putih} />
-                          <Text style={styles.approveBtnText}>Setujui & Masuk Kas</Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.rejectBtn}
-                          onPress={() => handleTinjauLaporan(p, 'ditolak')}
-                        >
-                          <XCircle size={15} color={COLORS.bahaya} />
-                          <Text style={styles.rejectBtnText}>Tolak</Text>
-                        </TouchableOpacity>
-                      </View>
+                    {t.keterangan ? (
+                      <Text style={styles.itemNote}>{t.keterangan}</Text>
                     ) : null}
                   </View>
-                ))
-              )}
-            </>
-          ) : null}
-        </ScrollView>
+                  <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                    <Text
+                      style={[
+                        styles.itemAmount,
+                        { color: t.jenis === 'masuk' ? '#166534' : '#991b1b' },
+                      ]}
+                    >
+                      {t.jenis === 'masuk' ? '+' : '-'}
+                      {formatRp(t.total)}
+                    </Text>
+                    {canManage && !t.laporan_keuangan_id ? (
+                      <TouchableOpacity onPress={() => handleDeleteTrx(t)}>
+                        <Trash2 size={14} color={COLORS.bahaya} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            }
+
+            if (row.kind === 'kuota') {
+              const k = row.item;
+              return (
+                <View style={styles.itemCard}>
+                  <View style={[styles.iconCircle, { backgroundColor: COLORS.hijau50 }]}>
+                    <FileText size={17} color={COLORS.hijau800} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.itemTitle}>
+                      {k.jenis_surat === 'pulang' ? 'Surat Izin Pulang' : 'Surat Sakit UKS'}
+                    </Text>
+                    <Text style={styles.itemSub}>
+                      Kuota: {k.jumlah_awal} • Terjual: {k.terjual} • Sisa:{' '}
+                      {Math.max(0, k.jumlah_awal - k.terjual)}
+                    </Text>
+                  </View>
+                  <Text style={styles.itemAmount}>{formatRp(k.harga_satuan)}</Text>
+                </View>
+              );
+            }
+
+            const p = row.item;
+            return (
+              <View style={styles.pengajuanCard}>
+                <View style={styles.pengajuanTop}>
+                  <Text style={styles.itemTitle}>{p.judul}</Text>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      p.status === 'disetujui'
+                        ? styles.bgGreen
+                        : p.status === 'ditolak'
+                          ? styles.bgRed
+                          : styles.bgGold,
+                    ]}
+                  >
+                    <Text style={styles.statusText}>{p.status.toUpperCase()}</Text>
+                  </View>
+                </View>
+                <Text style={styles.itemSub}>
+                  Masuk: {formatRp(p.total_pemasukan)} • Keluar:{' '}
+                  {formatRp(p.total_pengeluaran)}
+                </Text>
+                <Text style={styles.saldoSetor}>
+                  Saldo Setor: {formatRp(p.saldo_bersih)}
+                </Text>
+                {p.penyetuju_nama ? (
+                  <Text style={styles.itemNote}>
+                    Diproses oleh {p.penyetuju_nama} ({p.disetujui_at})
+                  </Text>
+                ) : null}
+
+                {canApprove && p.status === 'menunggu' ? (
+                  <View style={styles.approveRow}>
+                    <TouchableOpacity
+                      style={styles.approveBtn}
+                      onPress={() => handleTinjauLaporan(p, 'disetujui')}
+                    >
+                      <CheckCircle2 size={15} color={COLORS.putih} />
+                      <Text style={styles.approveBtnText}>Setujui & Masuk Kas</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.rejectBtn}
+                      onPress={() => handleTinjauLaporan(p, 'ditolak')}
+                    >
+                      <XCircle size={15} color={COLORS.bahaya} />
+                      <Text style={styles.rejectBtnText}>Tolak</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </View>
+            );
+          }}
+        />
       )}
 
       {/* Modal Jual Surat Cepat */}

@@ -29,6 +29,12 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, apiRequest } from '../services/apiClient';
+import {
+  clearBiometricCredentials,
+  getBiometricCredentials,
+  isBiometricEnabled,
+  saveBiometricCredentials,
+} from '../services/storage';
 import { COLORS, RADIUS, SPACING } from '../theme/tokens';
 import { User } from '../types/api';
 import { PickedPhoto, promptPickPhoto } from '../utils/photoPicker';
@@ -131,6 +137,17 @@ export function ProfilScreen() {
           jabatan_tampil: jabatanTampil.trim() || null,
         },
       });
+
+      const prevEmail = (user?.email ?? '').trim().toLowerCase();
+      const nextEmail = res.user.email.trim().toLowerCase();
+      if (prevEmail !== nextEmail) {
+        const existingCreds = await getBiometricCredentials();
+        if (existingCreds) {
+          await saveBiometricCredentials(res.user.email, existingCreds.password);
+        } else if (await isBiometricEnabled()) {
+          await clearBiometricCredentials();
+        }
+      }
 
       setUser(res.user);
       Alert.alert('Berhasil', res.message);

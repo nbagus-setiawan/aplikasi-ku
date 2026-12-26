@@ -18,7 +18,7 @@ class SuratKeluarRequest extends FormRequest
 
         return [
             'file_surat_asli' => ['nullable'],
-            'file_surat_asli.*' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'file_surat_asli.*' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
             'no_surat_manual' => ['nullable', 'string', 'max:150'],
             'tgl_surat' => [$hasUploadedFile ? 'nullable' : 'required', 'date'],
             'tempat_surat' => ['nullable', 'string', 'max:100'],
@@ -34,10 +34,10 @@ class SuratKeluarRequest extends FormRequest
             'isi' => ['nullable', 'string'],
             'nama_penandatangan' => ['nullable', 'string', 'max:255'],
             'jabatan_penandatangan' => ['nullable', 'string', 'max:255'],
-            'file' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
-            'file_lampiran' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'file' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'file_lampiran' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
             'lampiran_berkas' => ['nullable', 'array'],
-            'lampiran_berkas.*' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+            'lampiran_berkas.*' => ['nullable', 'file', 'extensions:pdf,jpg,jpeg,png,webp,doc,docx', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
             'status' => ['nullable', 'in:draft,final,terkirim'],
             'aksi_simpan' => ['nullable', 'in:draft,cetak,siap_kirim,terbitkan_word'],
             'kode_verifikasi' => [

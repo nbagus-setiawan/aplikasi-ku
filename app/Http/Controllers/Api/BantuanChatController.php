@@ -67,7 +67,7 @@ class BantuanChatController extends Controller
             $isAudioMime = str_starts_with($mime, 'audio/')
                 || in_array($mime, ['video/mp4', 'video/3gpp', 'application/octet-stream'], true);
 
-            if (! in_array($ext, $allowedExt, true) && ! $isAudioMime) {
+            if (! in_array($ext, $allowedExt, true) || ! $isAudioMime) {
                 abort(response()->json([
                     'success' => false,
                     'message' => 'Format audio tidak didukung.',

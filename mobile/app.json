@@ -2,21 +2,16 @@
   "expo": {
     "name": "SAP",
     "slug": "sap-sekretaris-al-falah-putra",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#14532d"
-    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "package": "id.alfalahputra.sap",
-      "versionCode": 9,
+      "versionCode": 10,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#149691",
@@ -69,7 +64,8 @@
           "resizeMode": "contain"
         }
       ],
-      "./.build-plugins/withCmakeJobPool"
+      "./.build-plugins/withCmakeJobPool",
+      "expo-asset"
     ],
     "runtimeVersion": {
       "policy": "appVersion"

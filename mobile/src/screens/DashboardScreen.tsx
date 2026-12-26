@@ -155,10 +155,6 @@ export function DashboardScreen() {
     }, [loadDashboard])
   );
 
-  useEffect(() => {
-    void loadDashboard(false);
-  }, [loadDashboard]);
-
   const unreadCount = Math.max(
     data?.badges.notifikasi_belum_dibaca ?? 0,
     unreadNotifikasi
@@ -622,7 +618,7 @@ export function DashboardScreen() {
                     <AnimatedNumber
                       value={
                         isPetugasUks
-                          ? ((data?.ringkasan as any)?.surat_uks_aktif ?? 0)
+                          ? (data?.badges.surat_uks_aktif ?? 0)
                           : (data?.ringkasan.agenda_mendatang ?? 0)
                       }
                       duration={750}
@@ -751,42 +747,7 @@ export function DashboardScreen() {
                   </Text>
                 </TouchableOpacity>
               </View>
-            ) : (isKetuaBidang || isPetugasUks) ? null : isKetuaUmum ? (
-              <View style={styles.quickBar}>
-                <TouchableOpacity
-                  style={styles.quickActionPrimary}
-                  onPress={() => navigation.navigate('LaporanBulanan')}
-                  activeOpacity={0.85}
-                >
-                  <ClipboardList size={14} color={COLORS.putih} />
-                  <Text style={styles.quickActionPrimaryText} numberOfLines={1}>
-                    Tinjau Laporan
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.quickActionSecondary}
-                  onPress={() => navigation.navigate('UksKeuangan')}
-                  activeOpacity={0.85}
-                >
-                  <Wallet size={14} color={COLORS.hijau800} />
-                  <Text style={styles.quickActionSecondaryText} numberOfLines={1}>
-                    Keuangan UKS
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.quickActionGold}
-                  onPress={() => navigation.navigate('Agenda')}
-                  activeOpacity={0.85}
-                >
-                  <Calendar size={14} color={COLORS.emas800} />
-                  <Text style={styles.quickActionGoldText} numberOfLines={1}>
-                    Agenda
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
+            ) : (isKetuaBidang || isPetugasUks) ? null : (
               <View style={styles.quickBar}>
                 <TouchableOpacity
                   style={styles.quickActionPrimary}
