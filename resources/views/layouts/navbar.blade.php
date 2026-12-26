@@ -130,6 +130,7 @@
                 activeNotif: null,
 
                 async fetchNotif() {
+                    if (document.hidden) return;
                     try {
                         const res = await fetch('{{ route('admin.notifikasi.index') }}');
                         const data = await res.json();

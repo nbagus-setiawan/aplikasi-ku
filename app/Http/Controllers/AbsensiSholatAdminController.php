@@ -346,7 +346,9 @@ class AbsensiSholatAdminController extends Controller
             'keterangan' => $keterangan,
         ]);
 
-        return redirect()->back()->with('success', "Status dan keterangan presensi {$absensi->petugas->nama} berhasil diperbarui.");
+        $namaPetugas = $absensi->petugas?->nama ?? 'Petugas';
+
+        return redirect()->back()->with('success', "Status dan keterangan presensi {$namaPetugas} berhasil diperbarui.");
     }
 
     /**

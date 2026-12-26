@@ -252,12 +252,13 @@ class SantriImportService
 
                 $successCount++;
             } catch (Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gagal impor baris santri', ['baris' => $rowNumber, 'error' => $e->getMessage()]);
                 $failCount++;
                 $failedRows[] = [
                     'baris' => $rowNumber,
                     'nis' => $nis,
                     'nama' => $nama,
-                    'alasan' => 'Gagal menyimpan ke database: ' . $e->getMessage(),
+                    'alasan' => 'Gagal menyimpan data santri. Periksa panjang karakter atau format isian pada baris ini.',
                 ];
             }
         }

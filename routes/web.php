@@ -22,7 +22,6 @@ use App\Http\Controllers\AbsensiSholatAdminController;
 use App\Http\Controllers\AbsensiSholatPublikController;
 use App\Http\Controllers\SuratMasukController;
 use App\Http\Controllers\SuratUksController;
-use App\Http\Controllers\TandaTanganPublikController;
 use App\Http\Controllers\VerifikasiPublikController;
 use Illuminate\Support\Facades\Route;
 
@@ -51,7 +50,7 @@ Route::get('/verifikasi/{kode}', [VerifikasiPublikController::class, 'show'])->m
 
 // Rute Publik Langsung: Form Presensi Korlap Sholat Jamaah (Tanpa Login, diakses via tautan koordinator)
 Route::get('/absensi-sholat', [AbsensiSholatPublikController::class, 'index'])->name('absensi-sholat.index');
-Route::post('/absensi-sholat', [AbsensiSholatPublikController::class, 'store'])->name('absensi-sholat.store');
+Route::post('/absensi-sholat', [AbsensiSholatPublikController::class, 'store'])->middleware('throttle:15,1')->name('absensi-sholat.store');
 
 // Rute Publik: Formulir Daftar Ulang Santri
 Route::get('/daftar-ulang', [DaftarUlangController::class, 'publicForm'])->name('publik.daftar-ulang');
@@ -66,8 +65,8 @@ Route::redirect('/unduh', '/', 301);
 Route::redirect('/export', '/', 301);
 Route::redirect('/download', '/', 301);
 
-// Rute Admin dengan Middleware auth dan Awalan /admin
-Route::middleware('auth')->prefix('admin')->group(function () {
+// Rute Admin dengan Middleware auth + role (cek is_active) dan Awalan /admin
+Route::middleware(['auth', 'role'])->prefix('admin')->group(function () {
     // Dashboard Utama
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -179,17 +178,18 @@ Route::middleware('auth')->prefix('admin')->group(function () {
     Route::get('/laporan/cetak/santri', [\App\Http\Controllers\LaporanController::class, 'cetakSantri'])->name('admin.laporan.cetak.santri');
     Route::get('/laporan/cetak/agenda', [\App\Http\Controllers\LaporanController::class, 'cetakAgenda'])->name('admin.laporan.cetak.agenda');
 
-    // Pengaturan Situs & Lembaga (Fase 1)
-    Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('admin.pengaturan.index');
-    Route::post('/pengaturan', [PengaturanController::class, 'update'])->name('admin.pengaturan.update');
-    Route::post('/pengaturan/backup', [PengaturanController::class, 'backupNow'])->name('admin.pengaturan.backup');
-    Route::get('/pengaturan/backup/download', [PengaturanController::class, 'downloadBackup'])->name('admin.pengaturan.backup.download');
-    Route::post('/pengaturan/restore', [PengaturanController::class, 'restoreBackup'])->name('admin.pengaturan.restore');
+    // Pengaturan Situs, Backup/Restore & Kategori Surat (Khusus Admin Super)
+    Route::middleware('role:admin_super')->group(function () {
+        Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('admin.pengaturan.index');
+        Route::post('/pengaturan', [PengaturanController::class, 'update'])->name('admin.pengaturan.update');
+        Route::post('/pengaturan/backup', [PengaturanController::class, 'backupNow'])->name('admin.pengaturan.backup');
+        Route::get('/pengaturan/backup/download', [PengaturanController::class, 'downloadBackup'])->name('admin.pengaturan.backup.download');
+        Route::post('/pengaturan/restore', [PengaturanController::class, 'restoreBackup'])->name('admin.pengaturan.restore');
 
-    // CRUD Kategori Surat Keluar (Fase 1)
-    Route::post('/kategori-surat', [KategoriSuratController::class, 'store'])->name('admin.kategori-surat.store');
-    Route::put('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'update'])->name('admin.kategori-surat.update');
-    Route::delete('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'destroy'])->name('admin.kategori-surat.destroy');
+        Route::post('/kategori-surat', [KategoriSuratController::class, 'store'])->name('admin.kategori-surat.store');
+        Route::put('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'update'])->name('admin.kategori-surat.update');
+        Route::delete('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'destroy'])->name('admin.kategori-surat.destroy');
+    });
 
     // Notifikasi Panel Sekretaris (Lonceng Navbar Admin)
     Route::get('/notifikasi', [NotifikasiController::class, 'index'])->name('admin.notifikasi.index');

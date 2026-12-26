@@ -456,7 +456,7 @@ class SuratMasukController extends Controller
             $lampiran->delete();
         }
 
-        foreach ([$suratMasuk->file, $suratMasuk->file_surat_asli, $suratMasuk->file_lampiran] as $filePath) {
+        foreach ([$suratMasuk->file, $suratMasuk->file_surat_asli, $suratMasuk->file_lampiran, $suratMasuk->file_final] as $filePath) {
             if ($filePath && Storage::disk('public')->exists($filePath)) {
                 Storage::disk('public')->delete($filePath);
             }

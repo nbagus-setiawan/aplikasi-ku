@@ -64,7 +64,7 @@ class DashboardController extends Controller
         $santriStatusData = [
             'aktif' => $totalSantriAktif,
             'lulus' => Santri::where('status', 'lulus')->count(),
-            'mutasi' => Santri::where('status', 'mutasi')->count(),
+            'pindah' => Santri::where('status', 'pindah')->count(),
             'keluar' => Santri::where('status', 'keluar')->count(),
         ];
         $totalSantriSemua = array_sum($santriStatusData);
@@ -264,7 +264,7 @@ class DashboardController extends Controller
         // Disposisi Surat Masuk
         $disposisiStatusData = [
             'baru' => SuratMasuk::where('status_disposisi', 'baru')->count(),
-            'proses' => SuratMasuk::where('status_disposisi', 'proses')->count(),
+            'diproses' => SuratMasuk::where('status_disposisi', 'diproses')->count(),
             'selesai' => SuratMasuk::where('status_disposisi', 'selesai')->count(),
         ];
 

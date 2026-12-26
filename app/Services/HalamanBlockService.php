@@ -78,8 +78,9 @@ class HalamanBlockService
         // Hapus tag HTML yang berpotensi XSS
         $stripped = strip_tags($value, '<p><br><b><strong><i><em><u><ul><ol><li>');
 
-        // Hapus atribut jahat seperti javascript:, onerror, onload, dll
-        $cleaned = preg_replace('/(javascript:|on\w+=)/i', '', $stripped);
+        // Hapus atribut event handler (on*=) dan pseudo-protocol berbahaya (termasuk spasi/slash)
+        $cleaned = preg_replace('/(?:^|[\s\/])on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/is', '', $stripped);
+        $cleaned = preg_replace('/(?:javascript|vbscript|data)\s*:/i', '', $cleaned);
 
         return trim($cleaned);
     }

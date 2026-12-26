@@ -22,12 +22,12 @@ class Pengaturan extends Model
      */
     public static function get(string $key, ?string $default = null): ?string
     {
-        try {
-            $setting = static::where('key', $key)->first();
-            return $setting ? $setting->value : $default;
-        } catch (Throwable) {
-            return $default;
+        $all = static::getAllKeyValues();
+        if (array_key_exists($key, $all) && $all[$key] !== null) {
+            return $all[$key];
         }
+
+        return $default;
     }
 
     /**
@@ -35,19 +35,24 @@ class Pengaturan extends Model
      */
     public static function set(string $key, ?string $value): self
     {
-        return static::updateOrCreate(
+        $record = static::updateOrCreate(
             ['key' => $key],
             ['value' => $value]
         );
+        \Illuminate\Support\Facades\Cache::forget('pengaturan_all_kv');
+
+        return $record;
     }
 
     /**
-     * Ambil semua pengaturan dalam bentuk array key-value.
+     * Ambil semua pengaturan dalam bentuk array key-value (cached).
      */
     public static function getAllKeyValues(): array
     {
         try {
-            return static::pluck('value', 'key')->toArray();
+            return \Illuminate\Support\Facades\Cache::rememberForever('pengaturan_all_kv', function () {
+                return static::pluck('value', 'key')->toArray();
+            });
         } catch (Throwable) {
             return [];
         }

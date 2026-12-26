@@ -80,16 +80,19 @@ class KasTransaksi extends Model
         $prefix = ($jenis === 'debit') ? 'BKM' : 'BKK';
         $period = $date->format('Ym'); // cth: 202610
 
-        $latest = self::withTrashed()
-            ->where('kode_transaksi', 'like', "{$prefix}-{$period}-%")
-            ->orderByDesc('id')
-            ->value('kode_transaksi');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($prefix, $period) {
+            $latest = self::withTrashed()
+                ->where('kode_transaksi', 'like', "{$prefix}-{$period}-%")
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->value('kode_transaksi');
 
-        $nextNumber = 1;
-        if ($latest && preg_match("/{$prefix}-{$period}-(\d+)/", $latest, $matches)) {
-            $nextNumber = ((int) $matches[1]) + 1;
-        }
+            $nextNumber = 1;
+            if ($latest && preg_match("/{$prefix}-{$period}-(\d+)/", $latest, $matches)) {
+                $nextNumber = ((int) $matches[1]) + 1;
+            }
 
-        return sprintf('%s-%s-%04d', $prefix, $period, $nextNumber);
+            return sprintf('%s-%s-%04d', $prefix, $period, $nextNumber);
+        }, 5);
     }
 }

@@ -192,14 +192,14 @@
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
                     <td class="text-left font-semibold">
-                        <strong>{{ $row->petugas->nama }}</strong>
-                        @if($row->petugas->status === 'nonaktif')
+                        <strong>{{ $row->petugas?->nama ?? 'Petugas Dihapus' }}</strong>
+                        @if($row->petugas?->status === 'nonaktif')
                             <span style="font-size: 7pt; color: #999;">(Nonaktif)</span>
                         @endif
                     </td>
                     <td class="text-center">
-                        <span class="{{ $row->petugas->bagian === 'koordinator' ? 'badge-koordinator' : 'badge-anggota' }}">
-                            {{ ucfirst($row->petugas->bagian) }}
+                        <span class="{{ $row->petugas?->bagian === 'koordinator' ? 'badge-koordinator' : 'badge-anggota' }}">
+                            {{ ucfirst($row->petugas?->bagian ?? '-') }}
                         </span>
                     </td>
                     <td class="text-center">{{ $row->hadir_tepat }}</td>

@@ -217,7 +217,7 @@
                                 <tr class="hover:bg-[#eef7f2]/45 transition-colors">
                                     <td class="py-4 px-5">
                                         <div class="flex items-center gap-3">
-                                            @if ($santri->foto && Storage::disk('public')->exists($santri->foto))
+                                            @if (!empty($santri->foto))
                                                 <img src="{{ asset('storage/' . $santri->foto) }}" alt="{{ $santri->nama }}"
                                                      class="w-10 h-10 rounded-full object-cover border border-[#157347]/30 shadow-2xs shrink-0">
                                             @else
@@ -306,7 +306,7 @@
                         <div class="p-4 space-y-3">
                             <div class="flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
-                                    @if ($santri->foto && Storage::disk('public')->exists($santri->foto))
+                                    @if (!empty($santri->foto))
                                         <img src="{{ asset('storage/' . $santri->foto) }}" alt="{{ $santri->nama }}"
                                              class="w-11 h-11 rounded-full object-cover border border-[#157347]/30 shadow-2xs shrink-0">
                                     @else

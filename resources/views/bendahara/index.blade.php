@@ -1342,7 +1342,13 @@ function bukuKasApp() {
                     'Accept': 'application/json'
                 }
             })
-            .then(res => res.json())
+            .then(async res => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    throw new Error(data.message || 'Gagal menghapus transaksi kas.');
+                }
+                return data;
+            })
             .then(data => {
                 this.modalDeleteOpen = false;
                 this.showToast('success', 'Terhapus', data.message || 'Transaksi berhasil dihapus secara permanen.');
@@ -1359,7 +1365,8 @@ function bukuKasApp() {
             })
             .catch(err => {
                 console.error(err);
-                this.showToast('error', 'Gagal', 'Gagal menghapus transaksi kas.');
+                this.modalDeleteOpen = false;
+                this.showToast('error', 'Gagal', err.message || 'Gagal menghapus transaksi kas.');
             })
             .finally(() => {
                 this.deleting = false;

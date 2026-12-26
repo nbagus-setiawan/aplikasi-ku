@@ -217,7 +217,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.santri.index', ['search' => 'Mutakhorijin']) }}"
+            <a href="{{ route('admin.santri.index', ['q' => 'Mutakhorijin']) }}"
                class="col-span-1 bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 transition-all duration-150 hover:-translate-y-0.5 group"
                style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
                 <div class="flex items-center justify-between gap-2">
@@ -230,7 +230,7 @@
                 </div>
             </a>
 
-            <a href="{{ route('admin.santri.index', ['search' => 'Mahasantri']) }}"
+            <a href="{{ route('admin.santri.index', ['q' => 'Mahasantri']) }}"
                class="col-span-1 bg-white rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-2.5 transition-all duration-150 hover:-translate-y-0.5 group"
                style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);">
                 <div class="flex items-center justify-between gap-2">
@@ -493,7 +493,7 @@
                             <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                             Mutasi
                         </span>
-                        <strong class="font-bold tabular-nums">{{ number_format($santriStatusData['mutasi']) }}</strong>
+                        <strong class="font-bold tabular-nums">{{ number_format($santriStatusData['pindah']) }}</strong>
                     </div>
                     <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-100 text-slate-700">
                         <span class="flex items-center gap-1.5 font-medium">
@@ -744,7 +744,7 @@
                             data: [
                                 {{ $santriStatusData['aktif'] }},
                                 {{ $santriStatusData['lulus'] }},
-                                {{ $santriStatusData['mutasi'] }},
+                                {{ $santriStatusData['pindah'] }},
                                 {{ $santriStatusData['keluar'] }}
                             ],
                             backgroundColor: ['#157347', '#34d399', '#f59e0b', '#94a3b8'],

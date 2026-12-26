@@ -47,11 +47,12 @@ class DaftarUlangController extends Controller
             'kamar' => ['nullable', 'string', 'max:100'],
             'kelas' => ['nullable', 'string', 'max:100'],
             'tahun_masuk' => ['nullable', 'string', 'max:10'],
-            'foto' => ['nullable', 'file', 'extensions:jpeg,png,jpg,webp', 'max:2048'],
+            'foto' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ], [
             'nama.required' => 'Nama lengkap santri wajib diisi.',
             'tanggal_lahir.date' => 'Format tanggal lahir tidak valid.',
-            'foto.extensions' => 'Foto santri harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'foto.image' => 'Foto santri harus berupa gambar yang valid.',
+            'foto.mimes' => 'Foto santri harus berformat JPG, JPEG, PNG, atau WEBP.',
             'foto.max' => 'Ukuran foto santri maksimal 2 MB.',
         ]);
 

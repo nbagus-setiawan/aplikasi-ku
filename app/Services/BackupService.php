@@ -392,6 +392,9 @@ class BackupService
                 DB::statement('PRAGMA foreign_keys = ON;');
             }
         }
+
+        \Illuminate\Support\Facades\Cache::forget('pengaturan_all_kv');
+        \Illuminate\Support\Facades\Cache::forget('sidebar_badges_counts');
     }
 
     /**
@@ -399,6 +402,8 @@ class BackupService
      */
     public function extractSqlFromZip(string $zipPath): string
     {
+        $maxUncompressedBytes = 50 * 1024 * 1024; // Batas 50 MB untuk mencegah zip bomb
+
         // 1. Coba ZipArchive jika ekstensi zip aktif
         if (class_exists(\ZipArchive::class)) {
             $zip = new \ZipArchive();
@@ -406,6 +411,10 @@ class BackupService
                 for ($i = 0; $i < $zip->numFiles; $i++) {
                     $stat = $zip->statIndex($i);
                     if ($stat && str_ends_with(strtolower($stat['name']), '.sql')) {
+                        if (($stat['size'] ?? 0) > $maxUncompressedBytes) {
+                            $zip->close();
+                            throw new \RuntimeException('Ukuran file SQL di dalam arsip melebihi batas maksimal 50 MB.');
+                        }
                         $content = $zip->getFromIndex($i);
                         $zip->close();
                         if ($content !== false) {
@@ -414,6 +423,11 @@ class BackupService
                     }
                 }
                 if ($zip->numFiles === 1) {
+                    $stat = $zip->statIndex(0);
+                    if ($stat && ($stat['size'] ?? 0) > $maxUncompressedBytes) {
+                        $zip->close();
+                        throw new \RuntimeException('Ukuran file di dalam arsip melebihi batas maksimal 50 MB.');
+                    }
                     $content = $zip->getFromIndex(0);
                     $zip->close();
                     if ($content !== false) {

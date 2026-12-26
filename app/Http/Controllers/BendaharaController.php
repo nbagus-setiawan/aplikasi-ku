@@ -142,15 +142,27 @@ class BendaharaController extends Controller
             if (! $filterBulan) {
                 $filterBulan = $bulanTersedia->first()['ym'] ?? Carbon::now()->format('Y-m');
             }
-            $dari = Carbon::createFromFormat('Y-m', $filterBulan)->startOfMonth()->toDateString();
-            $sampai = Carbon::createFromFormat('Y-m', $filterBulan)->endOfMonth()->toDateString();
+            try {
+                $parsed = Carbon::createFromFormat('Y-m', $filterBulan);
+            } catch (\Throwable $e) {
+                $filterBulan = Carbon::now()->format('Y-m');
+                $parsed = Carbon::now();
+            }
+            $dari = $parsed->copy()->startOfMonth()->toDateString();
+            $sampai = $parsed->copy()->endOfMonth()->toDateString();
             $isFiltered = true;
         } elseif ($filterTipe === 'tahun') {
             if (! $filterTahun) {
                 $filterTahun = $tahunTersedia->first()['tahun'] ?? Carbon::now()->format('Y');
             }
-            $dari = Carbon::createFromFormat('Y', $filterTahun)->startOfYear()->toDateString();
-            $sampai = Carbon::createFromFormat('Y', $filterTahun)->endOfYear()->toDateString();
+            try {
+                $parsed = Carbon::createFromFormat('Y', (string) $filterTahun);
+            } catch (\Throwable $e) {
+                $filterTahun = Carbon::now()->format('Y');
+                $parsed = Carbon::now();
+            }
+            $dari = $parsed->copy()->startOfYear()->toDateString();
+            $sampai = $parsed->copy()->endOfYear()->toDateString();
             $isFiltered = true;
         } elseif ($filterTipe === 'kustom' && ($dari || $sampai)) {
             $isFiltered = true;
@@ -623,21 +635,26 @@ class BendaharaController extends Controller
         $q = $request->input('q');
 
         // Tentukan rentang $dari dan $sampai
-        if ($downloadMode === 'rentang_bulan' && $bulanDari && $bulanSampai) {
-            $dari = Carbon::createFromFormat('Y-m', min($bulanDari, $bulanSampai))->startOfMonth()->toDateString();
-            $sampai = Carbon::createFromFormat('Y-m', max($bulanDari, $bulanSampai))->endOfMonth()->toDateString();
-        } elseif (($downloadMode === 'bulan' || $request->has('filter_bulan')) && $bulanTunggal) {
-            $dari = Carbon::createFromFormat('Y-m', $bulanTunggal)->startOfMonth()->toDateString();
-            $sampai = Carbon::createFromFormat('Y-m', $bulanTunggal)->endOfMonth()->toDateString();
-        } elseif (($downloadMode === 'tahun' || $request->has('filter_tahun')) && $tahunPilihan) {
-            $dari = Carbon::createFromFormat('Y', $tahunPilihan)->startOfYear()->toDateString();
-            $sampai = Carbon::createFromFormat('Y', $tahunPilihan)->endOfYear()->toDateString();
-        } elseif ($request->input('periode') === 'bulan-ini') {
-            $dari = Carbon::now()->startOfMonth()->toDateString();
-            $sampai = Carbon::now()->endOfMonth()->toDateString();
-        } elseif ($request->input('periode') === 'tahun-ini') {
-            $dari = Carbon::now()->startOfYear()->toDateString();
-            $sampai = Carbon::now()->endOfYear()->toDateString();
+        try {
+            if ($downloadMode === 'rentang_bulan' && $bulanDari && $bulanSampai) {
+                $dari = Carbon::createFromFormat('Y-m', min($bulanDari, $bulanSampai))->startOfMonth()->toDateString();
+                $sampai = Carbon::createFromFormat('Y-m', max($bulanDari, $bulanSampai))->endOfMonth()->toDateString();
+            } elseif ((in_array($downloadMode, ['bulan', 'satu_bulan'], true) || $request->has('filter_bulan')) && $bulanTunggal) {
+                $dari = Carbon::createFromFormat('Y-m', $bulanTunggal)->startOfMonth()->toDateString();
+                $sampai = Carbon::createFromFormat('Y-m', $bulanTunggal)->endOfMonth()->toDateString();
+            } elseif ((in_array($downloadMode, ['tahun', 'satu_tahun'], true) || $request->has('filter_tahun')) && $tahunPilihan) {
+                $dari = Carbon::createFromFormat('Y', (string) $tahunPilihan)->startOfYear()->toDateString();
+                $sampai = Carbon::createFromFormat('Y', (string) $tahunPilihan)->endOfYear()->toDateString();
+            } elseif ($request->input('periode') === 'bulan-ini') {
+                $dari = Carbon::now()->startOfMonth()->toDateString();
+                $sampai = Carbon::now()->endOfMonth()->toDateString();
+            } elseif ($request->input('periode') === 'tahun-ini') {
+                $dari = Carbon::now()->startOfYear()->toDateString();
+                $sampai = Carbon::now()->endOfYear()->toDateString();
+            }
+        } catch (\Throwable $e) {
+            $dari = null;
+            $sampai = null;
         }
 
         $query = KasTransaksi::with('user')->orderBy('tanggal', 'asc')->orderBy('id', 'asc');

@@ -82,9 +82,9 @@ class Pengumuman extends Model
         // Bersihkan tag berbahaya dan hanya izinkan tag pemformatan aman
         $clean = strip_tags($text, '<b><strong><i><em><u><br><p><ul><ol><li><blockquote><span><div>');
 
-        // Hapus atribut berbahaya (event handlers & javascript pseudo-protocol)
-        $clean = preg_replace('/\s+on[a-z]+\s*=\s*(?:\"[^\"]*\"|\'[^\']*\'|[^\s>]+)/is', '', $clean);
-        $clean = preg_replace('/javascript\s*:/i', '', $clean);
+        // Hapus atribut berbahaya (event handlers & pseudo-protocol berbahaya)
+        $clean = preg_replace('/(?:^|[\s\/])on[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/is', '', $clean);
+        $clean = preg_replace('/(?:javascript|vbscript|data)\s*:/i', '', $clean);
 
         // Terjemahkan format tag khusus [arab]...[/arab]
         $clean = preg_replace('/\[arab\](.*?)\[\/arab\]/is', '<div dir="rtl" class="text-right font-arabic text-[1.08rem] sm:text-[1.12rem] leading-relaxed my-2 text-slate-900">$1</div>', $clean);

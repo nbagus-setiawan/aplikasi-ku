@@ -10,6 +10,7 @@
             'surat-keluar' => route('admin.laporan.cetak.surat-keluar', request()->query()),
             'santri' => route('admin.laporan.cetak.santri', request()->query()),
             'agenda' => route('admin.laporan.cetak.agenda', request()->query()),
+            default => route('admin.laporan.cetak.surat-masuk', request()->query()),
         };
     @endphp
 
@@ -215,8 +216,9 @@
                             <select name="status" @change="applyLive()" class="w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white text-sm focus:ring-[#157347] focus:border-[#157347]">
                                 <option value="">Semua Status</option>
                                 <option value="aktif" {{ request('status') === 'aktif' ? 'selected' : '' }}>Aktif</option>
-                                <option value="alumni" {{ request('status') === 'alumni' ? 'selected' : '' }}>Alumni</option>
-                                <option value="berhenti" {{ request('status') === 'berhenti' ? 'selected' : '' }}>Berhenti</option>
+                                <option value="lulus" {{ request('status') === 'lulus' ? 'selected' : '' }}>Lulus</option>
+                                <option value="pindah" {{ request('status') === 'pindah' ? 'selected' : '' }}>Pindah</option>
+                                <option value="keluar" {{ request('status') === 'keluar' ? 'selected' : '' }}>Keluar</option>
                             </select>
                         </div>
                         <div class="md:col-span-4">

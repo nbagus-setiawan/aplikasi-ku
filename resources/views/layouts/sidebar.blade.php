@@ -1,11 +1,19 @@
 @php
-    $badgeSuratMasukBaru = \App\Models\SuratMasuk::where('status_disposisi', 'baru')->count();
-    $badgeAgendaMendatang = \App\Models\Agenda::whereDate('mulai', '>=', now()->toDateString())
-        ->whereDate('mulai', '<=', now()->addDays(2)->toDateString())
-        ->where('status', 'terjadwal')
-        ->count();
-    $badgeUksAktif = \App\Models\SuratUks::where('status', 'terjual')->count();
-    $badgeDaftarUlang = \App\Models\DaftarUlang::count();
+    $sidebarBadges = \Illuminate\Support\Facades\Cache::remember('sidebar_badges_counts', 60, function () {
+        return [
+            'surat_masuk_baru' => \App\Models\SuratMasuk::where('status_disposisi', 'baru')->count(),
+            'agenda_mendatang' => \App\Models\Agenda::whereDate('mulai', '>=', now()->toDateString())
+                ->whereDate('mulai', '<=', now()->addDays(2)->toDateString())
+                ->whereIn('status', ['rencana', 'berjalan'])
+                ->count(),
+            'uks_aktif' => \App\Models\SuratUks::where('status', 'terjual')->count(),
+            'daftar_ulang' => \App\Models\DaftarUlang::count(),
+        ];
+    });
+    $badgeSuratMasukBaru = $sidebarBadges['surat_masuk_baru'];
+    $badgeAgendaMendatang = $sidebarBadges['agenda_mendatang'];
+    $badgeUksAktif = $sidebarBadges['uks_aktif'];
+    $badgeDaftarUlang = $sidebarBadges['daftar_ulang'];
 
     $isPersuratan = request()->routeIs('admin.surat-masuk.*', 'admin.surat-keluar.*', 'admin.surat-uks.*');
     $isKesantrian = request()->routeIs('admin.santri.*', 'admin.pengurus.*', 'admin.daftar-ulang.*');
