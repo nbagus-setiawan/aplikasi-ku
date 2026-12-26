@@ -344,7 +344,7 @@
                             </div>
                             <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50/70 p-2.5 rounded-lg">
                                 <div><span class="text-slate-400">Kelas:</span> <span class="font-semibold text-slate-700">{{ $du->kelas ?: '-' }}</span></div>
-                                <div><span class="text-slate-400">Kamar:</span> <span class="font-semibold text-slate-700">{{ $du->kamar ?: '-' }}</span></div>
+                                <div><span class="text-slate-400">Asrama:</span> <span class="font-semibold text-slate-700">{{ $du->kamar ?: '-' }}</span></div>
                                 <div><span class="text-slate-400">Wali:</span> <span class="font-semibold text-slate-700">{{ $du->nama_wali ?: '-' }}</span></div>
                                 <div><span class="text-slate-400">HP:</span> <span class="font-semibold text-slate-700 tabular-nums">{{ $du->hp_wali ?: '-' }}</span></div>
                             </div>
@@ -380,7 +380,7 @@
         <div x-show="modalOpen" x-cloak
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]"
              @keydown.escape.window="modalOpen = false">
-            <div class="bg-white rounded-xl border border-slate-100 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+            <div class="bg-white rounded-xl border border-slate-100 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden"
                  style="box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); border-top: 3px solid #157347;"
                  @click.outside="modalOpen = false">
 
@@ -407,14 +407,14 @@
                                    placeholder="Ketik nama santri atau NIS untuk mencari..."
                                    class="flex-1 text-xs rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                             <button type="button" @click="fetchSantri()"
-                                    class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer">
+                                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition shrink-0 whitespace-nowrap cursor-pointer">
                                 Cari
                             </button>
                         </div>
 
                         <div x-show="loadingSantri" class="text-xs text-[#157347] font-medium py-2">Mencari data santri...</div>
 
-                        <div x-show="!loadingSantri" class="max-h-44 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
+                        <div x-show="!loadingSantri" class="max-h-40 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
                             <template x-for="s in santriResults" :key="s.id">
                                 <button type="button" @click="selectedSantri = s"
                                         :class="selectedSantri && selectedSantri.id === s.id ? 'bg-[#eef7f2] ring-1 ring-inset ring-[#157347]' : 'bg-white hover:bg-slate-50'"
@@ -424,12 +424,12 @@
                                         <div class="text-[11px] text-slate-500 tabular-nums">
                                             NIS: <span class="font-mono" x-text="s.nis || '-'"></span>
                                             &bull; Kelas: <span x-text="s.kelas || '-'"></span>
-                                            &bull; Kamar: <span x-text="s.kamar || '-'"></span>
+                                            &bull; Asrama: <span x-text="s.kamar || '-'"></span>
                                         </div>
                                     </div>
                                     <div class="flex items-center gap-1.5 shrink-0">
                                         <span x-show="s.cocok_nis" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#eef7f2] text-[#0f5132] border border-emerald-200">Cocok NIS</span>
-                                        <span x-show="selectedSantri && selectedSantri.id === s.id" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#157347] text-white">Dipilih</span>
+                                        <span x-show="selectedSantri && selectedSantri.id === s.id" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#157347] text-white">Dipilih</span>
                                     </div>
                                 </button>
                             </template>
@@ -442,23 +442,25 @@
                     <!-- Perbandingan Data Lama vs Data Baru -->
                     <div x-show="selectedSantri" class="space-y-2.5">
                         <label class="block text-xs font-bold text-slate-700">2. Perbandingan Data Lama vs Data Baru</label>
-                        <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="border border-slate-200 rounded-xl overflow-x-auto">
                             <table class="min-w-full divide-y divide-slate-200 text-xs">
                                 <thead class="bg-slate-50 text-slate-600">
                                     <tr>
-                                        <th class="px-3 py-2 text-left font-bold">Kolom Data</th>
-                                        <th class="px-3 py-2 text-left font-bold">Data Lama (Database)</th>
-                                        <th class="px-3 py-2 text-left font-bold">Data Baru (Pengajuan)</th>
+                                        <th class="px-3.5 py-2.5 text-left font-bold whitespace-nowrap w-32">Kolom Data</th>
+                                        <th class="px-3.5 py-2.5 text-left font-bold">Data Lama (Database)</th>
+                                        <th class="px-3.5 py-2.5 text-left font-bold">Data Baru (Pengajuan)</th>
+                                        <th class="px-3.5 py-2.5 text-right font-bold whitespace-nowrap w-20">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100 bg-white">
                                     <template x-for="row in compareRows()" :key="row.key">
                                         <tr :class="row.berubah ? 'bg-[#eef7f2]/70' : ''">
-                                            <td class="px-3 py-2 font-semibold text-slate-700" x-text="row.label"></td>
-                                            <td class="px-3 py-2 text-slate-500" x-text="row.lama || '-'"></td>
-                                            <td class="px-3 py-2 font-semibold" :class="row.berubah ? 'text-[#0f5132]' : 'text-slate-700'">
-                                                <span x-text="row.baru"></span>
-                                                <span x-show="row.berubah" class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-[#0f5132]">Berubah</span>
+                                            <td class="px-3.5 py-2.5 font-semibold text-slate-700 whitespace-nowrap align-top" x-text="row.label"></td>
+                                            <td class="px-3.5 py-2.5 text-slate-500 align-top" x-text="row.lama || '-'"></td>
+                                            <td class="px-3.5 py-2.5 font-semibold align-top" :class="row.berubah ? 'text-[#0f5132]' : 'text-slate-700'" x-text="row.baru"></td>
+                                            <td class="px-3.5 py-2.5 text-right whitespace-nowrap align-top">
+                                                <span x-show="row.berubah" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-[#0f5132]">Berubah</span>
+                                                <span x-show="!row.berubah" class="inline-block px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-500">Sama</span>
                                             </td>
                                         </tr>
                                     </template>
@@ -476,18 +478,18 @@
                 <!-- Footer Modal -->
                 <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <span class="text-[11px] text-slate-500">Data santri terpilih akan diperbarui dan antrean ini langsung dihapus.</span>
-                    <form :action="pengajuan ? pengajuan.terapkan_url : '#'" method="POST" @submit="submitting = true" class="flex items-center gap-2 justify-end">
+                    <form :action="pengajuan ? pengajuan.terapkan_url : '#'" method="POST" @submit="submitting = true" class="flex items-center gap-2.5 justify-end shrink-0">
                         @csrf
                         <input type="hidden" name="santri_id" :value="selectedSantri ? selectedSantri.id : ''">
                         <button type="button" @click="modalOpen = false"
-                                class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer">
+                                class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition whitespace-nowrap cursor-pointer">
                             Batal
                         </button>
                         <button type="submit"
                                 :disabled="!selectedSantri || submitting"
                                 :class="selectedSantri && !submitting ? 'bg-[#157347] hover:bg-[#115e3a] text-white cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'"
-                                class="px-4 py-2 font-semibold text-xs rounded-xl shadow-sm transition">
-                            <span x-text="submitting ? 'Memproses...' : 'Terapkan & Hapus dari Antrean'"></span>
+                                class="px-4 py-2 font-semibold text-xs rounded-xl shadow-sm transition whitespace-nowrap">
+                            <span x-text="submitting ? 'Memproses...' : 'Terapkan Pembaruan'"></span>
                         </button>
                     </form>
                 </div>
