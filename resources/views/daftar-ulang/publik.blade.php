@@ -20,10 +20,19 @@
     <!-- Hero Header Berwibawa -->
     <header class="relative overflow-hidden text-white pt-7 pb-16 sm:pt-10 sm:pb-20"
             style="background: linear-gradient(110deg, #0f5132 0%, #157347 55%, #198754 100%);">
-        <!-- Aksen Cincin Geometris Emas Halus -->
-        <div class="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full border border-[#f2c14e]/20"></div>
-        <div class="pointer-events-none absolute -top-10 -right-6 w-48 h-48 rounded-full border border-[#f2c14e]/15"></div>
-        <div class="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full border border-[#f2c14e]/15"></div>
+        <!-- Ornamen Geometris Islami Emas (Sudut Kiri & Kanan) -->
+        <svg class="pointer-events-none absolute top-0 left-0 w-44 h-44 sm:w-56 sm:h-56 text-[#f2c14e]/35" viewBox="0 0 200 200" fill="none">
+            <circle cx="0" cy="120" r="85" stroke="currentColor" stroke-width="1.2" />
+            <circle cx="0" cy="120" r="62" stroke="currentColor" stroke-width="1" />
+            <path d="M0 24 L48 72 L0 120 M0 48 L24 72 L0 96 M28 0 L76 48 L28 96 M56 0 L104 48 L56 96" stroke="currentColor" stroke-width="1.2" />
+            <rect x="-20" y="30" width="76" height="76" transform="rotate(45 18 68)" stroke="currentColor" stroke-width="1.1" />
+        </svg>
+        <svg class="pointer-events-none absolute top-0 right-0 w-48 h-48 sm:w-64 sm:h-64 text-[#f2c14e]/35" viewBox="0 0 220 220" fill="none">
+            <circle cx="220" cy="130" r="95" stroke="currentColor" stroke-width="1.2" />
+            <circle cx="220" cy="130" r="70" stroke="currentColor" stroke-width="1" />
+            <path d="M220 20 L168 72 L220 124 M192 0 L140 52 L192 104 M164 0 L112 52 L164 104" stroke="currentColor" stroke-width="1.2" />
+            <rect x="135" y="18" width="78" height="78" transform="rotate(45 174 57)" stroke="currentColor" stroke-width="1.1" />
+        </svg>
 
         <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-4 sm:gap-5">
