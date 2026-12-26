@@ -39,34 +39,32 @@
     </div>
 
     <!-- HEADER & AKSI UTAMA (RESPONSIF MOBILE & DESKTOP) -->
-    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-4">
-        <div class="flex items-center gap-3">
-            <span class="p-2 sm:p-2.5 rounded-xl bg-emerald-100 text-emerald-800 shrink-0">
-                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-            </span>
-            <div class="min-w-0">
-                <h1 class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight truncate">Buku Kas Bendahara</h1>
-                <p class="text-xs sm:text-sm text-slate-500 font-medium truncate">
-                    <span>Periode aktif: </span>
-                    <strong class="text-emerald-700" x-text="cards.periode_label || '{{ $labelPeriode }}'">{{ $labelPeriode }}</strong>
-                </p>
+    <div class="space-y-3.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+            <div class="flex items-center gap-2 text-xs font-medium text-slate-400 mb-1">
+                <span>Bendahara</span>
+                <span>/</span>
+                <span class="text-[#157347] font-semibold">Buku Kas Umum</span>
             </div>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight truncate">Buku Kas Bendahara</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1 truncate">
+                <span>Periode aktif: </span>
+                <strong class="text-[#157347] font-semibold" x-text="cards.periode_label || '{{ $labelPeriode }}'">{{ $labelPeriode }}</strong>
+            </p>
         </div>
 
         <!-- Tombol Aksi Kas & Pop-up Unduh Laporan -->
         <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 pt-1 sm:pt-0">
             <button @click="openDebitModal()"
                     type="button"
-                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-xs transition transform active:scale-95">
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-xl bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs sm:text-sm shadow-sm transition transform active:scale-95">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                 <span>Catat Debit</span>
             </button>
 
             <button @click="openKreditModal()"
                     type="button"
-                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-xs transition transform active:scale-95">
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition transform active:scale-95">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 12H4"/></svg>
                 <span>Catat Kredit</span>
             </button>
@@ -74,9 +72,9 @@
             <!-- Tombol Buka Pop-up Unduh Laporan PDF -->
             <button @click="modalDownloadOpen = true"
                     type="button"
-                    class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-xs transition transform active:scale-95"
+                    class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm shadow-xs transition transform active:scale-95"
                     title="Pilih periode dan unduh laporan kas PDF">
-                <svg class="w-4 h-4 text-blue-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-[#157347] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
                 <span>Unduh Laporan PDF</span>
@@ -84,106 +82,80 @@
         </div>
     </div>
 
-    <!-- TAB NAVIGASI SUB-MODUL BENDAHARA (3 TAB LENGKAP - SMOOTH TOUCH SCROLL) -->
-    <div class="overflow-x-auto whitespace-nowrap border-b border-slate-200 -mx-4 px-4 sm:mx-0 sm:px-0" style="scrollbar-width: none; -ms-overflow-style: none;">
-        <div class="flex items-center gap-1 sm:gap-2 min-w-max">
-            <a href="{{ route('admin.bendahara.index') }}"
-               class="px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-bold text-emerald-800 border-b-2 border-emerald-600 flex items-center gap-2 whitespace-nowrap shrink-0">
-                <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>Buku Kas Umum</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Aktif</span>
-            </a>
-
-            <a href="{{ route('admin.bendahara.laba-rugi') }}"
-               class="px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-bold text-slate-600 hover:text-emerald-700 border-b-2 border-transparent hover:border-slate-300 transition flex items-center gap-2 whitespace-nowrap shrink-0">
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                <span>Laporan Laba Rugi</span>
-            </a>
-
-            <a href="{{ route('admin.bendahara.neraca') }}"
-               class="px-3.5 sm:px-4 py-3 text-xs sm:text-sm font-bold text-slate-600 hover:text-emerald-700 border-b-2 border-transparent hover:border-slate-300 transition flex items-center gap-2 whitespace-nowrap shrink-0">
-                <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
-                <span>Laporan Neraca</span>
-            </a>
-        </div>
-    </div>
-
     <!-- 4 KARTU RINGKASAN AKUNTANSI (DINAMIS TERUPDATE VIA AJAX) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <!-- 1. Saldo Kas Riil -->
-        <div class="col-span-2 sm:col-span-1 lg:col-span-1 bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 text-white p-4 sm:p-5 rounded-2xl shadow-sm border border-emerald-700/80 flex flex-col justify-between relative overflow-hidden">
-            <div class="absolute -right-8 -bottom-8 w-28 h-28 bg-emerald-500/10 rounded-full blur-xl pointer-events-none"></div>
-            <div class="relative z-10 flex items-center justify-between">
-                <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-200">Saldo Kas Riil</span>
-                <span class="p-1.5 sm:p-2 rounded-xl bg-emerald-700/80 text-emerald-200 border border-emerald-600/50 shadow-xs">
+        <div class="col-span-2 sm:col-span-1 lg:col-span-1 bg-white p-4 sm:p-5 rounded-xl border border-slate-100 flex flex-col justify-between" style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Saldo Kas Riil</span>
+                <span class="p-2 rounded-xl bg-emerald-50 text-[#157347]">
                     <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                 </span>
             </div>
-            <div class="relative z-10 mt-2.5 sm:mt-3">
-                <div class="text-xl sm:text-2xl font-black tracking-tight truncate"
-                     :class="(cards.saldo_kas_raw !== undefined ? cards.saldo_kas_raw < 0 : {{ $saldoKasKeseluruhan < 0 ? 'true' : 'false' }}) ? 'text-rose-300' : 'text-white'"
+            <div class="mt-2.5 sm:mt-3">
+                <div class="text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight truncate"
+                     :class="(cards.saldo_kas_raw !== undefined ? cards.saldo_kas_raw < 0 : {{ $saldoKasKeseluruhan < 0 ? 'true' : 'false' }}) ? 'text-rose-600' : 'text-slate-800'"
                      x-text="cards.saldo_kas || 'Rp {{ number_format($saldoKasKeseluruhan, 0, ',', '.') }}'">
                     Rp {{ number_format($saldoKasKeseluruhan, 0, ',', '.') }}
                 </div>
-                <p class="text-[10px] sm:text-[11px] text-emerald-200/80 mt-0.5 font-medium">Sisa saldo kas berjalan</p>
+                <p class="text-[11px] text-slate-400 mt-1 font-medium">Sisa saldo kas berjalan</p>
             </div>
         </div>
 
         <!-- 2. Total Penerimaan (Debit) -->
-        <div class="col-span-1 bg-gradient-to-br from-emerald-50 via-teal-50/60 to-emerald-100/40 p-3.5 sm:p-5 rounded-2xl shadow-xs border-2 border-emerald-200/90 hover:border-emerald-300 transition flex flex-col justify-between">
+        <div class="col-span-1 bg-white p-4 sm:p-5 rounded-xl border border-slate-100 flex flex-col justify-between" style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
             <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wide text-emerald-900 leading-tight">Penerimaan (Debit)</span>
-                <span class="p-1.5 sm:p-2 rounded-xl bg-emerald-600 text-white shadow-xs shrink-0">
+                <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 leading-tight">Penerimaan (Debit)</span>
+                <span class="p-2 rounded-xl bg-emerald-50 text-[#157347] shrink-0">
                     <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 11l5-5m0 0l5 5m-5-5v12"/></svg>
                 </span>
             </div>
             <div class="mt-2 sm:mt-3">
-                <div class="text-base sm:text-xl lg:text-2xl font-black text-emerald-700 tracking-tight truncate"
+                <div class="text-base sm:text-xl lg:text-2xl font-bold font-mono tabular-nums text-[#157347] tracking-tight truncate"
                      x-text="cards.total_debit || 'Rp {{ number_format($totalDebitFiltered, 0, ',', '.') }}'">
                     Rp {{ number_format($totalDebitFiltered, 0, ',', '.') }}
                 </div>
-                <p class="text-[10px] sm:text-[11px] text-emerald-800/80 mt-0.5 font-semibold truncate">Kas masuk periode ini</p>
+                <p class="text-[11px] text-slate-400 mt-1 font-medium truncate">Kas masuk periode ini</p>
             </div>
         </div>
 
         <!-- 3. Total Pengeluaran (Kredit) -->
-        <div class="col-span-1 bg-gradient-to-br from-rose-50 via-red-50/60 to-rose-100/40 p-3.5 sm:p-5 rounded-2xl shadow-xs border-2 border-rose-200/90 hover:border-rose-300 transition flex flex-col justify-between">
+        <div class="col-span-1 bg-white p-4 sm:p-5 rounded-xl border border-slate-100 flex flex-col justify-between" style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #e11d48;">
             <div class="flex items-center justify-between gap-1">
-                <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wide text-rose-900 leading-tight">Pengeluaran (Kredit)</span>
-                <span class="p-1.5 sm:p-2 rounded-xl bg-rose-600 text-white shadow-xs shrink-0">
+                <span class="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 leading-tight">Pengeluaran (Kredit)</span>
+                <span class="p-2 rounded-xl bg-rose-50 text-rose-600 shrink-0">
                     <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 13l-5 5m0 0l-5-5m5 5V6"/></svg>
                 </span>
             </div>
             <div class="mt-2 sm:mt-3">
-                <div class="text-base sm:text-xl lg:text-2xl font-black text-rose-700 tracking-tight truncate"
+                <div class="text-base sm:text-xl lg:text-2xl font-bold font-mono tabular-nums text-rose-600 tracking-tight truncate"
                      x-text="cards.total_kredit || 'Rp {{ number_format($totalKreditFiltered, 0, ',', '.') }}'">
                     Rp {{ number_format($totalKreditFiltered, 0, ',', '.') }}
                 </div>
-                <p class="text-[10px] sm:text-[11px] text-rose-800/80 mt-0.5 font-semibold truncate">Kas keluar periode ini</p>
+                <p class="text-[11px] text-slate-400 mt-1 font-medium truncate">Kas keluar periode ini</p>
             </div>
         </div>
 
         <!-- 4. Surplus / Defisit -->
-        <div class="col-span-2 sm:col-span-1 lg:col-span-1 p-3.5 sm:p-5 rounded-2xl shadow-xs border-2 transition flex flex-col justify-between"
-             :class="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'bg-gradient-to-br from-blue-50 via-indigo-50/60 to-sky-100/40 border-blue-200/90' : 'bg-gradient-to-br from-amber-50 via-orange-50/60 to-amber-100/40 border-amber-200/90'">
+        <div class="col-span-2 sm:col-span-1 lg:col-span-1 bg-white p-4 sm:p-5 rounded-xl border border-slate-100 flex flex-col justify-between"
+             style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);"
+             :style="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #0284c7;' : 'box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #d97706;'">
             <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider"
-                      :class="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'text-blue-900' : 'text-amber-900'">
+                <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">
                     Surplus / (Defisit)
                 </span>
-                <span class="p-1.5 sm:p-2 rounded-xl shadow-xs shrink-0"
-                      :class="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'bg-blue-600 text-white' : 'bg-amber-600 text-white'">
+                <span class="p-2 rounded-xl shrink-0"
+                      :class="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'bg-sky-50 text-sky-600' : 'bg-amber-50 text-amber-600'">
                     <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                 </span>
             </div>
             <div class="mt-2 sm:mt-3">
-                <div class="text-base sm:text-xl lg:text-2xl font-black tracking-tight truncate"
-                     :class="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'text-blue-700' : 'text-amber-700'"
+                <div class="text-base sm:text-xl lg:text-2xl font-bold font-mono tabular-nums tracking-tight truncate"
+                     :class="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'text-sky-700' : 'text-amber-700'"
                      x-text="cards.surplus_defisit || '{{ $surplusDefisitFiltered >= 0 ? '+' : '' }}Rp {{ number_format($surplusDefisitFiltered, 0, ',', '.') }}'">
                     {{ $surplusDefisitFiltered >= 0 ? '+' : '' }}Rp {{ number_format($surplusDefisitFiltered, 0, ',', '.') }}
                 </div>
-                <p class="text-[10px] sm:text-[11px] mt-0.5 font-semibold"
-                   :class="(cards.is_surplus !== undefined ? cards.is_surplus : {{ $surplusDefisitFiltered >= 0 ? 'true' : 'false' }}) ? 'text-blue-800/80' : 'text-amber-800/80'"
+                <p class="text-[11px] text-slate-400 mt-1 font-medium tabular-nums"
                    x-text="(cards.total_count !== undefined ? cards.total_count : {{ $totalCountFiltered }}) + ' transaksi periode ini'">
                     {{ $totalCountFiltered }} transaksi periode ini
                 </p>
@@ -192,41 +164,41 @@
     </div>
 
     <!-- 3 JENIS FILTER BERDASARKAN DATA TERCATAT (AJAX SEAMLESS TANPA RELOAD) -->
-    <div class="bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3.5">
+    <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-100 space-y-3.5" style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
         <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 gap-2">
             <div class="flex items-center gap-2 min-w-0">
-                <span class="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 shrink-0">
+                <span class="p-1.5 rounded-lg bg-emerald-50 text-[#157347] shrink-0">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
                 </span>
-                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider truncate">Filter Riwayat Kas</span>
+                <span class="text-xs font-bold text-slate-700 uppercase tracking-wider truncate">Filter Riwayat Kas</span>
             </div>
             
             <button @click="resetFilter()"
                     type="button"
-                    class="text-xs text-rose-600 font-bold hover:underline flex items-center gap-1 shrink-0">
+                    class="text-xs text-rose-600 font-semibold hover:underline flex items-center gap-1 shrink-0">
                 <span>Reset Filter</span>
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
 
         <!-- 3 Tab Mode Filter: 1. Semua Data | 2. Bulan Tercatat | 3. Tahun Tercatat -->
-        <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-xl max-w-lg">
+        <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100/80 rounded-xl max-w-lg border border-slate-200/70">
             <button type="button"
                     @click="setFilterTipe('semua')"
-                    class="py-2 text-xs font-bold rounded-lg transition text-center"
-                    :class="filter.tipe === 'semua' ? 'bg-white text-emerald-800 shadow-xs ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900'">
+                    class="py-2 text-xs font-semibold rounded-lg transition text-center"
+                    :class="filter.tipe === 'semua' ? 'bg-white text-[#157347] shadow-xs' : 'text-slate-600 hover:text-slate-900'">
                 Semua Data
             </button>
             <button type="button"
                     @click="setFilterTipe('bulan')"
-                    class="py-2 text-xs font-bold rounded-lg transition text-center"
-                    :class="filter.tipe === 'bulan' ? 'bg-white text-emerald-800 shadow-xs ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900'">
+                    class="py-2 text-xs font-semibold rounded-lg transition text-center"
+                    :class="filter.tipe === 'bulan' ? 'bg-white text-[#157347] shadow-xs' : 'text-slate-600 hover:text-slate-900'">
                 Bulan Tercatat
             </button>
             <button type="button"
                     @click="setFilterTipe('tahun')"
-                    class="py-2 text-xs font-bold rounded-lg transition text-center"
-                    :class="filter.tipe === 'tahun' ? 'bg-white text-emerald-800 shadow-xs ring-1 ring-slate-200' : 'text-slate-600 hover:text-slate-900'">
+                    class="py-2 text-xs font-semibold rounded-lg transition text-center"
+                    :class="filter.tipe === 'tahun' ? 'bg-white text-[#157347] shadow-xs' : 'text-slate-600 hover:text-slate-900'">
                 Tahun Tercatat
             </button>
         </div>
@@ -235,12 +207,12 @@
         <div class="grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-end">
             <!-- Pilihan Bulan Tercatat (Hanya Tampil Jika Mode Bulan) -->
             <div x-show="filter.tipe === 'bulan'" class="col-span-2 sm:col-span-1 lg:col-span-4">
-                <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase mb-1">
+                <label class="block text-[11px] sm:text-xs font-semibold text-slate-600 uppercase mb-1">
                     Pilih Bulan (Awal s.d Akhir Tercatat)
                 </label>
                 <select x-model="filter.bulan"
                         @change="applyFilter()"
-                        class="w-full text-xs sm:text-sm rounded-xl border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-emerald-500 focus:ring-emerald-500">
+                        class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     @forelse($bulanTersedia as $b)
                         <option value="{{ $b['ym'] }}" {{ $filterBulan === $b['ym'] ? 'selected' : '' }}>
                             {{ $b['label'] }} ({{ $b['total'] }} data)
@@ -253,12 +225,12 @@
 
             <!-- Pilihan Tahun Tercatat (Hanya Tampil Jika Mode Tahun) -->
             <div x-show="filter.tipe === 'tahun'" class="col-span-2 sm:col-span-1 lg:col-span-4" style="display: none;">
-                <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase mb-1">
+                <label class="block text-[11px] sm:text-xs font-semibold text-slate-600 uppercase mb-1">
                     Pilih Tahun (Rentang Riil)
                 </label>
                 <select x-model="filter.tahun"
                         @change="applyFilter()"
-                        class="w-full text-xs sm:text-sm rounded-xl border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-emerald-500 focus:ring-emerald-500">
+                        class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     @forelse($tahunTersedia as $t)
                         <option value="{{ $t['tahun'] }}" {{ $filterTahun === $t['tahun'] ? 'selected' : '' }}>
                             {{ $t['label'] }} ({{ $t['total'] }} data)
@@ -271,12 +243,12 @@
 
             <!-- Filter Jenis Akun (Semua / Debit / Kredit) -->
             <div class="col-span-1 lg:col-span-2">
-                <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase mb-1">
+                <label class="block text-[11px] sm:text-xs font-semibold text-slate-600 uppercase mb-1">
                     Jenis Akun
                 </label>
                 <select x-model="filter.jenis"
                         @change="applyFilter()"
-                        class="w-full text-xs sm:text-sm rounded-xl border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-emerald-500 focus:ring-emerald-500">
+                        class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     <option value="">Semua Jenis</option>
                     <option value="debit">Debit (Penerimaan)</option>
                     <option value="kredit">Kredit (Pengeluaran)</option>
@@ -285,12 +257,12 @@
 
             <!-- Filter Pos Akun / Kategori -->
             <div class="col-span-1 lg:col-span-3">
-                <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase mb-1">
+                <label class="block text-[11px] sm:text-xs font-semibold text-slate-600 uppercase mb-1">
                     Pos Akun
                 </label>
                 <select x-model="filter.kategori"
                         @change="applyFilter()"
-                        class="w-full text-xs sm:text-sm rounded-xl border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-emerald-500 focus:ring-emerald-500">
+                        class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     <option value="">Semua Pos Akun</option>
                     @foreach($kategoriList as $kat)
                         <option value="{{ $kat }}">{{ $kat }}</option>
@@ -300,7 +272,7 @@
 
             <!-- Pencarian Kata Kunci (Debounced Search) -->
             <div class="col-span-2 lg:col-span-3">
-                <label class="block text-[11px] sm:text-xs font-bold text-slate-700 uppercase mb-1">
+                <label class="block text-[11px] sm:text-xs font-semibold text-slate-600 uppercase mb-1">
                     Pencarian
                 </label>
                 <div class="relative">
@@ -308,7 +280,7 @@
                            x-model="filter.q"
                            @input.debounce.350ms="applyFilter()"
                            placeholder="Cari uraian, no bukti, pihak..."
-                           class="w-full text-xs sm:text-sm rounded-xl border-slate-300 pl-9 pr-4 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-emerald-500 focus:ring-emerald-500">
+                           class="w-full text-xs sm:text-sm rounded-xl border-slate-200 pl-9 pr-4 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </div>
             </div>
@@ -317,14 +289,14 @@
         <!-- PANEL STATUS PEMBUKUAN & TOMBOL TUTUP BUKU (HANYA MUNCUL DI MODE FILTER BULAN) -->
         <div x-show="filter.tipe === 'bulan'" class="pt-3 border-t border-slate-100 space-y-2.5" style="display: none;">
             <!-- KONDISI 1: JIKA BULAN INI TELAH DITUTUP BUKU (TERKUNCI) -->
-            <div x-show="isTutupBuku" class="p-3.5 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm border border-slate-800">
+            <div x-show="isTutupBuku" class="p-3.5 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm border border-slate-800">
                 <div class="flex items-start sm:items-center gap-3 min-w-0">
                     <span class="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     </span>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs sm:text-sm font-black text-emerald-300">STATUS: BUKU KAS DITUTUP (TERKUNCI)</span>
+                            <span class="text-xs sm:text-sm font-bold text-emerald-300">STATUS: BUKU KAS DITUTUP (TERKUNCI)</span>
                             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800" x-text="filter.bulan"></span>
                         </div>
                         <p class="text-[11px] text-slate-300 mt-0.5">
@@ -334,32 +306,32 @@
                 </div>
                 <button @click="openModalBukaKunci()"
                         type="button"
-                        class="w-full sm:w-auto shrink-0 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 font-bold text-xs border border-slate-700 shadow-xs transition flex items-center justify-center gap-1.5">
+                        class="w-full sm:w-auto shrink-0 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-amber-200 font-semibold text-xs border border-slate-700 shadow-xs transition flex items-center justify-center gap-1.5">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
                     <span>Buka Kunci Buku</span>
                 </button>
             </div>
 
             <!-- KONDISI 2: JIKA BULAN INI BELUM DITUTUP BUKU (TERBUKA) -->
-            <div x-show="!isTutupBuku" class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/50 to-white border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
+            <div x-show="!isTutupBuku" class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div class="flex items-start sm:items-center gap-3 min-w-0">
-                    <span class="p-2 rounded-xl bg-emerald-600 text-white shadow-xs shrink-0">
+                    <span class="p-2 rounded-xl bg-[#157347] text-white shadow-xs shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     </span>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs sm:text-sm font-black text-emerald-950">PEMBUKUAN BULAN INI TERBUKA</span>
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-emerald-800 border border-emerald-300" x-text="filter.bulan"></span>
+                            <span class="text-xs sm:text-sm font-bold text-emerald-950">PEMBUKUAN BULAN INI TERBUKA</span>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-[#157347] border border-emerald-300" x-text="filter.bulan"></span>
                         </div>
-                        <p class="text-[11px] text-emerald-700 mt-0.5">
+                        <p class="text-[11px] text-emerald-800 mt-0.5 tabular-nums">
                             Saldo Awal Kas: <strong class="font-mono text-emerald-950" x-text="cards.saldo_awal || 'Rp 0'">Rp 0</strong> &bull; Saldo Akhir Kas: <strong class="font-mono text-emerald-950" x-text="cards.saldo_akhir_filtered || 'Rp 0'">Rp 0</strong>
                         </p>
                     </div>
                 </div>
                 <button @click="openModalTutupBuku()"
                         type="button"
-                        class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs transition transform active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap">
-                    <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                        class="w-full sm:w-auto shrink-0 px-4 py-2 rounded-xl bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs shadow-xs transition transform active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <svg class="w-3.5 h-3.5 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     <span>Tutup Buku Bulan Ini</span>
                 </button>
             </div>
@@ -367,22 +339,22 @@
     </div>
 
     <!-- KONTEN MUTASI: DUA TAMPILAN (CARD FEED DI MOBILE, TABEL LENGKAP DI DESKTOP) -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden relative">
-        <div class="px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-gradient-to-r from-slate-50 to-emerald-50/40">
+    <div class="bg-white rounded-xl border border-slate-100 overflow-hidden relative" style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
+        <div class="px-4 py-3.5 sm:px-5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
             <div class="flex items-center gap-2">
-                <h2 class="text-sm sm:text-base font-bold text-slate-900">Jurnal Mutasi Kas</h2>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800">Jurnal Mutasi Kas</h2>
                 <!-- Spinner indikator saat loading AJAX -->
                 <span x-show="loading"
-                      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 animate-pulse"
+                      class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#157347] animate-pulse"
                       style="display: none;">
-                    <svg class="w-3 h-3 animate-spin text-emerald-600" viewBox="0 0 24 24" fill="none">
+                    <svg class="w-3 h-3 animate-spin text-[#157347]" viewBox="0 0 24 24" fill="none">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                     </svg>
                     <span>Memuat data...</span>
                 </span>
             </div>
-            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold tabular-nums bg-emerald-50 text-[#157347] border border-emerald-200">
                 <span x-text="totalTransaksi !== undefined ? totalTransaksi : {{ $transaksis->total() }}">{{ $transaksis->total() }}</span>&nbsp;Transaksi
             </span>
         </div>
@@ -405,15 +377,15 @@
 
         <!-- 2. TAMPILAN DESKTOP: TABEL AKUNTANSI LENGKAP (Khusus Layar Desktop/Laptop >= 768px) -->
         <div x-show="!loading" class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left text-xs sm:text-sm divide-y divide-slate-200">
-                <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <table class="w-full text-left text-xs sm:text-sm divide-y divide-slate-100">
+                <thead class="bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
                     <tr>
                         <th class="px-4 py-3.5 text-center w-12">No</th>
-                        <th class="px-4 py-3.5">No. Bukti & Tanggal</th>
+                        <th class="px-4 py-3.5">No. Bukti &amp; Tanggal</th>
                         <th class="px-4 py-3.5">Akun</th>
                         <th class="px-4 py-3.5">Keterangan</th>
                         <th class="px-4 py-3.5">Pihak Terkait</th>
-                        <th class="px-4 py-3.5 text-right text-emerald-700">Debit</th>
+                        <th class="px-4 py-3.5 text-right text-[#157347]">Debit</th>
                         <th class="px-4 py-3.5 text-right text-rose-700">Kredit</th>
                         <th class="px-4 py-3.5 text-center">Bukti</th>
                         <th class="px-4 py-3.5 text-center w-24">Aksi</th>
@@ -446,15 +418,15 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalDownloadOpen = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+             class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
-                    <span class="p-2 rounded-xl bg-blue-100 text-blue-700">
+                    <span class="p-2 rounded-xl bg-emerald-50 text-[#157347]">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     </span>
                     <div>
-                        <h3 class="text-base sm:text-lg font-black text-slate-900">Unduh Laporan Buku Kas</h3>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Unduh Laporan Buku Kas</h3>
                         <p class="text-xs text-slate-500">Pilih rentang bulan atau periode yang ingin dicetak</p>
                     </div>
                 </div>
@@ -465,14 +437,14 @@
 
             <!-- Pilihan Mode Periode Unduh -->
             <div class="space-y-3">
-                <label class="block text-xs font-bold text-slate-700 uppercase">Pilih Mode Periode:</label>
+                <label class="block text-xs font-semibold text-slate-600 uppercase">Pilih Mode Periode:</label>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button"
                             @click="downloadMode = 'rentang_bulan'"
-                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2"
-                            :class="downloadMode === 'rentang_bulan' ? 'border-blue-600 bg-blue-50/70 text-blue-900 ring-1 ring-blue-500' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+                            class="p-2.5 rounded-xl border text-left text-xs font-semibold transition flex items-center gap-2"
+                            :class="downloadMode === 'rentang_bulan' ? 'border-[#157347] bg-emerald-50/60 text-emerald-950 ring-1 ring-[#157347]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
                         <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
-                              :class="downloadMode === 'rentang_bulan' ? 'border-blue-600 bg-blue-600' : 'border-slate-400'">
+                              :class="downloadMode === 'rentang_bulan' ? 'border-[#157347] bg-[#157347]' : 'border-slate-400'">
                             <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
                         </span>
                         <span>Rentang Bulan (Dari - Sampai)</span>
@@ -480,10 +452,10 @@
 
                     <button type="button"
                             @click="downloadMode = 'satu_bulan'"
-                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2"
-                            :class="downloadMode === 'satu_bulan' ? 'border-blue-600 bg-blue-50/70 text-blue-900 ring-1 ring-blue-500' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+                            class="p-2.5 rounded-xl border text-left text-xs font-semibold transition flex items-center gap-2"
+                            :class="downloadMode === 'satu_bulan' ? 'border-[#157347] bg-emerald-50/60 text-emerald-950 ring-1 ring-[#157347]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
                         <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
-                              :class="downloadMode === 'satu_bulan' ? 'border-blue-600 bg-blue-600' : 'border-slate-400'">
+                              :class="downloadMode === 'satu_bulan' ? 'border-[#157347] bg-[#157347]' : 'border-slate-400'">
                             <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
                         </span>
                         <span>Satu Bulan Penuh</span>
@@ -491,10 +463,10 @@
 
                     <button type="button"
                             @click="downloadMode = 'satu_tahun'"
-                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2"
-                            :class="downloadMode === 'satu_tahun' ? 'border-blue-600 bg-blue-50/70 text-blue-900 ring-1 ring-blue-500' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+                            class="p-2.5 rounded-xl border text-left text-xs font-semibold transition flex items-center gap-2"
+                            :class="downloadMode === 'satu_tahun' ? 'border-[#157347] bg-emerald-50/60 text-emerald-950 ring-1 ring-[#157347]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
                         <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
-                              :class="downloadMode === 'satu_tahun' ? 'border-blue-600 bg-blue-600' : 'border-slate-400'">
+                              :class="downloadMode === 'satu_tahun' ? 'border-[#157347] bg-[#157347]' : 'border-slate-400'">
                             <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
                         </span>
                         <span>Satu Tahun Penuh</span>
@@ -502,10 +474,10 @@
 
                     <button type="button"
                             @click="downloadMode = 'semua'"
-                            class="p-2.5 rounded-xl border text-left text-xs font-bold transition flex items-center gap-2"
-                            :class="downloadMode === 'semua' ? 'border-blue-600 bg-blue-50/70 text-blue-900 ring-1 ring-blue-500' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
+                            class="p-2.5 rounded-xl border text-left text-xs font-semibold transition flex items-center gap-2"
+                            :class="downloadMode === 'semua' ? 'border-[#157347] bg-emerald-50/60 text-emerald-950 ring-1 ring-[#157347]' : 'border-slate-200 text-slate-600 hover:bg-slate-50'">
                         <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
-                              :class="downloadMode === 'semua' ? 'border-blue-600 bg-blue-600' : 'border-slate-400'">
+                              :class="downloadMode === 'semua' ? 'border-[#157347] bg-[#157347]' : 'border-slate-400'">
                             <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
                         </span>
                         <span>Semua Transaksi</span>
@@ -515,16 +487,16 @@
                 <!-- Input Pilihan Rentang Bulan -->
                 <div x-show="downloadMode === 'rentang_bulan'" class="grid grid-cols-2 gap-2.5 pt-2">
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Dari Bulan:</label>
-                        <select x-model="downloadBulanDari" class="w-full text-xs rounded-xl border-slate-300">
+                        <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Dari Bulan:</label>
+                        <select x-model="downloadBulanDari" class="w-full text-xs rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                             @foreach($bulanTersedia as $b)
                                 <option value="{{ $b['ym'] }}">{{ $b['nama_bulan'] }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Sampai Bulan:</label>
-                        <select x-model="downloadBulanSampai" class="w-full text-xs rounded-xl border-slate-300">
+                        <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Sampai Bulan:</label>
+                        <select x-model="downloadBulanSampai" class="w-full text-xs rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                             @foreach($bulanTersedia as $b)
                                 <option value="{{ $b['ym'] }}">{{ $b['nama_bulan'] }}</option>
                             @endforeach
@@ -534,8 +506,8 @@
 
                 <!-- Input Pilihan Satu Bulan Penuh -->
                 <div x-show="downloadMode === 'satu_bulan'" class="pt-2" style="display: none;">
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pilih Bulan:</label>
-                    <select x-model="downloadBulanTunggal" class="w-full text-xs rounded-xl border-slate-300">
+                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Pilih Bulan:</label>
+                    <select x-model="downloadBulanTunggal" class="w-full text-xs rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                         @foreach($bulanTersedia as $b)
                             <option value="{{ $b['ym'] }}">{{ $b['label'] }}</option>
                         @endforeach
@@ -544,8 +516,8 @@
 
                 <!-- Input Pilihan Satu Tahun Penuh -->
                 <div x-show="downloadMode === 'satu_tahun'" class="pt-2" style="display: none;">
-                    <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Pilih Tahun:</label>
-                    <select x-model="downloadTahun" class="w-full text-xs rounded-xl border-slate-300">
+                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Pilih Tahun:</label>
+                    <select x-model="downloadTahun" class="w-full text-xs rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                         @foreach($tahunTersedia as $t)
                             <option value="{{ $t['tahun'] }}">{{ $t['label'] }}</option>
                         @endforeach
@@ -557,14 +529,14 @@
             <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-end gap-2">
                 <button @click="modalDownloadOpen = false"
                         type="button"
-                        class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-100 transition order-2 sm:order-1">
+                        class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100 transition order-2 sm:order-1">
                     Batal
                 </button>
 
                 <button @click="triggerDownload('pdf')"
                         type="button"
-                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-xs transition order-1 sm:order-2">
-                    <svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs shadow-sm transition order-1 sm:order-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span>Unduh Laporan PDF</span>
                 </button>
             </div>
@@ -584,15 +556,15 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalTutupBukuOpen = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+             class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
-                    <span class="p-2 rounded-xl bg-emerald-100 text-emerald-800">
+                    <span class="p-2 rounded-xl bg-emerald-50 text-[#157347]">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     </span>
                     <div>
-                        <h3 class="text-base sm:text-lg font-black text-slate-900">Tutup Buku Akhir Bulan</h3>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Tutup Buku Akhir Bulan</h3>
                         <p class="text-xs text-slate-500" x-text="'Kunci pembukuan periode ' + (cards.periode_label || filter.bulan)"></p>
                     </div>
                 </div>
@@ -602,22 +574,22 @@
             </div>
 
             <!-- Ringkasan Angka yang Akan Dibukukan -->
-            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2.5 text-xs">
+            <div class="bg-slate-50/70 rounded-xl p-4 border border-slate-200 space-y-2.5 text-xs">
                 <div class="flex justify-between items-center text-slate-600">
                     <span>1. Saldo Awal Kas (Sebelum Periode):</span>
-                    <strong class="font-mono text-slate-900" x-text="cards.saldo_awal || 'Rp 0'">Rp 0</strong>
+                    <strong class="font-mono tabular-nums text-slate-900" x-text="cards.saldo_awal || 'Rp 0'">Rp 0</strong>
                 </div>
-                <div class="flex justify-between items-center text-emerald-700">
+                <div class="flex justify-between items-center text-[#157347]">
                     <span>2. Total Penerimaan (Debit):</span>
-                    <strong class="font-mono" x-text="cards.total_debit || 'Rp 0'">Rp 0</strong>
+                    <strong class="font-mono tabular-nums" x-text="cards.total_debit || 'Rp 0'">Rp 0</strong>
                 </div>
                 <div class="flex justify-between items-center text-rose-700">
                     <span>3. Total Pengeluaran (Kredit):</span>
-                    <strong class="font-mono" x-text="cards.total_kredit || 'Rp 0'">Rp 0</strong>
+                    <strong class="font-mono tabular-nums" x-text="cards.total_kredit || 'Rp 0'">Rp 0</strong>
                 </div>
                 <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-slate-900 font-bold text-sm">
                     <span>Saldo Akhir Kas:</span>
-                    <strong class="font-mono text-emerald-800 text-base" x-text="cards.saldo_akhir_filtered || 'Rp 0'">Rp 0</strong>
+                    <strong class="font-mono tabular-nums text-[#157347] text-base" x-text="cards.saldo_akhir_filtered || 'Rp 0'">Rp 0</strong>
                 </div>
                 <p class="text-[11px] text-slate-500 leading-relaxed pt-1">
                     *Saldo Akhir ini akan resmi dibukukan dan otomatis menjadi <strong>Saldo Awal Kas</strong> pada tanggal 1 bulan berikutnya. Seluruh transaksi di bulan ini akan terkunci (tidak bisa diedit atau dihapus).
@@ -625,17 +597,17 @@
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Catatan Penutupan Buku (Opsional)</label>
-                <textarea x-model="tutupBukuCatatan" rows="2" placeholder="Contoh: Selesai diverifikasi kas fisik dan buku kas klop..." class="w-full text-xs rounded-xl border-slate-300"></textarea>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Catatan Penutupan Buku (Opsional)</label>
+                <textarea x-model="tutupBukuCatatan" rows="2" placeholder="Contoh: Selesai diverifikasi kas fisik dan buku kas klop..." class="w-full text-xs rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]"></textarea>
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                <button @click="modalTutupBukuOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-100">Batal</button>
-                <button @click="executeTutupBuku()" type="button" :disabled="submittingTutupBuku" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs disabled:opacity-50">
+                <button @click="modalTutupBukuOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100">Batal</button>
+                <button @click="executeTutupBuku()" type="button" :disabled="submittingTutupBuku" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs shadow-sm disabled:opacity-50">
                     <template x-if="submittingTutupBuku">
                         <svg class="w-3.5 h-3.5 animate-spin text-white" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                     </template>
-                    <span x-text="submittingTutupBuku ? 'Memproses...' : 'Ya, Tutup Buku & Kunci'">Ya, Tutup Buku & Kunci</span>
+                    <span x-text="submittingTutupBuku ? 'Memproses...' : 'Ya, Tutup Buku & Kunci'">Ya, Tutup Buku &amp; Kunci</span>
                 </button>
             </div>
         </div>
@@ -654,14 +626,14 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalBukaKunciOpen = false"
-             class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+             class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-100 text-center space-y-4">
             
             <div class="w-14 h-14 mx-auto rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shadow-inner">
                 <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
             </div>
 
             <div>
-                <h3 class="text-base sm:text-lg font-black text-slate-900">Buka Kunci Buku Kas?</h3>
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">Buka Kunci Buku Kas?</h3>
                 <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
                     Kunci pembukuan periode <span class="font-bold text-slate-800" x-text="cards.periode_label || filter.bulan"></span> akan dibuka kembali. Transaksi pada bulan ini dapat diedit atau ditambah kembali jika diperlukan perbaikan.
                 </p>
@@ -670,14 +642,14 @@
             <div class="grid grid-cols-2 gap-2.5 pt-2">
                 <button @click="modalBukaKunciOpen = false"
                         type="button"
-                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
                     Batal
                 </button>
 
                 <button @click="executeBukaKunci()"
                         type="button"
                         :disabled="submittingBukaKunci"
-                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition disabled:opacity-50">
+                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs shadow-sm transition disabled:opacity-50">
                     <template x-if="submittingBukaKunci">
                         <svg class="w-3.5 h-3.5 animate-spin text-white" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                     </template>
@@ -700,7 +672,7 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalDeleteOpen = false"
-             class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+             class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-100 text-center space-y-4">
             
             <!-- Ikon Tempat Sampah Merah Bulat Elegan -->
             <div class="w-14 h-14 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shadow-inner">
@@ -708,10 +680,10 @@
             </div>
 
             <div>
-                <h3 class="text-base sm:text-lg font-black text-slate-900">Hapus Transaksi Kas?</h3>
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">Hapus Transaksi Kas?</h3>
                 <p class="text-xs text-slate-500 mt-1">
                     Transaksi <span class="font-bold text-slate-800" x-text="deleteItem.kode"></span>
-                    sebesar <span class="font-bold text-rose-600" x-text="'Rp ' + deleteItem.nominal"></span>
+                    sebesar <span class="font-bold font-mono tabular-nums text-rose-600" x-text="'Rp ' + deleteItem.nominal"></span>
                     akan dihapus permanen dari database pembukuan.
                 </p>
             </div>
@@ -720,14 +692,14 @@
             <div class="grid grid-cols-2 gap-2.5 pt-2">
                 <button @click="modalDeleteOpen = false"
                         type="button"
-                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
                     Batal
                 </button>
 
                 <button @click="executeDelete()"
                         type="button"
                         :disabled="deleting"
-                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs transition disabled:opacity-50">
+                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-sm transition disabled:opacity-50">
                     <template x-if="deleting">
                         <svg class="w-3.5 h-3.5 animate-spin text-white" viewBox="0 0 24 24" fill="none">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -753,15 +725,15 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalDebitOpen = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+             class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
-                    <span class="p-2 rounded-xl bg-emerald-100 text-emerald-700">
+                    <span class="p-2 rounded-xl bg-emerald-50 text-[#157347]">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                     </span>
                     <div>
-                        <h3 class="text-base sm:text-lg font-black text-slate-900">Catat Kas Masuk (Debit)</h3>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Catat Kas Masuk (Debit)</h3>
                         <p class="text-xs text-slate-500">Bukukan penerimaan dana kas pesantren</p>
                     </div>
                 </div>
@@ -775,12 +747,12 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
-                        <input type="date" name="tanggal" value="{{ date('Y-m-d') }}" required class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
+                        <input type="date" name="tanggal" value="{{ date('Y-m-d') }}" required class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pos Akun / Kategori <span class="text-rose-500">*</span></label>
-                        <input list="kategoriDebitList" name="kategori" required placeholder="Pilih atau ketik pos..." class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pos Akun / Kategori <span class="text-rose-500">*</span></label>
+                        <input list="kategoriDebitList" name="kategori" required placeholder="Pilih atau ketik pos..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                         <datalist id="kategoriDebitList">
                             @foreach($kategoriDebit as $kd)
                                 <option value="{{ $kd }}"></option>
@@ -793,29 +765,29 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nominal Penerimaan (Rp) <span class="text-rose-500">*</span></label>
-                    <input type="number" name="nominal" min="1" step="any" required placeholder="Contoh: 500000" class="w-full text-sm font-mono font-bold rounded-xl border-slate-300 text-emerald-700">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nominal Penerimaan (Rp) <span class="text-rose-500">*</span></label>
+                    <input type="number" name="nominal" min="1" step="any" required placeholder="Contoh: 500000" class="w-full text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] text-[#157347]">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Uraian / Keterangan</label>
-                    <textarea name="keterangan" rows="2" placeholder="Tulis rincian peruntukan kas masuk..." class="w-full text-xs sm:text-sm rounded-xl border-slate-300"></textarea>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Uraian / Keterangan</label>
+                    <textarea name="keterangan" rows="2" placeholder="Tulis rincian peruntukan kas masuk..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Diterima Dari (Pihak)</label>
-                        <input type="text" name="nama_pihak" placeholder="Nama donatur, santri, instansi..." class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Diterima Dari (Pihak)</label>
+                        <input type="text" name="nama_pihak" placeholder="Nama donatur, santri, instansi..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Foto Bukti / Nota (Maks 5MB)</label>
-                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Foto Bukti / Nota (Maks 5MB)</label>
+                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-200 bg-slate-50/70 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-[#157347]">
                     </div>
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                    <button @click="modalDebitOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-100">Batal</button>
-                    <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs disabled:opacity-50">
+                    <button @click="modalDebitOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100">Batal</button>
+                    <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs shadow-sm disabled:opacity-50">
                         <template x-if="submitting">
                             <svg class="w-3.5 h-3.5 animate-spin text-white" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                         </template>
@@ -839,15 +811,15 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalKreditOpen = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+             class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
-                    <span class="p-2 rounded-xl bg-rose-100 text-rose-700">
+                    <span class="p-2 rounded-xl bg-rose-50 text-rose-700">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 12H4"/></svg>
                     </span>
                     <div>
-                        <h3 class="text-base sm:text-lg font-black text-slate-900">Catat Kas Keluar (Kredit)</h3>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Catat Kas Keluar (Kredit)</h3>
                         <p class="text-xs text-slate-500">Bukukan belanja atau pengeluaran operasional</p>
                     </div>
                 </div>
@@ -861,12 +833,12 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
-                        <input type="date" name="tanggal" value="{{ date('Y-m-d') }}" required class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
+                        <input type="date" name="tanggal" value="{{ date('Y-m-d') }}" required class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pos Akun / Kategori <span class="text-rose-500">*</span></label>
-                        <input list="kategoriKreditList" name="kategori" required placeholder="Pilih atau ketik pos..." class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pos Akun / Kategori <span class="text-rose-500">*</span></label>
+                        <input list="kategoriKreditList" name="kategori" required placeholder="Pilih atau ketik pos..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                         <datalist id="kategoriKreditList">
                             @foreach($kategoriKredit as $kk)
                                 <option value="{{ $kk }}"></option>
@@ -879,29 +851,29 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nominal Pengeluaran (Rp) <span class="text-rose-500">*</span></label>
-                    <input type="number" name="nominal" min="1" step="any" required placeholder="Contoh: 150000" class="w-full text-sm font-mono font-bold rounded-xl border-slate-300 text-rose-700">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nominal Pengeluaran (Rp) <span class="text-rose-500">*</span></label>
+                    <input type="number" name="nominal" min="1" step="any" required placeholder="Contoh: 150000" class="w-full text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] text-rose-700">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Uraian / Keterangan</label>
-                    <textarea name="keterangan" rows="2" placeholder="Tulis rincian belanja kas keluar..." class="w-full text-xs sm:text-sm rounded-xl border-slate-300"></textarea>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Uraian / Keterangan</label>
+                    <textarea name="keterangan" rows="2" placeholder="Tulis rincian belanja kas keluar..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Dibayarkan Kepada (Pihak)</label>
-                        <input type="text" name="nama_pihak" placeholder="Nama toko, rekanan, pengurus..." class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Dibayarkan Kepada (Pihak)</label>
+                        <input type="text" name="nama_pihak" placeholder="Nama toko, rekanan, pengurus..." class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Foto Bukti / Nota (Maks 5MB)</label>
-                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-rose-50 file:text-rose-700">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Foto Bukti / Nota (Maks 5MB)</label>
+                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-200 bg-slate-50/70 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-rose-50 file:text-rose-700">
                     </div>
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                    <button @click="modalKreditOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-100">Batal</button>
-                    <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs disabled:opacity-50">
+                    <button @click="modalKreditOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100">Batal</button>
+                    <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-sm disabled:opacity-50">
                         <template x-if="submitting">
                             <svg class="w-3.5 h-3.5 animate-spin text-white" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                         </template>
@@ -925,16 +897,16 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalEditOpen = false"
-             class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+             class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4">
             
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
-                    <span class="p-2 rounded-xl bg-amber-100 text-amber-700">
+                    <span class="p-2 rounded-xl bg-amber-50 text-amber-700">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     </span>
                     <div>
-                        <h3 class="text-base sm:text-lg font-black text-slate-900">Ubah Transaksi Kas</h3>
-                        <p class="text-xs text-slate-500 font-mono font-bold" x-text="editData.kode_transaksi"></p>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">Ubah Transaksi Kas</h3>
+                        <p class="text-xs text-slate-500 font-mono tabular-nums font-bold" x-text="editData.kode_transaksi"></p>
                     </div>
                 </div>
                 <button @click="modalEditOpen = false" type="button" class="text-slate-400 hover:text-slate-600 p-1">
@@ -945,12 +917,12 @@
             <form @submit.prevent="submitEditForm($event)" enctype="multipart/form-data" class="space-y-3.5">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
-                        <input type="date" name="tanggal" x-model="editData.tanggal" required class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tanggal Transaksi <span class="text-rose-500">*</span></label>
+                        <input type="date" name="tanggal" x-model="editData.tanggal" required class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Jenis Akun <span class="text-rose-500">*</span></label>
-                        <select name="jenis" x-model="editData.jenis" required class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Jenis Akun <span class="text-rose-500">*</span></label>
+                        <select name="jenis" x-model="editData.jenis" required class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                             <option value="debit">Debit (Penerimaan)</option>
                             <option value="kredit">Kredit (Pengeluaran)</option>
                         </select>
@@ -959,34 +931,34 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pos Akun / Kategori <span class="text-rose-500">*</span></label>
-                        <input type="text" name="kategori" x-model="editData.kategori" required class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pos Akun / Kategori <span class="text-rose-500">*</span></label>
+                        <input type="text" name="kategori" x-model="editData.kategori" required class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nominal (Rp) <span class="text-rose-500">*</span></label>
-                        <input type="number" name="nominal" x-model="editData.nominal" min="1" step="any" required class="w-full text-sm font-mono font-bold rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nominal (Rp) <span class="text-rose-500">*</span></label>
+                        <input type="number" name="nominal" x-model="editData.nominal" min="1" step="any" required class="w-full text-sm font-mono tabular-nums font-bold rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Uraian / Keterangan</label>
-                    <textarea name="keterangan" x-model="editData.keterangan" rows="2" class="w-full text-xs sm:text-sm rounded-xl border-slate-300"></textarea>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Uraian / Keterangan</label>
+                    <textarea name="keterangan" x-model="editData.keterangan" rows="2" class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Pihak Terkait</label>
-                        <input type="text" name="nama_pihak" x-model="editData.nama_pihak" class="w-full text-xs sm:text-sm rounded-xl border-slate-300">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pihak Terkait</label>
+                        <input type="text" name="nama_pihak" x-model="editData.nama_pihak" class="w-full text-xs sm:text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Ganti Nota / Bukti (Opsional)</label>
-                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100">
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Ganti Nota / Bukti (Opsional)</label>
+                        <input type="file" name="lampiran" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs rounded-xl border border-slate-200 bg-slate-50/70 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-100">
                     </div>
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
-                    <button @click="modalEditOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-100">Batal</button>
-                    <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs disabled:opacity-50">
+                    <button @click="modalEditOpen = false" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100">Batal</button>
+                    <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs shadow-sm disabled:opacity-50">
                         <template x-if="submitting">
                             <svg class="w-3.5 h-3.5 animate-spin text-white" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
                         </template>
@@ -1010,18 +982,18 @@
          class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
          style="display: none;">
         <div @click.away="modalPreviewOpen = false"
-             class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
+             class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-100 space-y-3">
             <div class="flex items-center justify-between pb-2 border-b border-slate-100">
                 <h3 class="text-sm sm:text-base font-bold text-slate-800 truncate" x-text="previewTitle"></h3>
                 <button @click="modalPreviewOpen = false" type="button" class="text-slate-400 hover:text-slate-600 p-1">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="bg-slate-100 rounded-2xl p-2 flex items-center justify-center max-h-[75vh] overflow-auto">
-                <img :src="previewUrl" alt="Bukti Transaksi" class="max-w-full h-auto rounded-xl shadow-xs">
+            <div class="bg-slate-100 rounded-xl p-2 flex items-center justify-center max-h-[75vh] overflow-auto">
+                <img :src="previewUrl" alt="Bukti Transaksi" class="max-w-full h-auto rounded-lg shadow-xs">
             </div>
             <div class="flex justify-end pt-1">
-                <button @click="modalPreviewOpen = false" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">Tutup</button>
+                <button @click="modalPreviewOpen = false" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Tutup</button>
             </div>
         </div>
     </div>

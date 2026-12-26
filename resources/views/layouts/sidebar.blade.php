@@ -11,6 +11,7 @@
     $isKegiatan = request()->routeIs('admin.agenda.*', 'admin.arsip.*');
     $isAbsensi = request()->routeIs('admin.absensi-sholat.*');
     $activeAbsensiTab = request('tab', 'monitoring');
+    $isBendahara = request()->routeIs('admin.bendahara.*');
     $isPublikasi = request()->routeIs('admin.halaman.*', 'admin.pengumuman.*');
 
     $defaultGroup = $isPersuratan
@@ -21,7 +22,9 @@
                 ? 'kegiatan'
                 : ($isAbsensi
                     ? 'absensi'
-                    : ($isPublikasi ? 'publikasi' : ''))));
+                    : ($isBendahara
+                        ? 'bendahara'
+                        : ($isPublikasi ? 'publikasi' : '')))));
 @endphp
 
 <aside
@@ -296,27 +299,49 @@
             </div>
         </div>
 
-        <!-- Bendahara -->
-        <a href="{{ route('admin.bendahara.index') }}"
-           title="Bendahara"
-           class="group flex items-center py-2 mx-2 rounded-xl transition-all duration-150"
-           :class="[
-               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
-               {{ request()->routeIs('admin.bendahara.*') ? 'true' : 'false' }}
-                   ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
-                   : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
-           ]">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                  :class="{{ request()->routeIs('admin.bendahara.*') ? 'true' : 'false' }}
-                      ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
-                      : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
-                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
-                    <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
-                    <path d="M2.5 10.5h19M7 15h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        <!-- Grup 5: Bendahara -->
+        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'bendahara' && !sidebarCollapsed ? 'bg-[#eef7f2] pb-1.5' : ''">
+            <button type="button"
+                    @click="toggleGroup('bendahara')"
+                    title="Bendahara"
+                    class="group w-full flex items-center py-2 rounded-xl transition-colors focus:outline-none"
+                    :class="[
+                        sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3.5',
+                        {{ $isBendahara ? 'true' : 'false' }} || (openGroup === 'bendahara' && !sidebarCollapsed)
+                            ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
+                            : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
+                    ]">
+                <div class="flex items-center min-w-0" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                          :class="({{ $isBendahara ? 'true' : 'false' }} || (openGroup === 'bendahara' && !sidebarCollapsed))
+                              ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                              : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
+                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
+                            <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
+                            <path d="M2.5 10.5h19M7 15h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                    </span>
+                    <span x-show="!sidebarCollapsed" class="truncate">Bendahara</span>
+                </div>
+                <svg x-show="!sidebarCollapsed" class="w-4 h-4 transition-transform duration-150 shrink-0" :class="openGroup === 'bendahara' ? 'rotate-180 text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
-            </span>
-            <span x-show="!sidebarCollapsed" class="truncate">Bendahara</span>
-        </a>
+            </button>
+            <div x-show="openGroup === 'bendahara' && !sidebarCollapsed" x-cloak class="space-y-0.5 mt-0.5">
+                <a href="{{ route('admin.bendahara.index') }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ request()->routeIs('admin.bendahara.index') ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Buku Kas Umum
+                </a>
+                <a href="{{ route('admin.bendahara.laba-rugi') }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ request()->routeIs('admin.bendahara.laba-rugi*') ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Laporan Laba Rugi
+                </a>
+                <a href="{{ route('admin.bendahara.neraca') }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ request()->routeIs('admin.bendahara.neraca*') ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Laporan Neraca
+                </a>
+            </div>
+        </div>
 
         <!-- Grup 4: Publikasi & Web -->
         <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'publikasi' && !sidebarCollapsed ? 'bg-[#eef7f2] pb-1.5' : ''">
