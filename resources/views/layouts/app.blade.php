@@ -46,7 +46,7 @@
     <body class="font-sans antialiased text-slate-700" style="background-color: #eef3f0;"
           x-data="{
               sidebarOpen: false,
-              sidebarCollapsed: localStorage.getItem('sap_sidebar_collapsed') === '1',
+              sidebarCollapsed: localStorage.getItem('sap_sidebar_collapsed') !== '0',
               toggleSidebarCollapse() {
                   this.sidebarCollapsed = !this.sidebarCollapsed;
                   localStorage.setItem('sap_sidebar_collapsed', this.sidebarCollapsed ? '1' : '0');
