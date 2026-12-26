@@ -44,27 +44,7 @@ import {
   KasTransaksiItem,
 } from '../types/api';
 import { pickDocumentFile, PickedDocument } from '../utils/documentPicker';
-
-function todayIndo(): string {
-  const d = new Date();
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  return `${dd}-${mm}-${d.getFullYear()}`;
-}
-
-function toDbDate(val: string): string | null {
-  const t = val.trim();
-  const indo = t.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-  if (indo) return `${indo[3]}-${indo[2]}-${indo[1]}`;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
-  return null;
-}
-
-function formatNominalInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-  if (!digits) return '';
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-}
+import { formatRibuanInput, todayIndo, toDbDate } from '../utils/formatters';
 
 export function BendaharaFormScreen() {
   const navigation = useNavigation<any>();
@@ -115,7 +95,7 @@ export function BendaharaFormScreen() {
           setTanggal(t.tanggal_formatted || todayIndo());
           setJenis(t.jenis);
           setKategori(t.kategori);
-          setNominal(formatNominalInput(String(Math.round(t.nominal))));
+          setNominal(formatRibuanInput(String(Math.round(t.nominal))));
           setNamaPihak(t.nama_pihak ?? '');
           setKeterangan(t.keterangan ?? '');
         }
@@ -386,7 +366,7 @@ export function BendaharaFormScreen() {
                       style={[styles.nominalInput, isLocked && { color: COLORS.tintaLembut }]}
                       editable={!isLocked}
                       value={nominal}
-                      onChangeText={(val) => setNominal(formatNominalInput(val))}
+                      onChangeText={(val) => setNominal(formatRibuanInput(val))}
                       onFocus={() => setFocusedField('nominal')}
                       onBlur={() => setFocusedField((prev) => (prev === 'nominal' ? null : prev))}
                       keyboardType="numeric"

@@ -8,7 +8,8 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text } from '../components/Typography';
-import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+import { formatRupiah } from '../utils/formatters';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -28,14 +29,6 @@ const PERIODE_OPTIONS: { key: 'bulan' | 'tahun' | 'semua'; label: string }[] = [
   { key: 'tahun', label: 'Per Tahun' },
   { key: 'semua', label: 'Semua Periode' },
 ];
-
-function formatRp(val: number): string {
-  const neg = val < 0;
-  const formatted = Math.abs(Math.round(val))
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${neg ? '-' : ''}Rp ${formatted}`;
-}
 
 export function LaporanKeuanganScreen() {
   const navigation = useNavigation<any>();
@@ -345,7 +338,7 @@ export function LaporanKeuanganScreen() {
                       </Text>
                     </View>
                     <Text style={[styles.rowVal, { color: COLORS.hijau800 }]}>
-                      {formatRp(p.total)}
+                      {formatRupiah(p.total)}
                     </Text>
                   </View>
                 ))}
@@ -379,7 +372,7 @@ export function LaporanKeuanganScreen() {
                         </Text>
                       </View>
                       <Text style={[styles.rowVal, { color: COLORS.bahaya }]}>
-                        {formatRp(b.total)}
+                        {formatRupiah(b.total)}
                       </Text>
                     </View>
                   ))
@@ -463,7 +456,7 @@ export function LaporanKeuanganScreen() {
                     ]}
                   >
                     <Text style={styles.rowName}>{a.nama}</Text>
-                    <Text style={styles.rowVal}>{formatRp(a.nominal)}</Text>
+                    <Text style={styles.rowVal}>{formatRupiah(a.nominal)}</Text>
                   </View>
                 ))}
               </View>
@@ -487,7 +480,7 @@ export function LaporanKeuanganScreen() {
                     ]}
                   >
                     <Text style={styles.rowName}>{e.nama}</Text>
-                    <Text style={styles.rowVal}>{formatRp(e.nominal)}</Text>
+                    <Text style={styles.rowVal}>{formatRupiah(e.nominal)}</Text>
                   </View>
                 ))}
               </View>

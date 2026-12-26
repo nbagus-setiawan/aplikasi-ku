@@ -119,7 +119,7 @@ export function SantriListScreen() {
     (targetPage: number) => {
       const params = new URLSearchParams();
       params.set('page', String(targetPage));
-      params.set('per_page', groupByAsrama ? '200' : '15');
+      params.set('per_page', groupByAsrama ? '50' : '15');
       if (appliedSearch) params.set('q', appliedSearch);
       if (status) params.set('status', status);
       if (kelas) params.set('kelas', kelas);
@@ -139,14 +139,9 @@ export function SantriListScreen() {
         const res = await apiRequest<SantriListResponse>(
           `/santri?${buildQuery(targetPage)}`
         );
-        setItems((prev) => {
-          const merged =
-            targetPage === 1 ? res.santris : [...prev, ...res.santris];
-          // Pastikan tetap terurut rapi A-Z berdasarkan nama
-          return [...merged].sort((a, b) =>
-            a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' })
-          );
-        });
+        setItems((prev) =>
+          targetPage === 1 ? res.santris : [...prev, ...res.santris]
+        );
         setPage(res.meta.current_page);
         setLastPage(res.meta.last_page);
         setListKelas(res.filters.list_kelas ?? []);
@@ -208,7 +203,15 @@ export function SantriListScreen() {
     [kamar, kelas]
   );
 
+  const sortedItems = useMemo(() => {
+    if (groupByAsrama && !appliedSearch) return items;
+    return [...items].sort((a, b) =>
+      a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' })
+    );
+  }, [appliedSearch, groupByAsrama, items]);
+
   const kamarGroups = useMemo(() => {
+    if (!groupByAsrama) return [];
     const map = new Map<string, SantriItem[]>();
     for (const s of items) {
       const key = s.kamar?.trim() || 'Belum Ada Asrama';
@@ -226,7 +229,7 @@ export function SantriListScreen() {
         kamar: kamarName,
         santris,
       }));
-  }, [items]);
+  }, [groupByAsrama, items]);
 
   const openFilterModal = () => {
     setDraftKelas(kelas);
@@ -474,10 +477,10 @@ export function SantriListScreen() {
       ) : !groupByAsrama || Boolean(appliedSearch) ? (
         <FlatList
           key="santri-search-list"
-          data={items}
+          data={sortedItems}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={
-            items.length === 0 ? styles.emptyContainer : styles.listContent
+            sortedItems.length === 0 ? styles.emptyContainer : styles.listContent
           }
           refreshControl={
             <RefreshControl

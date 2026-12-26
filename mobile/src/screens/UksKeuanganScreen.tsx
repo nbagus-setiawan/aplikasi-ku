@@ -13,7 +13,8 @@ import {
 } from 'react-native';
 import { SweetAlert as Alert } from '../components/SweetAlert';
 import { Text, TextInput } from '../components/Typography';
-import { AnimatedNumber, formatRupiah } from '../components/AnimatedNumber';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+import { formatRibuanInput, formatRupiah } from '../utils/formatters';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -111,18 +112,6 @@ interface UksKeuanganResponse {
   kuotas: UksKuotaItem[];
   transaksis: UksTransaksiItem[];
   pengajuans: UksPengajuanItem[];
-}
-
-function formatRp(n: number): string {
-  const neg = n < 0;
-  const abs = Math.abs(Math.round(n));
-  return `${neg ? '-Rp ' : 'Rp '}${abs.toLocaleString('id-ID')}`;
-}
-
-function formatRibuanInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (!digits) return '';
-  return parseInt(digits, 10).toLocaleString('id-ID');
 }
 
 function parseRibuan(val: string): number {
@@ -360,7 +349,7 @@ export function UksKeuanganScreen() {
     }
     Alert.alert(
       'Ajukan Laporan Keuangan UKS',
-      `Ajukan ${data.ringkasan.belum_diajukan_count} transaksi dengan saldo bersih ${formatRp(data.ringkasan.belum_diajukan_saldo)} ke Sekretaris, Ketua Umum, dan Bendahara?`,
+      `Ajukan ${data.ringkasan.belum_diajukan_count} transaksi dengan saldo bersih ${formatRupiah(data.ringkasan.belum_diajukan_saldo)} ke Sekretaris, Ketua Umum, dan Bendahara?`,
       [
         { text: 'Batal', style: 'cancel' },
         {
@@ -393,7 +382,7 @@ export function UksKeuanganScreen() {
     Alert.alert(
       label,
       status === 'disetujui'
-        ? `Setujui "${item.judul}" sebesar ${formatRp(item.saldo_bersih)}? Saldo akan otomatis masuk ke Kas Bendahara.`
+        ? `Setujui "${item.judul}" sebesar ${formatRupiah(item.saldo_bersih)}? Saldo akan otomatis masuk ke Kas Bendahara.`
         : `Tolak "${item.judul}" dan kembalikan ke Petugas UKS?`,
       [
         { text: 'Batal', style: 'cancel' },
@@ -645,7 +634,7 @@ export function UksKeuanganScreen() {
                     <Text style={styles.itemTitle}>{t.nama_item}</Text>
                     <Text style={styles.itemSub}>
                       {t.tanggal_formatted} • {t.jumlah} {t.satuan} ×{' '}
-                      {formatRp(t.harga_satuan)} ({t.sumber.toUpperCase()})
+                      {formatRupiah(t.harga_satuan)} ({t.sumber.toUpperCase()})
                     </Text>
                     {t.keterangan ? (
                       <Text style={styles.itemNote}>{t.keterangan}</Text>
@@ -659,7 +648,7 @@ export function UksKeuanganScreen() {
                       ]}
                     >
                       {t.jenis === 'masuk' ? '+' : '-'}
-                      {formatRp(t.total)}
+                      {formatRupiah(t.total)}
                     </Text>
                     {canManage && !t.laporan_keuangan_id ? (
                       <TouchableOpacity onPress={() => handleDeleteTrx(t)}>
@@ -687,7 +676,7 @@ export function UksKeuanganScreen() {
                       {Math.max(0, k.jumlah_awal - k.terjual)}
                     </Text>
                   </View>
-                  <Text style={styles.itemAmount}>{formatRp(k.harga_satuan)}</Text>
+                  <Text style={styles.itemAmount}>{formatRupiah(k.harga_satuan)}</Text>
                 </View>
               );
             }
@@ -711,11 +700,11 @@ export function UksKeuanganScreen() {
                   </View>
                 </View>
                 <Text style={styles.itemSub}>
-                  Masuk: {formatRp(p.total_pemasukan)} • Keluar:{' '}
-                  {formatRp(p.total_pengeluaran)}
+                  Masuk: {formatRupiah(p.total_pemasukan)} • Keluar:{' '}
+                  {formatRupiah(p.total_pengeluaran)}
                 </Text>
                 <Text style={styles.saldoSetor}>
-                  Saldo Setor: {formatRp(p.saldo_bersih)}
+                  Saldo Setor: {formatRupiah(p.saldo_bersih)}
                 </Text>
                 {p.penyetuju_nama ? (
                   <Text style={styles.itemNote}>
@@ -950,7 +939,7 @@ export function UksKeuanganScreen() {
               />
 
               <Text style={styles.totalPreview}>
-                Total: {formatRp(trxTotalPreview)}
+                Total: {formatRupiah(trxTotalPreview)}
               </Text>
 
               <TouchableOpacity

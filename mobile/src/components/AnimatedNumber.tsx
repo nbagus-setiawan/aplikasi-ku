@@ -4,12 +4,9 @@ import { StyleProp, TextStyle } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { Text } from './Typography';
 
-export function formatRupiah(value: number): string {
-  const rounded = Math.round(Number.isFinite(value) ? value : 0);
-  const abs = Math.abs(rounded);
-  const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return rounded < 0 ? `Rp -${formatted}` : `Rp ${formatted}`;
-}
+import { formatRupiah } from '../utils/formatters';
+
+export { formatRupiah };
 
 export function formatAngka(value: number): string {
   const rounded = Math.round(Number.isFinite(value) ? value : 0);

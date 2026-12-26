@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   Linking,
   Modal,
   RefreshControl,
@@ -47,6 +48,7 @@ import {
   AbsensiJadwalItem,
   AbsensiLogItem,
   AbsensiPetugasItem,
+  AbsensiRekapItem,
   AbsensiStatusKey,
   WaktuSholatKey,
 } from '../types/api';
@@ -660,6 +662,45 @@ export function AbsensiSholatAdminScreen() {
     }
   };
 
+  const tabBarElement = (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.tabBar}
+    >
+      {(
+        [
+          { key: 'monitoring', label: 'Monitoring' },
+          { key: 'log', label: 'Log Harian' },
+          { key: 'rekap', label: 'Rekap Bulan' },
+          { key: 'petugas', label: 'Petugas' },
+          { key: 'jadwal', label: 'Jadwal' },
+        ] as { key: AdminTab; label: string }[]
+      ).map((t) => {
+        const active = tab === t.key;
+        return (
+          <TouchableOpacity
+            key={t.key}
+            style={[styles.tabPill, active && styles.tabPillActive]}
+            onPress={() => setTab(t.key)}
+          >
+            <Text style={[styles.tabPillText, active && styles.tabPillTextActive]}>
+              {t.label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </ScrollView>
+  );
+
+  const refreshControlElement = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={() => void loadData(true)}
+      colors={[COLORS.hijau800]}
+    />
+  );
+
   return (
     <View style={styles.container}>
       <LinearGradient
@@ -728,45 +769,209 @@ export function AbsensiSholatAdminScreen() {
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={COLORS.hijau800} />
         </View>
+      ) : tab === 'log' && data ? (
+        <FlatList<AbsensiLogItem>
+          key="absensi-log-list"
+          data={data.logs}
+          keyExtractor={(log) => String(log.id)}
+          contentContainerStyle={styles.content}
+          refreshControl={refreshControlElement}
+          ListHeaderComponent={
+            <View style={{ gap: 10 }}>
+              {tabBarElement}
+              {canManageAbsensi ? (
+                <TouchableOpacity style={styles.pdfBtn} onPress={openAddLogModal}>
+                  <Plus size={18} color={COLORS.putih} />
+                  <Text style={styles.pdfBtnText}>Catat Presensi Manual</Text>
+                </TouchableOpacity>
+              ) : null}
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                <TouchableOpacity
+                  style={[styles.chip, !filterSholat && styles.chipActive]}
+                  onPress={() => setFilterSholat('')}
+                >
+                  <Text style={[styles.chipText, !filterSholat && styles.chipTextActive]}>
+                    Semua Sholat
+                  </Text>
+                </TouchableOpacity>
+                {SHOLAT_OPTIONS.map((s) => {
+                  const active = filterSholat === s.key;
+                  return (
+                    <TouchableOpacity
+                      key={s.key}
+                      style={[styles.chip, active && styles.chipActive]}
+                      onPress={() => setFilterSholat(active ? '' : s.key)}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {s.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                <TouchableOpacity
+                  style={[styles.chip, !filterStatus && styles.chipActive]}
+                  onPress={() => setFilterStatus('')}
+                >
+                  <Text style={[styles.chipText, !filterStatus && styles.chipTextActive]}>
+                    Semua Status
+                  </Text>
+                </TouchableOpacity>
+                {STATUS_OPTIONS.map((st) => {
+                  const active = filterStatus === st.key;
+                  return (
+                    <TouchableOpacity
+                      key={st.key}
+                      style={[styles.chip, active && styles.chipActive]}
+                      onPress={() => setFilterStatus(active ? '' : st.key)}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {st.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          }
+          ListEmptyComponent={
+            <View style={styles.card}>
+              <Text style={styles.emptyText}>Belum ada catatan presensi.</Text>
+            </View>
+          }
+          renderItem={({ item: log }) => {
+            const b = logBadgeColors(log.status);
+            return (
+              <View style={styles.card}>
+                <View style={styles.cardRowTop}>
+                  <Text style={styles.logName}>{log.petugas_nama}</Text>
+                  <View style={[styles.badge, { backgroundColor: b.bg }]}>
+                    <Text style={[styles.badgeText, { color: b.text }]}>
+                      {b.label}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.logSub}>
+                  {log.waktu_sholat_label} • {log.tanggal_formatted} pukul{' '}
+                  {log.jam_absen} WIB
+                </Text>
+                {log.keterangan ? (
+                  <Text style={styles.logKet} numberOfLines={2}>
+                    Ket: {log.keterangan}
+                  </Text>
+                ) : null}
+                {canManageAbsensi ? (
+                  <View style={styles.logActionsRow}>
+                    <TouchableOpacity
+                      style={styles.logEditBtn}
+                      onPress={() => openLogModal(log)}
+                    >
+                      <Edit3 size={13} color={COLORS.hijau800} />
+                      <Text style={styles.logEditText}>Koreksi</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.logDelBtn}
+                      onPress={() => handleDeleteLog(log)}
+                    >
+                      <Trash2 size={13} color={COLORS.bahaya} />
+                      <Text style={styles.logDelText}>Hapus</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </View>
+            );
+          }}
+        />
+      ) : tab === 'rekap' && data ? (
+        <FlatList<AbsensiRekapItem>
+          key="absensi-rekap-list"
+          data={data.rekap_bulanan}
+          keyExtractor={(r) => String(r.petugas_id)}
+          contentContainerStyle={styles.content}
+          refreshControl={refreshControlElement}
+          ListHeaderComponent={
+            <View style={{ gap: 10 }}>
+              {tabBarElement}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                {data.bulan_options.map((b) => {
+                  const active = bulan === b.val;
+                  return (
+                    <TouchableOpacity
+                      key={b.val}
+                      style={[styles.chip, active && styles.chipActive]}
+                      onPress={() => setBulan(b.val)}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {b.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          }
+          renderItem={({ item: r }) => (
+            <View style={styles.card}>
+              <View style={styles.cardRowTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.logName}>{r.nama}</Text>
+                  <Text style={styles.logSub}>
+                    {r.bagian === 'koordinator' ? 'Koordinator' : 'Anggota'} •{' '}
+                    {r.total_sesi} sesi
+                  </Text>
+                </View>
+                <View style={[styles.badge, { backgroundColor: COLORS.hijau100 }]}>
+                  <Text style={[styles.badgeText, { color: COLORS.hijau800 }]}>
+                    {r.persentase_hadir}%
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.logSub}>
+                Hadir {r.hadir_total} (Tepat {r.hadir_tepat}, Telat {r.hadir_telat}) •
+                Sakit {r.sakit} • Izin {r.izin} • Alfa {r.alfa}
+              </Text>
+            </View>
+          )}
+          ListFooterComponent={
+            <TouchableOpacity
+              style={styles.pdfBtn}
+              onPress={() => void handleDownloadPdf('rekap')}
+              disabled={downloadingPdf}
+            >
+              {downloadingPdf ? (
+                <ActivityIndicator color={COLORS.putih} />
+              ) : (
+                <>
+                  <FileDown size={18} color={COLORS.putih} />
+                  <Text style={styles.pdfBtnText}>
+                    Unduh Rekap Bulanan {data.bulan_label} (PDF)
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          }
+        />
       ) : (
         <ScrollView
           contentContainerStyle={styles.content}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => void loadData(true)}
-              colors={[COLORS.hijau800]}
-            />
-          }
+          refreshControl={refreshControlElement}
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tabBar}
-          >
-            {(
-              [
-                { key: 'monitoring', label: 'Monitoring' },
-                { key: 'log', label: 'Log Harian' },
-                { key: 'rekap', label: 'Rekap Bulan' },
-                { key: 'petugas', label: 'Petugas' },
-                { key: 'jadwal', label: 'Jadwal' },
-              ] as { key: AdminTab; label: string }[]
-            ).map((t) => {
-              const active = tab === t.key;
-              return (
-                <TouchableOpacity
-                  key={t.key}
-                  style={[styles.tabPill, active && styles.tabPillActive]}
-                  onPress={() => setTab(t.key)}
-                >
-                  <Text style={[styles.tabPillText, active && styles.tabPillTextActive]}>
-                    {t.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+          {tabBarElement}
 
           {tab === 'monitoring' && data ? (
             <>
@@ -883,188 +1088,6 @@ export function AbsensiSholatAdminScreen() {
             </>
           ) : null}
 
-          {tab === 'log' && data ? (
-            <>
-              {canManageAbsensi ? (
-                <TouchableOpacity style={styles.pdfBtn} onPress={openAddLogModal}>
-                  <Plus size={18} color={COLORS.putih} />
-                  <Text style={styles.pdfBtnText}>Catat Presensi Manual</Text>
-                </TouchableOpacity>
-              ) : null}
-
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterRow}
-              >
-                <TouchableOpacity
-                  style={[styles.chip, !filterSholat && styles.chipActive]}
-                  onPress={() => setFilterSholat('')}
-                >
-                  <Text style={[styles.chipText, !filterSholat && styles.chipTextActive]}>
-                    Semua Sholat
-                  </Text>
-                </TouchableOpacity>
-                {SHOLAT_OPTIONS.map((s) => {
-                  const active = filterSholat === s.key;
-                  return (
-                    <TouchableOpacity
-                      key={s.key}
-                      style={[styles.chip, active && styles.chipActive]}
-                      onPress={() => setFilterSholat(active ? '' : s.key)}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                        {s.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterRow}
-              >
-                <TouchableOpacity
-                  style={[styles.chip, !filterStatus && styles.chipActive]}
-                  onPress={() => setFilterStatus('')}
-                >
-                  <Text style={[styles.chipText, !filterStatus && styles.chipTextActive]}>
-                    Semua Status
-                  </Text>
-                </TouchableOpacity>
-                {STATUS_OPTIONS.map((st) => {
-                  const active = filterStatus === st.key;
-                  return (
-                    <TouchableOpacity
-                      key={st.key}
-                      style={[styles.chip, active && styles.chipActive]}
-                      onPress={() => setFilterStatus(active ? '' : st.key)}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                        {st.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-
-              {data.logs.length === 0 ? (
-                <View style={styles.card}>
-                  <Text style={styles.emptyText}>Belum ada catatan presensi.</Text>
-                </View>
-              ) : (
-                data.logs.map((log) => {
-                  const b = logBadgeColors(log.status);
-                  return (
-                    <View key={log.id} style={styles.card}>
-                      <View style={styles.cardRowTop}>
-                        <Text style={styles.logName}>{log.petugas_nama}</Text>
-                        <View style={[styles.badge, { backgroundColor: b.bg }]}>
-                          <Text style={[styles.badgeText, { color: b.text }]}>
-                            {b.label}
-                          </Text>
-                        </View>
-                      </View>
-                      <Text style={styles.logSub}>
-                        {log.waktu_sholat_label} • {log.tanggal_formatted} pukul{' '}
-                        {log.jam_absen} WIB
-                      </Text>
-                      {log.keterangan ? (
-                        <Text style={styles.logKet} numberOfLines={2}>
-                          Ket: {log.keterangan}
-                        </Text>
-                      ) : null}
-                      {canManageAbsensi ? (
-                        <View style={styles.logActionsRow}>
-                          <TouchableOpacity
-                            style={styles.logEditBtn}
-                            onPress={() => openLogModal(log)}
-                          >
-                            <Edit3 size={13} color={COLORS.hijau800} />
-                            <Text style={styles.logEditText}>Koreksi</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={styles.logDelBtn}
-                            onPress={() => handleDeleteLog(log)}
-                          >
-                            <Trash2 size={13} color={COLORS.bahaya} />
-                            <Text style={styles.logDelText}>Hapus</Text>
-                          </TouchableOpacity>
-                        </View>
-                      ) : null}
-                    </View>
-                  );
-                })
-              )}
-            </>
-          ) : null}
-
-          {tab === 'rekap' && data ? (
-            <>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterRow}
-              >
-                {data.bulan_options.map((b) => {
-                  const active = bulan === b.val;
-                  return (
-                    <TouchableOpacity
-                      key={b.val}
-                      style={[styles.chip, active && styles.chipActive]}
-                      onPress={() => setBulan(b.val)}
-                    >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                        {b.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-
-              {data.rekap_bulanan.map((r) => (
-                <View key={r.petugas_id} style={styles.card}>
-                  <View style={styles.cardRowTop}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.logName}>{r.nama}</Text>
-                      <Text style={styles.logSub}>
-                        {r.bagian === 'koordinator' ? 'Koordinator' : 'Anggota'} •{' '}
-                        {r.total_sesi} sesi
-                      </Text>
-                    </View>
-                    <View style={[styles.badge, { backgroundColor: COLORS.hijau100 }]}>
-                      <Text style={[styles.badgeText, { color: COLORS.hijau800 }]}>
-                        {r.persentase_hadir}%
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={styles.logSub}>
-                    Hadir {r.hadir_total} (Tepat {r.hadir_tepat}, Telat {r.hadir_telat}) •
-                    Sakit {r.sakit} • Izin {r.izin} • Alfa {r.alfa}
-                  </Text>
-                </View>
-              ))}
-
-              <TouchableOpacity
-                style={styles.pdfBtn}
-                onPress={() => void handleDownloadPdf('rekap')}
-                disabled={downloadingPdf}
-              >
-                {downloadingPdf ? (
-                  <ActivityIndicator color={COLORS.putih} />
-                ) : (
-                  <>
-                    <FileDown size={18} color={COLORS.putih} />
-                    <Text style={styles.pdfBtnText}>
-                      Unduh Rekap Bulanan {data.bulan_label} (PDF)
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
-            </>
-          ) : null}
 
           {tab === 'petugas' && data ? (
             <>

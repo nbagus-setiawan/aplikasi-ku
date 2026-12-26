@@ -65,7 +65,9 @@
         }
       ],
       "./.build-plugins/withCmakeJobPool",
-      "expo-asset"
+      "expo-asset",
+      "expo-secure-store",
+      "expo-status-bar"
     ],
     "runtimeVersion": {
       "policy": "appVersion"
