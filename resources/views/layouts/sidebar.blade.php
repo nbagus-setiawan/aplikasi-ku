@@ -9,6 +9,8 @@
     $isPersuratan = request()->routeIs('admin.surat-masuk.*', 'admin.surat-keluar.*', 'admin.surat-uks.*');
     $isKesantrian = request()->routeIs('admin.santri.*', 'admin.pengurus.*');
     $isKegiatan = request()->routeIs('admin.agenda.*', 'admin.arsip.*');
+    $isAbsensi = request()->routeIs('admin.absensi-sholat.*');
+    $activeAbsensiTab = request('tab', 'monitoring');
     $isPublikasi = request()->routeIs('admin.halaman.*', 'admin.pengumuman.*');
 
     $defaultGroup = $isPersuratan
@@ -17,7 +19,9 @@
             ? 'kesantrian'
             : ($isKegiatan
                 ? 'kegiatan'
-                : ($isPublikasi ? 'publikasi' : '')));
+                : ($isAbsensi
+                    ? 'absensi'
+                    : ($isPublikasi ? 'publikasi' : ''))));
 @endphp
 
 <aside
@@ -236,27 +240,61 @@
             </div>
         </div>
 
-        <!-- Absensi Korlap -->
-        <a href="{{ route('admin.absensi-sholat.index') }}"
-           title="Absensi Korlap"
-           class="group flex items-center py-2 mx-2 rounded-xl transition-all duration-150"
-           :class="[
-               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
-               {{ request()->routeIs('admin.absensi-sholat.*') ? 'true' : 'false' }}
-                   ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'bg-[#e7f4ec] text-[#0f5132] font-bold shadow-2xs')
-                   : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
-           ]">
-            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                  :class="{{ request()->routeIs('admin.absensi-sholat.*') ? 'true' : 'false' }}
-                      ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
-                      : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
-                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
-                    <rect x="4" y="4" width="16" height="17" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
-                    <path d="M9 12l2.2 2.2L15.5 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Grup 4: Absensi Korlap -->
+        <div class="mx-2 rounded-xl transition-colors" :class="openGroup === 'absensi' && !sidebarCollapsed ? 'bg-[#eef7f2] pb-1.5' : ''">
+            <button type="button"
+                    @click="toggleGroup('absensi')"
+                    title="Absensi Korlap"
+                    class="group w-full flex items-center py-2 rounded-xl transition-colors focus:outline-none"
+                    :class="[
+                        sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3.5',
+                        {{ $isAbsensi ? 'true' : 'false' }} || (openGroup === 'absensi' && !sidebarCollapsed)
+                            ? (sidebarCollapsed ? 'bg-white/15 text-white' : 'text-[#0f5132] font-bold')
+                            : (sidebarCollapsed ? 'text-white/90 hover:bg-white/10' : 'text-slate-800 hover:bg-slate-50 hover:text-[#157347] font-semibold')
+                    ]">
+                <div class="flex items-center min-w-0" :class="sidebarCollapsed ? 'justify-center' : 'gap-3'">
+                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                          :class="({{ $isAbsensi ? 'true' : 'false' }} || (openGroup === 'absensi' && !sidebarCollapsed))
+                              ? (sidebarCollapsed ? 'bg-amber-300 text-emerald-950 shadow-xs' : 'bg-[#157347] text-white shadow-xs')
+                              : (sidebarCollapsed ? 'bg-white/12 text-white group-hover:bg-white/20' : 'bg-slate-100 text-slate-700 group-hover:bg-[#e7f4ec] group-hover:text-[#157347]')">
+                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none">
+                            <rect x="4" y="4" width="16" height="17" rx="2.5" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2" />
+                            <path d="M9 12l2.2 2.2L15.5 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <span x-show="!sidebarCollapsed" class="truncate">Absensi Korlap</span>
+                </div>
+                <svg x-show="!sidebarCollapsed" class="w-4 h-4 transition-transform duration-150 shrink-0" :class="openGroup === 'absensi' ? 'rotate-180 text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
-            </span>
-            <span x-show="!sidebarCollapsed" class="truncate">Absensi Korlap</span>
-        </a>
+            </button>
+            <div x-show="openGroup === 'absensi' && !sidebarCollapsed" x-cloak class="space-y-0.5 mt-0.5">
+                <a href="{{ route('admin.absensi-sholat.index', ['tab' => 'monitoring']) }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ $isAbsensi && $activeAbsensiTab === 'monitoring' ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Monitoring Hari Ini
+                </a>
+                <a href="{{ route('admin.absensi-sholat.index', ['tab' => 'grafik']) }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ $isAbsensi && $activeAbsensiTab === 'grafik' ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Grafik Per Sholat
+                </a>
+                <a href="{{ route('admin.absensi-sholat.index', ['tab' => 'log']) }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ $isAbsensi && $activeAbsensiTab === 'log' ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Log Riwayat
+                </a>
+                <a href="{{ route('admin.absensi-sholat.index', ['tab' => 'rekap']) }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ $isAbsensi && $activeAbsensiTab === 'rekap' ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Rekapitulasi Kehadiran
+                </a>
+                <a href="{{ route('admin.absensi-sholat.index', ['tab' => 'jadwal']) }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ $isAbsensi && $activeAbsensiTab === 'jadwal' ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Setelan Jam Sholat
+                </a>
+                <a href="{{ route('admin.absensi-sholat.index', ['tab' => 'petugas']) }}"
+                   class="block pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ $isAbsensi && $activeAbsensiTab === 'petugas' ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                    Kelola Petugas Korlap
+                </a>
+            </div>
+        </div>
 
         <!-- Bendahara -->
         <a href="{{ route('admin.bendahara.index') }}"
