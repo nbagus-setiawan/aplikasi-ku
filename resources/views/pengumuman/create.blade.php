@@ -15,15 +15,22 @@
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
     <!-- Header -->
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">Buat Pengumuman Baru</h1>
-            <p class="text-sm text-gray-500 mt-1">
+            <nav class="flex items-center gap-2 text-xs text-slate-400 mb-1 font-medium">
+                <span>Publikasi &amp; Web</span>
+                <span>/</span>
+                <a href="{{ route('admin.pengumuman.index') }}" class="hover:text-[#157347] transition">Pengumuman</a>
+                <span>/</span>
+                <span class="text-[#157347] font-semibold">Buat Baru</span>
+            </nav>
+            <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">Buat Pengumuman Baru</h1>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">
                 Tulis warta atau pengumuman resmi pesantren untuk dipublikasikan.
             </p>
         </div>
         <div>
-            <a href="{{ route('admin.pengumuman.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-sm font-bold transition shadow-2xs">
+            <a href="{{ route('admin.pengumuman.index') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-semibold transition shadow-xs">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
                 Kembali
             </a>
@@ -43,19 +50,19 @@
     @endif
 
     <!-- Form -->
-    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 sm:p-8">
+    <div class="bg-white rounded-xl border border-slate-100 p-6 sm:p-8" style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
         <form action="{{ route('admin.pengumuman.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6" onsubmit="const btn = this.querySelector('button[type=submit]'); if(btn && !btn.disabled){ btn.disabled = true; btn.innerHTML = '<span class=\'inline-block animate-pulse\'>Menyimpan...</span>'; btn.classList.add('opacity-75', 'cursor-not-allowed'); }">
             @csrf
 
             <div>
-                <label for="judul" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Judul Pengumuman <span class="text-rose-500">*</span></label>
-                <input type="text" name="judul" id="judul" value="{{ old('judul') }}" required placeholder="Contoh: Jadwal Kedatangan Santri Baru Tahun Ajaran 1448 H" class="w-full rounded-xl border-gray-300 text-sm focus:ring-emerald-500 focus:border-emerald-500">
+                <label for="judul" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Judul Pengumuman <span class="text-rose-500">*</span></label>
+                <input type="text" name="judul" id="judul" value="{{ old('judul') }}" required placeholder="Contoh: Jadwal Kedatangan Santri Baru Tahun Ajaran 1448 H" class="w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white text-sm focus:ring-[#157347] focus:border-[#157347]">
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label for="kategori" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Kategori <span class="text-rose-500">*</span></label>
-                    <select name="kategori" id="kategori" required class="w-full rounded-xl border-gray-300 text-sm focus:ring-emerald-500 focus:border-emerald-500">
+                    <label for="kategori" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Kategori <span class="text-rose-500">*</span></label>
+                    <select name="kategori" id="kategori" required class="w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white text-sm focus:ring-[#157347] focus:border-[#157347]">
                         <option value="umum" {{ old('kategori') == 'umum' ? 'selected' : '' }}>Umum</option>
                         <option value="santri" {{ old('kategori') == 'santri' ? 'selected' : '' }}>Santri</option>
                         <option value="wali" {{ old('kategori') == 'wali' ? 'selected' : '' }}>Wali Santri</option>
@@ -64,8 +71,8 @@
                 </div>
 
                 <div>
-                    <label for="status" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Status Publikasi <span class="text-rose-500">*</span></label>
-                    <select name="status" id="status" required class="w-full rounded-xl border-gray-300 text-sm focus:ring-emerald-500 focus:border-emerald-500">
+                    <label for="status" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Status Publikasi <span class="text-rose-500">*</span></label>
+                    <select name="status" id="status" required class="w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white text-sm focus:ring-[#157347] focus:border-[#157347]">
                         <option value="terbit" {{ old('status', 'terbit') == 'terbit' ? 'selected' : '' }}>Terbitkan Langsung</option>
                         <option value="draft" {{ old('status') == 'draft' ? 'selected' : '' }}>Simpan sebagai Draf</option>
                     </select>
@@ -74,14 +81,14 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label for="tgl_tayang" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Tanggal Tayang <span class="text-rose-500">*</span></label>
-                    <input type="date" name="tgl_tayang" id="tgl_tayang" value="{{ old('tgl_tayang', date('Y-m-d')) }}" required class="w-full rounded-xl border-gray-300 text-sm focus:ring-emerald-500 focus:border-emerald-500">
+                    <label for="tgl_tayang" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Tanggal Tayang <span class="text-rose-500">*</span></label>
+                    <input type="date" name="tgl_tayang" id="tgl_tayang" value="{{ old('tgl_tayang', date('Y-m-d')) }}" required class="w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white text-sm focus:ring-[#157347] focus:border-[#157347]">
                 </div>
 
                 <div>
-                    <label for="tgl_kedaluwarsa" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Tanggal Kedaluwarsa (Opsional)</label>
-                    <input type="date" name="tgl_kedaluwarsa" id="tgl_kedaluwarsa" value="{{ old('tgl_kedaluwarsa') }}" class="w-full rounded-xl border-gray-300 text-sm focus:ring-emerald-500 focus:border-emerald-500">
-                    <span class="text-[11px] text-gray-400 mt-1 block">Kosongkan jika berlaku seterusnya tanpa batas waktu.</span>
+                    <label for="tgl_kedaluwarsa" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Tanggal Kedaluwarsa (Opsional)</label>
+                    <input type="date" name="tgl_kedaluwarsa" id="tgl_kedaluwarsa" value="{{ old('tgl_kedaluwarsa') }}" class="w-full rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white text-sm focus:ring-[#157347] focus:border-[#157347]">
+                    <span class="text-[11px] text-slate-400 mt-1 block">Kosongkan jika berlaku seterusnya tanpa batas waktu.</span>
                 </div>
             </div>
 
@@ -386,24 +393,24 @@
                 </div>
             </div>
 
-            <div class="p-4 rounded-xl bg-gray-50 border border-gray-200">
+            <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-200">
                 <label class="flex items-center gap-3 cursor-pointer">
-                    <input type="checkbox" name="is_pinned" value="1" {{ old('is_pinned') ? 'checked' : '' }} class="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4">
+                    <input type="checkbox" name="is_pinned" value="1" {{ old('is_pinned') ? 'checked' : '' }} class="rounded text-[#157347] focus:ring-[#157347] h-4 w-4">
                     <div>
-                        <span class="text-sm font-bold text-gray-800 inline-flex items-center gap-1.5">
+                        <span class="text-sm font-bold text-slate-800 inline-flex items-center gap-1.5">
                             <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
                             <span>Sematkan Pengumuman Ini (Pinned)</span>
                         </span>
-                        <p class="text-xs text-gray-500">Pengumuman akan selalu tampil di baris teratas daftar.</p>
+                        <p class="text-xs text-slate-500">Pengumuman akan selalu tampil di baris teratas daftar.</p>
                     </div>
                 </label>
             </div>
 
-            <div class="pt-4 border-t border-gray-200 flex items-center justify-end gap-3">
-                <a href="{{ route('admin.pengumuman.index') }}" class="px-5 py-2.5 rounded-xl text-sm font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-300 transition shadow-2xs">
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                <a href="{{ route('admin.pengumuman.index') }}" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition shadow-xs">
                     Batal
                 </a>
-                <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 shadow-sm transition">
+                <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#157347] hover:bg-[#115e3a] shadow-sm transition">
                     Simpan Pengumuman
                 </button>
             </div>
