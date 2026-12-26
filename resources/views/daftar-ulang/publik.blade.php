@@ -8,212 +8,352 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="font-sans antialiased text-slate-800 min-h-screen" style="background-color: #eef3f0;">
-    <!-- Header Hijau -->
-    <header class="text-white px-4 py-5 shadow-md" style="background: linear-gradient(90deg, #0f5132 0%, #157347 55%, #198754 100%);">
-        <div class="max-w-xl mx-auto flex items-center gap-3.5">
-            @php
-                $logoUrl = (!empty($pengaturans['logo']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($pengaturans['logo']))
-                    ? asset('storage/' . $pengaturans['logo'])
-                    : asset('images/logo.png');
-            @endphp
-            <div class="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-xs">
-                <img src="{{ $logoUrl }}"
-                     onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
-                     alt="Logo Pondok"
-                     class="w-full h-full object-contain">
+    @php
+        $logoUrl = (!empty($pengaturans['logo']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($pengaturans['logo']))
+            ? asset('storage/' . $pengaturans['logo'])
+            : asset('images/logo.png');
+        $namaLembaga = $pengaturans['nama_lembaga'] ?? 'Pondok Pesantren Al Falah Putra';
+        $alamatLembaga = $pengaturans['alamat'] ?? 'Desa Putak, Kec. Gelumbang, Kab. Muara Enim, Sumatera Selatan';
+        $teleponLembaga = $pengaturans['telepon'] ?? 'Sekretariat Putra';
+    @endphp
+
+    <!-- Hero Header Berwibawa -->
+    <header class="relative overflow-hidden text-white pt-6 pb-14 sm:pt-8 sm:pb-16"
+            style="background: linear-gradient(110deg, #0f5132 0%, #157347 55%, #198754 100%);">
+        <!-- Aksen Cincin Geometris Emas Halus -->
+        <div class="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full border border-[#f2c14e]/20"></div>
+        <div class="pointer-events-none absolute -top-10 -right-6 w-44 h-44 rounded-full border border-[#f2c14e]/15"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-16 w-56 h-56 rounded-full border border-[#f2c14e]/15"></div>
+
+        <div class="relative max-w-5xl mx-auto px-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-md border-2 border-[#f2c14e]/80">
+                    <img src="{{ $logoUrl }}"
+                         onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
+                         alt="Logo {{ $namaLembaga }}"
+                         class="w-full h-full object-contain">
+                </div>
+                <div>
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#f2c14e] text-[#0f3d21] mb-1.5">
+                        Sekretariat Putra
+                    </span>
+                    <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight">{{ $namaLembaga }}</h1>
+                    <p class="text-xs sm:text-sm text-emerald-100/95 mt-0.5">Formulir Daftar Ulang &amp; Pembaruan Biodata Santri</p>
+                </div>
             </div>
-            <div>
-                <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">{{ $pengaturans['nama_lembaga'] ?? 'Pondok Pesantren Al Falah Putra' }}</h1>
-                <p class="text-xs text-emerald-100 mt-0.5">Formulir Daftar Ulang Santri</p>
+
+            <div class="hidden sm:flex items-center gap-2 text-xs text-emerald-100 bg-white/10 border border-white/15 px-3.5 py-2 rounded-xl self-start sm:self-center">
+                <svg class="w-4 h-4 text-[#f2c14e]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span class="font-medium">Layanan Administrasi Digital</span>
             </div>
         </div>
     </header>
 
-    <main class="max-w-xl mx-auto px-4 py-6 sm:py-8">
-        @if(session('daftar_ulang_sukses'))
-            @php $sukses = session('daftar_ulang_sukses'); @endphp
-            <div class="bg-white rounded-xl border border-slate-100 p-6 sm:p-8 text-center space-y-4" style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;">
-                <div class="w-14 h-14 rounded-full bg-[#eef7f2] text-[#157347] flex items-center justify-center mx-auto">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                </div>
-                <div class="space-y-1">
-                    <h2 class="text-lg font-bold text-slate-900">Data Daftar Ulang Berhasil Dikirim</h2>
-                    <p class="text-xs sm:text-sm text-slate-500">Terima kasih, data pembaruan biodata santri telah diterima dan menunggu verifikasi sekretaris.</p>
-                </div>
-                <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-4 text-xs text-left space-y-1.5">
-                    <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Nama Santri:</span>
-                        <span class="font-bold text-slate-800">{{ $sukses['nama'] ?? '-' }}</span>
-                    </div>
-                    <div class="flex justify-between gap-2">
-                        <span class="text-slate-500">Waktu Kirim:</span>
-                        <span class="font-semibold text-slate-700 tabular-nums">{{ $sukses['waktu'] ?? '-' }} WIB</span>
-                    </div>
-                </div>
-                <div class="pt-2">
-                    <a href="{{ route('publik.daftar-ulang') }}"
-                       class="inline-flex items-center justify-center w-full sm:w-auto px-5 py-2.5 bg-[#eef7f2] hover:bg-emerald-100 text-[#0f5132] font-semibold text-xs sm:text-sm rounded-xl transition">
-                        Kirim Data Santri Lain
-                    </a>
-                </div>
+    <!-- Konten Utama (Overlap Halus di Atas Hero) -->
+    <main class="relative max-w-5xl mx-auto px-4 -mt-8 pb-12">
+        <!-- Banner Panduan Ringkas (Hanya Mobile) -->
+        <div class="lg:hidden mb-4 bg-white rounded-xl border border-slate-100 p-3.5 flex items-start gap-3"
+             style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;">
+            <div class="w-7 h-7 rounded-lg bg-[#eef7f2] text-[#157347] flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
             </div>
-        @else
-            <div class="bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-5"
-                 style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;"
-                 x-data="{
-                    submitting: false,
-                    previewUrl: null,
-                    onFileChange(e) {
-                        const file = e.target.files[0];
-                        if (file) {
-                            this.previewUrl = URL.createObjectURL(file);
-                        } else {
-                            this.previewUrl = null;
-                        }
-                    }
-                 }">
-                <div class="border-b border-slate-100 pb-3">
-                    <h2 class="text-base font-bold text-slate-900 border-l-4 border-[#157347] pl-3">Data Registrasi Ulang Santri</h2>
-                    <p class="text-xs text-slate-500 mt-1">Silakan lengkapi data santri di bawah ini dengan benar untuk pembaruan data di sekretariat.</p>
+            <div class="text-xs text-slate-600 leading-relaxed">
+                <span class="font-bold text-slate-800">Panduan:</span> 1. Isi Biodata &bull; 2. Pilih Asrama &amp; Kelas &bull; 3. Verifikasi Sekretaris.
+                <span class="block text-[11px] text-[#157347] font-medium mt-0.5">NIS boleh dikosongkan jika lupa.</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Panel Kiri Desktop: Panduan & Kontak -->
+            <aside class="hidden lg:block lg:col-span-4 space-y-5">
+                <!-- Kartu Panduan Pengisian -->
+                <div class="bg-white rounded-xl border border-slate-100 p-5 space-y-4"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
+                    <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
+                        <svg class="w-4 h-4 text-[#157347]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <h2 class="text-sm font-bold text-slate-800">Panduan Pengisian</h2>
+                    </div>
+
+                    <div class="space-y-3.5">
+                        <div class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">1</span>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Isi Biodata Santri</div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Lengkapi identitas diri santri dan wali secara teliti.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">2</span>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Pilih Asrama &amp; Kelas</div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Tentukan asrama dan kelas terbaru santri.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">3</span>
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">Verifikasi Sekretaris</div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Data akan diperiksa dan diperbarui ke database oleh sekretaris.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-[#eef7f2] border border-emerald-200/80 text-[11px] text-[#0f5132] leading-relaxed">
+                        Kolom bertanda <span class="text-rose-600 font-bold">*</span> wajib diisi. <strong>NIS boleh dikosongkan</strong> apabila lupa.
+                    </div>
                 </div>
 
-                @if($errors->any())
-                    <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
-                        <div class="font-bold">Mohon periksa kembali isian Anda:</div>
-                        <ul class="list-disc list-inside space-y-0.5">
-                            @foreach($errors->all() as $err)
-                                <li>{{ $err }}</li>
-                            @endforeach
-                        </ul>
+                <!-- Kartu Kontak Sekretariat -->
+                <div class="bg-white rounded-xl border border-slate-100 p-5 space-y-3"
+                     style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); border-top: 3px solid #157347;">
+                    <h2 class="text-sm font-bold text-slate-800 border-b border-slate-100 pb-2.5">Kontak Sekretariat Putra</h2>
+                    <div class="space-y-2.5 text-xs text-slate-600">
+                        <div class="flex items-start gap-2.5">
+                            <svg class="w-4 h-4 text-[#157347] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>{{ $alamatLembaga }}</span>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <svg class="w-4 h-4 text-[#157347] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Jam Layanan: 08.00 &ndash; 16.00 WIB</span>
+                        </div>
+                        @if(!empty($pengaturans['telepon']))
+                            <div class="flex items-center gap-2.5">
+                                <svg class="w-4 h-4 text-[#157347] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                                </svg>
+                                <span class="tabular-nums font-medium">{{ $teleponLembaga }}</span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Panel Kanan: Formulir Utama atau Halaman Sukses -->
+            <section class="lg:col-span-8">
+                @if(session('daftar_ulang_sukses'))
+                    @php $sukses = session('daftar_ulang_sukses'); @endphp
+                    <div class="bg-white rounded-xl border border-slate-100 p-6 sm:p-10 text-center space-y-5"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;">
+                        <div class="w-16 h-16 rounded-full bg-[#eef7f2] text-[#157347] flex items-center justify-center mx-auto">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <div class="space-y-1.5 max-w-md mx-auto">
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Data Daftar Ulang Berhasil Dikirim</h2>
+                            <p class="text-xs sm:text-sm text-slate-500">Terima kasih, data pembaruan biodata santri telah diterima dan menunggu verifikasi sekretaris.</p>
+                        </div>
+                        <div class="max-w-sm mx-auto bg-slate-50/80 border border-slate-200 rounded-xl p-4 text-xs text-left space-y-2">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-500">Nama Santri:</span>
+                                <span class="font-bold text-slate-800">{{ $sukses['nama'] ?? '-' }}</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-slate-500">Waktu Kirim:</span>
+                                <span class="font-semibold text-slate-700 tabular-nums">{{ $sukses['waktu'] ?? '-' }} WIB</span>
+                            </div>
+                        </div>
+                        <div class="pt-2">
+                            <a href="{{ route('publik.daftar-ulang') }}"
+                               class="inline-flex items-center justify-center px-6 py-2.5 bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs sm:text-sm rounded-xl shadow-sm transition">
+                                Kirim Data Santri Lain
+                            </a>
+                        </div>
+                    </div>
+                @else
+                    <div class="bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-6"
+                         style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;"
+                         x-data="{
+                            submitting: false,
+                            previewUrl: null,
+                            onFileChange(e) {
+                                const file = e.target.files[0];
+                                this.previewUrl = file ? URL.createObjectURL(file) : null;
+                            }
+                         }">
+                        <div class="border-b border-slate-100 pb-3.5">
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">Formulir Daftar Ulang Santri</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Isi data dengan lengkap dan benar untuk memperbarui catatan santri di sekretariat.</p>
+                        </div>
+
+                        @if($errors->any())
+                            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                                <div class="font-bold">Mohon periksa kembali isian Anda:</div>
+                                <ul class="list-disc list-inside space-y-0.5">
+                                    @foreach($errors->all() as $err)
+                                        <li>{{ $err }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
+                        <form action="{{ route('publik.daftar-ulang.store') }}" method="POST" enctype="multipart/form-data" @submit="submitting = true" class="space-y-6">
+                            @csrf
+
+                            <!-- Seksi 1: Identitas Santri -->
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">1</span>
+                                    <h3 class="text-sm font-bold text-slate-800">Identitas Santri</h3>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="nis" class="block text-xs font-semibold text-slate-700 mb-1">NIS (Opsional jika lupa)</label>
+                                        <input type="text" id="nis" name="nis" value="{{ old('nis') }}" placeholder="Contoh: 20240105"
+                                               class="w-full min-h-[42px] text-sm font-mono rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                    </div>
+                                    <div>
+                                        <label for="nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="nama" name="nama" required value="{{ old('nama') }}" placeholder="Masukkan nama lengkap santri"
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                        @error('nama')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
+                                    </div>
+                                    <div>
+                                        <label for="tempat_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tempat Lahir</label>
+                                        <input type="text" id="tempat_lahir" name="tempat_lahir" value="{{ old('tempat_lahir') }}" placeholder="Contoh: Muara Enim"
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                    </div>
+                                    <div>
+                                        <label for="tanggal_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir</label>
+                                        <input type="date" id="tanggal_lahir" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}"
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label for="alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
+                                        <textarea id="alamat" name="alamat" rows="2" placeholder="Tuliskan alamat rumah lengkap (RT/RW, Desa, Kecamatan, Kabupaten/Kota, Provinsi)"
+                                                  class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">{{ old('alamat') }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seksi 2: Data Wali & Kontak -->
+                            <div class="space-y-4 border-t border-slate-100 pt-5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">2</span>
+                                    <h3 class="text-sm font-bold text-slate-800">Data Wali &amp; Kontak</h3>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="nama_wali" class="block text-xs font-semibold text-slate-700 mb-1">Nama Wali</label>
+                                        <input type="text" id="nama_wali" name="nama_wali" value="{{ old('nama_wali') }}" placeholder="Nama lengkap ayah / ibu / wali"
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                    </div>
+                                    <div>
+                                        <label for="hp_wali" class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp Wali</label>
+                                        <input type="tel" id="hp_wali" name="hp_wali" value="{{ old('hp_wali') }}" placeholder="Contoh: 081234567890"
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seksi 3: Penempatan Pondok -->
+                            <div class="space-y-4 border-t border-slate-100 pt-5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">3</span>
+                                    <h3 class="text-sm font-bold text-slate-800">Penempatan Pondok</h3>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div x-data="{
+                                            pilihan: @js(old('kamar', '')),
+                                            manual: @js(old('kamar', '')),
+                                            daftar: @js($listKamar ?? [])
+                                         }"
+                                         x-init="if (pilihan && !daftar.includes(pilihan)) { manual = pilihan; pilihan = '__lainnya__'; }">
+                                        <label for="kamar_select" class="block text-xs font-semibold text-slate-700 mb-1">Asrama</label>
+                                        <template x-if="daftar.length > 0">
+                                            <div class="space-y-2">
+                                                <select id="kamar_select" x-model="pilihan"
+                                                        class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                                    <option value="">-- Pilih Asrama --</option>
+                                                    <template x-for="asrama in daftar" :key="asrama">
+                                                        <option :value="asrama" x-text="asrama"></option>
+                                                    </template>
+                                                    <option value="__lainnya__">Lainnya (tulis manual)</option>
+                                                </select>
+                                                <input type="hidden" name="kamar" :value="pilihan === '__lainnya__' ? manual : pilihan">
+                                                <input type="text" x-show="pilihan === '__lainnya__'" x-cloak x-model="manual"
+                                                       placeholder="Tulis nama asrama"
+                                                       class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                            </div>
+                                        </template>
+                                        <template x-if="daftar.length === 0">
+                                            <input type="text" id="kamar_select" name="kamar" value="{{ old('kamar') }}" placeholder="Contoh: Darussalam 03"
+                                                   class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                        </template>
+                                    </div>
+
+                                    <div>
+                                        <label for="kelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
+                                        <input type="text" id="kelas" name="kelas" value="{{ old('kelas') }}" placeholder="Contoh: VII A / X Aliyah"
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                    </div>
+
+                                    <div>
+                                        <label for="tahun_masuk" class="block text-xs font-semibold text-slate-700 mb-1">Tahun Masuk</label>
+                                        <input type="text" id="tahun_masuk" name="tahun_masuk" value="{{ old('tahun_masuk') }}" placeholder="Contoh: 2024"
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Seksi 4: Foto Santri Terbaru -->
+                            <div class="space-y-3 border-t border-slate-100 pt-5">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">4</span>
+                                    <h3 class="text-sm font-bold text-slate-800">Foto Santri Terbaru (Opsional)</h3>
+                                </div>
+
+                                <label class="block border-2 border-dashed border-slate-200 hover:border-[#157347]/60 rounded-xl p-4 text-center cursor-pointer bg-slate-50/50 transition">
+                                    <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onFileChange">
+                                    <template x-if="previewUrl">
+                                        <div class="space-y-2">
+                                            <img :src="previewUrl" alt="Pratinjau Foto" class="w-20 h-20 rounded-xl object-cover mx-auto border border-slate-200">
+                                            <div class="text-xs font-semibold text-[#157347]">Ganti Foto</div>
+                                        </div>
+                                    </template>
+                                    <template x-if="!previewUrl">
+                                        <div class="space-y-1">
+                                            <svg class="w-7 h-7 text-slate-400 mx-auto" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            </svg>
+                                            <div class="text-xs text-slate-600 font-medium">Unggah foto santri terbaru (JPG/PNG, maks. 2 MB)</div>
+                                            <div class="text-xs font-bold text-[#157347]">Pilih File</div>
+                                        </div>
+                                    </template>
+                                </label>
+                                @error('foto')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
+                            </div>
+
+                            <button type="submit" :disabled="submitting"
+                                    class="w-full py-3.5 px-5 bg-[#157347] hover:bg-[#115e3a] disabled:opacity-60 text-white font-semibold text-sm rounded-xl shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+                                <svg x-show="!submitting" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                                </svg>
+                                <span x-text="submitting ? 'Menyimpan Data...' : 'Kirim Data Daftar Ulang'"></span>
+                            </button>
+                        </form>
                     </div>
                 @endif
+            </section>
+        </div>
 
-                <form action="{{ route('publik.daftar-ulang.store') }}" method="POST" enctype="multipart/form-data" @submit="submitting = true" class="space-y-4">
-                    @csrf
-
-                    <div>
-                        <label for="nis" class="block text-xs font-semibold text-slate-700 mb-1">NIS (Opsional jika lupa)</label>
-                        <input type="text" id="nis" name="nis" value="{{ old('nis') }}" placeholder="Contoh: 20240105"
-                               class="w-full text-sm font-mono rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                    </div>
-
-                    <div>
-                        <label for="nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
-                        <input type="text" id="nama" name="nama" required value="{{ old('nama') }}" placeholder="Nama lengkap santri"
-                               class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                        @error('nama')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="tempat_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tempat Lahir</label>
-                            <input type="text" id="tempat_lahir" name="tempat_lahir" value="{{ old('tempat_lahir') }}" placeholder="Contoh: Muara Enim"
-                                   class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                        </div>
-                        <div>
-                            <label for="tanggal_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir</label>
-                            <input type="date" id="tanggal_lahir" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}"
-                                   class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
-                        <textarea id="alamat" name="alamat" rows="3" placeholder="Tuliskan alamat lengkap rumah saat ini (RT, RW, Desa, Kecamatan, Kabupaten/Kota, Provinsi)"
-                                  class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">{{ old('alamat') }}</textarea>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="nama_wali" class="block text-xs font-semibold text-slate-700 mb-1">Nama Wali</label>
-                            <input type="text" id="nama_wali" name="nama_wali" value="{{ old('nama_wali') }}" placeholder="Nama lengkap orang tua / wali"
-                                   class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                        </div>
-                        <div>
-                            <label for="hp_wali" class="block text-xs font-semibold text-slate-700 mb-1">No. HP Wali</label>
-                            <input type="tel" id="hp_wali" name="hp_wali" value="{{ old('hp_wali') }}" placeholder="Contoh: 081234567890"
-                                   class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div x-data="{
-                                pilihan: @js(old('kamar', '')),
-                                manual: @js(old('kamar', '')),
-                                daftar: @js($listKamar ?? [])
-                             }"
-                             x-init="if (pilihan && !daftar.includes(pilihan)) { manual = pilihan; pilihan = '__lainnya__'; }">
-                            <label for="kamar_select" class="block text-xs font-semibold text-slate-700 mb-1">Asrama</label>
-                            <template x-if="daftar.length > 0">
-                                <div class="space-y-2">
-                                    <select id="kamar_select" x-model="pilihan"
-                                            class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                                        <option value="">-- Pilih Asrama --</option>
-                                        <template x-for="asrama in daftar" :key="asrama">
-                                            <option :value="asrama" x-text="asrama"></option>
-                                        </template>
-                                        <option value="__lainnya__">Lainnya (tulis manual)</option>
-                                    </select>
-                                    <input type="hidden" name="kamar" :value="pilihan === '__lainnya__' ? manual : pilihan">
-                                    <input type="text" x-show="pilihan === '__lainnya__'" x-cloak x-model="manual"
-                                           placeholder="Tulis nama asrama"
-                                           class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                                </div>
-                            </template>
-                            <template x-if="daftar.length === 0">
-                                <input type="text" id="kamar_select" name="kamar" value="{{ old('kamar') }}" placeholder="Contoh: Darussalam 03"
-                                       class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                            </template>
-                        </div>
-                        <div>
-                            <label for="kelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-                            <input type="text" id="kelas" name="kelas" value="{{ old('kelas') }}" placeholder="Contoh: VII A / X Aliyah"
-                                   class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="tahun_masuk" class="block text-xs font-semibold text-slate-700 mb-1">Tahun Masuk</label>
-                        <input type="text" id="tahun_masuk" name="tahun_masuk" value="{{ old('tahun_masuk') }}" placeholder="Contoh: 2024"
-                               class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Foto Santri (Opsional)</label>
-                        <label class="block border-2 border-dashed border-slate-200 hover:border-[#157347]/60 rounded-xl p-4 text-center cursor-pointer bg-slate-50/50 transition">
-                            <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onFileChange">
-                            <template x-if="previewUrl">
-                                <div class="space-y-2">
-                                    <img :src="previewUrl" alt="Pratinjau Foto" class="w-20 h-20 rounded-xl object-cover mx-auto border border-slate-200">
-                                    <div class="text-xs font-semibold text-[#157347]">Ganti Foto</div>
-                                </div>
-                            </template>
-                            <template x-if="!previewUrl">
-                                <div class="space-y-1.5">
-                                    <svg class="w-7 h-7 text-slate-400 mx-auto" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    <div class="text-xs text-slate-500">Unggah foto santri terbaru (JPG/PNG, maks. 2 MB)</div>
-                                    <div class="text-xs font-bold text-[#157347]">Pilih File</div>
-                                </div>
-                            </template>
-                        </label>
-                        @error('foto')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
-                    </div>
-
-                    <button type="submit" :disabled="submitting"
-                            class="w-full py-3 px-4 bg-[#157347] hover:bg-[#115e3a] disabled:opacity-60 text-white font-semibold text-sm rounded-xl shadow-sm transition cursor-pointer">
-                        <span x-text="submitting ? 'Mengirim Data...' : 'Kirim Data Daftar Ulang'"></span>
-                    </button>
-                </form>
-            </div>
-        @endif
-
-        <p class="text-center text-[11px] text-slate-400 mt-6">
-            &copy; {{ date('Y') }} {{ $pengaturans['nama_lembaga'] ?? 'Pondok Pesantren Al Falah Putra' }}
+        <p class="text-center text-[11px] text-slate-400 mt-8">
+            &copy; {{ date('Y') }} {{ $namaLembaga }} &mdash; Sekretariat Putra
         </p>
     </main>
 </body>
