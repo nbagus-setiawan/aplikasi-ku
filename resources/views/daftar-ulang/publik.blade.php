@@ -12,33 +12,33 @@
         $logoUrl = (!empty($pengaturans['logo']) && \Illuminate\Support\Facades\Storage::disk('public')->exists($pengaturans['logo']))
             ? asset('storage/' . $pengaturans['logo'])
             : asset('images/logo.png');
-        $namaLembaga = $pengaturans['nama_lembaga'] ?? 'Pondok Pesantren Al Falah Putra';
-        $alamatLembaga = $pengaturans['alamat'] ?? 'Desa Putak, Kec. Gelumbang, Kab. Muara Enim, Sumatera Selatan';
-        $teleponLembaga = $pengaturans['telepon'] ?? 'Sekretariat Putra';
+        $namaLembaga = 'Pondok Pesantren Al Falah Putra';
+        $alamatLembaga = $pengaturans['alamat'] ?? 'Putak, Gelumbang, Muara Enim, Sumatera Selatan';
+        $teleponLembaga = $pengaturans['telepon'] ?? '0821-1870-2717';
     @endphp
 
     <!-- Hero Header Berwibawa -->
-    <header class="relative overflow-hidden text-white pt-6 pb-14 sm:pt-8 sm:pb-16"
+    <header class="relative overflow-hidden text-white pt-7 pb-16 sm:pt-10 sm:pb-20"
             style="background: linear-gradient(110deg, #0f5132 0%, #157347 55%, #198754 100%);">
         <!-- Aksen Cincin Geometris Emas Halus -->
-        <div class="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full border border-[#f2c14e]/20"></div>
-        <div class="pointer-events-none absolute -top-10 -right-6 w-44 h-44 rounded-full border border-[#f2c14e]/15"></div>
-        <div class="pointer-events-none absolute -bottom-24 -left-16 w-56 h-56 rounded-full border border-[#f2c14e]/15"></div>
+        <div class="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full border border-[#f2c14e]/20"></div>
+        <div class="pointer-events-none absolute -top-10 -right-6 w-48 h-48 rounded-full border border-[#f2c14e]/15"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full border border-[#f2c14e]/15"></div>
 
-        <div class="relative max-w-5xl mx-auto px-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-4">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-md border-2 border-[#f2c14e]/80">
+        <div class="relative max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-4 sm:gap-5">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 flex items-center justify-center shrink-0 shadow-md border-2 border-[#f2c14e]/90">
                     <img src="{{ $logoUrl }}"
                          onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
                          alt="Logo {{ $namaLembaga }}"
                          class="w-full h-full object-contain">
                 </div>
                 <div>
-                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#f2c14e] text-[#0f3d21] mb-1.5">
-                        Sekretariat Putra
-                    </span>
                     <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight leading-tight">{{ $namaLembaga }}</h1>
                     <p class="text-xs sm:text-sm text-emerald-100/95 mt-0.5">Formulir Daftar Ulang &amp; Pembaruan Biodata Santri</p>
+                    <span class="inline-block px-3 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-[#f2c14e] text-[#0f3d21] mt-2">
+                        Sekretariat Putra
+                    </span>
                 </div>
             </div>
 
@@ -52,7 +52,7 @@
     </header>
 
     <!-- Konten Utama (Overlap Halus di Atas Hero) -->
-    <main class="relative max-w-5xl mx-auto px-4 -mt-8 pb-12">
+    <main class="relative max-w-6xl mx-auto px-4 sm:px-6 -mt-10 pb-12">
         <!-- Banner Panduan Ringkas (Hanya Mobile) -->
         <div class="lg:hidden mb-4 bg-white rounded-xl border border-slate-100 p-3.5 flex items-start gap-3"
              style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;">
@@ -80,26 +80,26 @@
                         <h2 class="text-sm font-bold text-slate-800">Panduan Pengisian</h2>
                     </div>
 
-                    <div class="space-y-3.5">
-                        <div class="flex items-start gap-3">
-                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">1</span>
+                    <div class="relative space-y-4 before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-emerald-100">
+                        <div class="relative flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ring-4 ring-white">1</span>
                             <div>
-                                <div class="text-xs font-bold text-slate-800">Isi Biodata Santri</div>
-                                <p class="text-[11px] text-slate-500 mt-0.5">Lengkapi identitas diri santri dan wali secara teliti.</p>
+                                <div class="text-xs font-bold text-slate-800">Isi Biodata</div>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Isi identitas diri santri secara lengkap dan teliti.</p>
                             </div>
                         </div>
-                        <div class="flex items-start gap-3">
-                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">2</span>
+                        <div class="relative flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ring-4 ring-white">2</span>
                             <div>
                                 <div class="text-xs font-bold text-slate-800">Pilih Asrama &amp; Kelas</div>
-                                <p class="text-[11px] text-slate-500 mt-0.5">Tentukan asrama dan kelas terbaru santri.</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Tentukan penempatan asrama dan tingkatan kelas.</p>
                             </div>
                         </div>
-                        <div class="flex items-start gap-3">
-                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums">3</span>
+                        <div class="relative flex items-start gap-3">
+                            <span class="w-6 h-6 rounded-full bg-[#157347] text-white text-xs font-bold flex items-center justify-center shrink-0 tabular-nums ring-4 ring-white">3</span>
                             <div>
                                 <div class="text-xs font-bold text-slate-800">Verifikasi Sekretaris</div>
-                                <p class="text-[11px] text-slate-500 mt-0.5">Data akan diperiksa dan diperbarui ke database oleh sekretaris.</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Data akan diverifikasi oleh tim sekretariat putra.</p>
                             </div>
                         </div>
                     </div>
@@ -212,28 +212,28 @@
                                     <div>
                                         <label for="nis" class="block text-xs font-semibold text-slate-700 mb-1">NIS (Opsional jika lupa)</label>
                                         <input type="text" id="nis" name="nis" value="{{ old('nis') }}" placeholder="Contoh: 20240105"
-                                               class="w-full min-h-[42px] text-sm font-mono rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                               class="w-full min-h-[42px] text-sm font-mono rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                     </div>
                                     <div>
                                         <label for="nama" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
                                         <input type="text" id="nama" name="nama" required value="{{ old('nama') }}" placeholder="Masukkan nama lengkap santri"
-                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                         @error('nama')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                     </div>
                                     <div>
                                         <label for="tempat_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tempat Lahir</label>
                                         <input type="text" id="tempat_lahir" name="tempat_lahir" value="{{ old('tempat_lahir') }}" placeholder="Contoh: Muara Enim"
-                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                     </div>
                                     <div>
                                         <label for="tanggal_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir</label>
                                         <input type="date" id="tanggal_lahir" name="tanggal_lahir" value="{{ old('tanggal_lahir') }}"
-                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
                                     </div>
                                     <div class="sm:col-span-2">
                                         <label for="alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap</label>
                                         <textarea id="alamat" name="alamat" rows="2" placeholder="Tuliskan alamat rumah lengkap (RT/RW, Desa, Kecamatan, Kabupaten/Kota, Provinsi)"
-                                                  class="w-full text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">{{ old('alamat') }}</textarea>
+                                                  class="w-full text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">{{ old('alamat') }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -249,12 +249,12 @@
                                     <div>
                                         <label for="nama_wali" class="block text-xs font-semibold text-slate-700 mb-1">Nama Wali</label>
                                         <input type="text" id="nama_wali" name="nama_wali" value="{{ old('nama_wali') }}" placeholder="Nama lengkap ayah / ibu / wali"
-                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                     </div>
                                     <div>
                                         <label for="hp_wali" class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp Wali</label>
                                         <input type="tel" id="hp_wali" name="hp_wali" value="{{ old('hp_wali') }}" placeholder="Contoh: 081234567890"
-                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
                                     </div>
                                 </div>
                             </div>
@@ -277,7 +277,7 @@
                                         <template x-if="daftar.length > 0">
                                             <div class="space-y-2">
                                                 <select id="kamar_select" x-model="pilihan"
-                                                        class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                                        class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                                     <option value="">-- Pilih Asrama --</option>
                                                     <template x-for="asrama in daftar" :key="asrama">
                                                         <option :value="asrama" x-text="asrama"></option>
@@ -287,25 +287,25 @@
                                                 <input type="hidden" name="kamar" :value="pilihan === '__lainnya__' ? manual : pilihan">
                                                 <input type="text" x-show="pilihan === '__lainnya__'" x-cloak x-model="manual"
                                                        placeholder="Tulis nama asrama"
-                                                       class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                                       class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                             </div>
                                         </template>
                                         <template x-if="daftar.length === 0">
                                             <input type="text" id="kamar_select" name="kamar" value="{{ old('kamar') }}" placeholder="Contoh: Darussalam 03"
-                                                   class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                                   class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                         </template>
                                     </div>
 
                                     <div>
                                         <label for="kelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
                                         <input type="text" id="kelas" name="kelas" value="{{ old('kelas') }}" placeholder="Contoh: VII A / X Aliyah"
-                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                                     </div>
 
                                     <div>
                                         <label for="tahun_masuk" class="block text-xs font-semibold text-slate-700 mb-1">Tahun Masuk</label>
                                         <input type="text" id="tahun_masuk" name="tahun_masuk" value="{{ old('tahun_masuk') }}" placeholder="Contoh: 2024"
-                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-slate-50/70 focus:bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
+                                               class="w-full min-h-[42px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
                                     </div>
                                 </div>
                             </div>
