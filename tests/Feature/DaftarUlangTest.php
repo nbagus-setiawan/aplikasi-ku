@@ -29,11 +29,11 @@ class DaftarUlangTest extends TestCase
 
         $response = $this->post(route('publik.daftar-ulang.store'), [
             'nis' => '20240105',
-            'nama' => 'Ahmad Fauzi',
-            'tempat_lahir' => 'Muara Enim',
+            'nama' => 'ahmad fauzi',
+            'tempat_lahir' => 'way handak',
             'tanggal_lahir' => '2009-05-12',
-            'alamat' => 'Desa Putak',
-            'nama_wali' => 'Bapak Fauzi',
+            'alamat' => 'ds. jaya mulya kec. martapura',
+            'nama_wali' => 'bapak fauzi',
             'hp_wali' => '081234567890',
             'kamar' => 'Al-Ghazali',
             'kelas' => 'XI A',
@@ -46,7 +46,10 @@ class DaftarUlangTest extends TestCase
 
         $this->assertDatabaseHas('daftar_ulangs', [
             'nis' => '20240105',
-            'nama' => 'Ahmad Fauzi',
+            'nama' => 'AHMAD FAUZI',
+            'nama_wali' => 'BAPAK FAUZI',
+            'tempat_lahir' => 'Way Handak',
+            'alamat' => 'Ds. Jaya Mulya Kec. Martapura',
             'kamar' => 'Al-Ghazali',
             'kelas' => 'XI A',
         ]);

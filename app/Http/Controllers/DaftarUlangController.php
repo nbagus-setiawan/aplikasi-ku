@@ -55,6 +55,20 @@ class DaftarUlangController extends Controller
             'foto.max' => 'Ukuran foto santri maksimal 2 MB.',
         ]);
 
+        $validated['nama'] = mb_strtoupper(trim($validated['nama']), 'UTF-8');
+
+        if (filled($validated['nama_wali'] ?? null)) {
+            $validated['nama_wali'] = mb_strtoupper(trim($validated['nama_wali']), 'UTF-8');
+        }
+
+        if (filled($validated['tempat_lahir'] ?? null)) {
+            $validated['tempat_lahir'] = mb_convert_case(trim($validated['tempat_lahir']), MB_CASE_TITLE, 'UTF-8');
+        }
+
+        if (filled($validated['alamat'] ?? null)) {
+            $validated['alamat'] = mb_convert_case(trim($validated['alamat']), MB_CASE_TITLE, 'UTF-8');
+        }
+
         if ($request->hasFile('foto')) {
             $file = $request->file('foto');
             $ext = strtolower($file->getClientOriginalExtension()) ?: 'jpg';
