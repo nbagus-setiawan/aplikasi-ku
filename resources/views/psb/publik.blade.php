@@ -57,6 +57,9 @@
                 stroke-dashoffset: 0 !important;
             }
         }
+        html, body {
+            overflow-x: hidden;
+        }
     </style>
 </head>
 <body class="font-sans antialiased text-slate-800 min-h-screen" style="background-color: #eef3f0;">
@@ -102,9 +105,8 @@
          @resize.window="if (window.innerWidth >= 1024 && activeTab === 'panduan') activeTab = 'formulir'">
 
     <!-- Hero Header Ramping -->
-    <header class="relative z-30 text-white pt-4 pb-10 sm:pt-8 sm:pb-16"
-            style="background: linear-gradient(110deg, #0f5132 0%, #157347 55%, #198754 100%);"
-            @click.outside="mobileMenuOpen = false">
+    <header class="relative z-10 text-white pt-4 pb-11 sm:pt-8 sm:pb-16"
+            style="background: linear-gradient(110deg, #0f5132 0%, #157347 55%, #198754 100%);">
         <!-- Lapisan Ornamen Geometris Islami Emas (Terpotong Rapi di Layer Dekoratif) -->
         <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
             <svg class="absolute top-0 left-0 w-40 h-40 sm:w-56 sm:h-56 text-[#f2c14e]/35 anim-ornament" viewBox="0 0 200 200" fill="none">
@@ -131,8 +133,8 @@
                          class="w-12 h-12 sm:w-16 sm:h-16 object-contain shrink-0 transition-transform duration-300 hover:scale-105"
                          style="filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));">
                     <div class="min-w-0">
-                        <h1 class="text-[15px] sm:text-xl font-extrabold tracking-tight leading-tight truncate">{{ $namaLembaga }}</h1>
-                        <p class="text-[11px] sm:text-sm text-emerald-100/95 mt-0.5 truncate">
+                        <h1 class="text-[15px] sm:text-xl font-extrabold leading-snug tracking-tight">{{ $namaLembaga }}</h1>
+                        <p class="text-[11px] sm:text-sm text-emerald-100/95 mt-0.5 leading-snug">
                             <span class="sm:hidden">PSB Online{{ $periodeAktif ? ' • ' . $periodeAktif->nama_periode : '' }}</span>
                             <span class="hidden sm:inline">Formulir Pendaftaran Santri Baru (PSB Online){{ $periodeAktif ? ' — ' . $periodeAktif->nama_periode : '' }}</span>
                         </p>
@@ -183,61 +185,82 @@
                     </button>
                 </nav>
             </div>
-
-            <!-- Dropdown Hamburger Mobile -->
-            <div x-show="mobileMenuOpen"
-                 x-cloak
-                 x-transition:enter="transition ease-out duration-150"
-                 x-transition:enter-start="opacity-0 -translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-100"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 -translate-y-2"
-                 class="md:hidden mt-3 rounded-xl bg-white p-2 shadow-xl border border-slate-100 space-y-1 text-slate-800">
-                <button type="button"
-                        @click="activeTab = 'formulir'; mobileMenuOpen = false"
-                        :class="activeTab === 'formulir' ? 'bg-[#eef7f2] text-[#0f5132] font-bold' : 'text-slate-700 hover:bg-slate-50 font-semibold'"
-                        class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left text-sm transition cursor-pointer">
-                    <span class="flex items-center gap-3">
-                        <svg class="w-4 h-4 shrink-0" :class="activeTab === 'formulir' ? 'text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <span>Formulir Pendaftaran</span>
-                    </span>
-                    <span x-show="activeTab === 'formulir'" class="w-2 h-2 rounded-full bg-[#157347] shrink-0"></span>
-                </button>
-
-                <button type="button"
-                        @click="activeTab = 'status'; mobileMenuOpen = false"
-                        :class="activeTab === 'status' ? 'bg-[#eef7f2] text-[#0f5132] font-bold' : 'text-slate-700 hover:bg-slate-50 font-semibold'"
-                        class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left text-sm transition cursor-pointer">
-                    <span class="flex items-center gap-3">
-                        <svg class="w-4 h-4 shrink-0" :class="activeTab === 'status' ? 'text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                        <span>Cek Status Pendaftaran</span>
-                    </span>
-                    <span x-show="activeTab === 'status'" class="w-2 h-2 rounded-full bg-[#157347] shrink-0"></span>
-                </button>
-
-                <button type="button"
-                        @click="activeTab = 'panduan'; mobileMenuOpen = false"
-                        :class="activeTab === 'panduan' ? 'bg-[#eef7f2] text-[#0f5132] font-bold' : 'text-slate-700 hover:bg-slate-50 font-semibold'"
-                        class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left text-sm transition cursor-pointer">
-                    <span class="flex items-center gap-3">
-                        <svg class="w-4 h-4 shrink-0" :class="activeTab === 'panduan' ? 'text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span>Panduan &amp; Kontak Panitia</span>
-                    </span>
-                    <span x-show="activeTab === 'panduan'" class="w-2 h-2 rounded-full bg-[#157347] shrink-0"></span>
-                </button>
-            </div>
         </div>
     </header>
 
+    <!-- Overlay Dropdown Menu Hamburger Mobile (Di Luar Header pada Layer z-50) -->
+    <div x-show="mobileMenuOpen"
+         x-cloak
+         class="fixed inset-0 z-50 md:hidden"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Menu Navigasi PSB">
+        <div class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+             @click="mobileMenuOpen = false"
+             aria-hidden="true"></div>
+
+        <div x-transition:enter="transition ease-out duration-150"
+             x-transition:enter-start="opacity-0 -translate-y-2 scale-95"
+             x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+             x-transition:leave="transition ease-in duration-100"
+             x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+             x-transition:leave-end="opacity-0 -translate-y-2 scale-95"
+             class="relative mx-4 mt-20 rounded-2xl bg-white p-2.5 shadow-2xl border border-slate-100 space-y-1 text-slate-800">
+            <div class="flex items-center justify-between px-3 py-1.5 border-b border-slate-100 mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Menu PSB Online</span>
+                <button type="button"
+                        @click="mobileMenuOpen = false"
+                        aria-label="Tutup menu navigasi PSB"
+                        class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <button type="button"
+                    @click="activeTab = 'formulir'; mobileMenuOpen = false"
+                    :class="activeTab === 'formulir' ? 'bg-[#eef7f2] text-[#0f5132] font-bold' : 'text-slate-700 hover:bg-slate-50 font-semibold'"
+                    class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left text-sm transition cursor-pointer">
+                <span class="flex items-center gap-3">
+                    <svg class="w-4 h-4 shrink-0" :class="activeTab === 'formulir' ? 'text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Formulir Pendaftaran</span>
+                </span>
+                <span x-show="activeTab === 'formulir'" class="w-2 h-2 rounded-full bg-[#157347] shrink-0"></span>
+            </button>
+
+            <button type="button"
+                    @click="activeTab = 'status'; mobileMenuOpen = false"
+                    :class="activeTab === 'status' ? 'bg-[#eef7f2] text-[#0f5132] font-bold' : 'text-slate-700 hover:bg-slate-50 font-semibold'"
+                    class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left text-sm transition cursor-pointer">
+                <span class="flex items-center gap-3">
+                    <svg class="w-4 h-4 shrink-0" :class="activeTab === 'status' ? 'text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <span>Cek Status Pendaftaran</span>
+                </span>
+                <span x-show="activeTab === 'status'" class="w-2 h-2 rounded-full bg-[#157347] shrink-0"></span>
+            </button>
+
+            <button type="button"
+                    @click="activeTab = 'panduan'; mobileMenuOpen = false"
+                    :class="activeTab === 'panduan' ? 'bg-[#eef7f2] text-[#0f5132] font-bold' : 'text-slate-700 hover:bg-slate-50 font-semibold'"
+                    class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left text-sm transition cursor-pointer">
+                <span class="flex items-center gap-3">
+                    <svg class="w-4 h-4 shrink-0" :class="activeTab === 'panduan' ? 'text-[#157347]' : 'text-slate-500'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Panduan &amp; Kontak Panitia</span>
+                </span>
+                <span x-show="activeTab === 'panduan'" class="w-2 h-2 rounded-full bg-[#157347] shrink-0"></span>
+            </button>
+        </div>
+    </div>
+
     <!-- Konten Utama (Overlap Halus di Atas Hero) -->
-    <main class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 -mt-6 sm:-mt-10 pb-12">
+    <main class="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 -mt-5 sm:-mt-10 pb-12">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <!-- Panel Kiri Desktop: Panduan 3 Langkah & Kontak Panitia PSB -->
             <aside class="hidden lg:block lg:col-span-4 space-y-5">
@@ -307,10 +330,10 @@
 
             <!-- Panel Kanan: 1 Tab Aktif Sekaligus (Formulir / Cek Status / Panduan Mobile) -->
             <section class="lg:col-span-8 space-y-6">
-                <div x-show="activeTab === 'formulir'" x-cloak class="space-y-6">
+                <div x-show="activeTab === 'formulir'" {{ $initialTab === 'formulir' ? '' : 'x-cloak' }} class="space-y-6">
                 @if(session('psb_sukses'))
                     @php $sukses = session('psb_sukses'); @endphp
-                    <div class="bg-white rounded-xl border border-slate-100 p-6 sm:p-10 text-center space-y-5 anim-card anim-delay-1"
+                    <div class="bg-white rounded-xl border border-slate-100 p-6 sm:p-10 text-center space-y-5"
                          style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;"
                          x-data="{
                             copied: false,
@@ -390,7 +413,7 @@
                             $alasanTutup = "Kuota pendaftaran pada {$periodeAktif->nama_periode} telah terpenuhi.";
                         }
                     @endphp
-                    <div class="bg-white rounded-xl border border-slate-100 p-6 sm:p-10 text-center space-y-5 anim-card anim-delay-1"
+                    <div class="bg-white rounded-xl border border-slate-100 p-6 sm:p-10 text-center space-y-5"
                          style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;">
                         <div class="w-14 h-14 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center mx-auto">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -432,7 +455,7 @@
 
                 @else
                     <!-- FORMULIR WIZARD 3 LANGKAH -->
-                    <div class="bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-6 anim-card anim-delay-1"
+                    <div class="bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-6"
                          style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;"
                          x-data="{
                             step: {{ $initialStep }},
@@ -645,8 +668,8 @@
                          }">
 
                         <!-- Stepper 3 Langkah -->
-                        <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                            <button type="button" @click="goStep(1)" class="flex items-center gap-2 text-left cursor-pointer group">
+                        <div class="flex items-center justify-between gap-1.5 sm:gap-2 pb-4 border-b border-slate-100">
+                            <button type="button" @click="goStep(1)" class="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer group shrink-0">
                                 <span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
                                       :class="step >= 1 ? 'bg-[#157347] text-white' : 'bg-slate-200 text-slate-600'">
                                     <template x-if="step > 1">
@@ -656,16 +679,16 @@
                                     </template>
                                     <template x-if="step <= 1"><span>1</span></template>
                                 </span>
-                                <span class="text-xs font-bold transition-colors"
+                                <span class="text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap"
                                       :class="step >= 1 ? 'text-[#0f5132]' : 'text-slate-400'">
                                     <span class="hidden sm:inline">Data Calon Santri</span>
                                     <span class="sm:hidden">Santri</span>
                                 </span>
                             </button>
 
-                            <div class="flex-1 h-0.5 transition-colors" :class="step >= 2 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
+                            <div class="flex-1 min-w-[16px] h-0.5 transition-colors" :class="step >= 2 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
 
-                            <button type="button" @click="goStep(2)" class="flex items-center gap-2 text-left cursor-pointer group">
+                            <button type="button" @click="goStep(2)" class="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer group shrink-0">
                                 <span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
                                       :class="step >= 2 ? 'bg-[#157347] text-white' : 'bg-slate-200 text-slate-500'">
                                     <template x-if="step > 2">
@@ -675,19 +698,19 @@
                                     </template>
                                     <template x-if="step <= 2"><span>2</span></template>
                                 </span>
-                                <span class="text-xs font-bold transition-colors"
+                                <span class="text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap"
                                       :class="step >= 2 ? 'text-[#0f5132]' : 'text-slate-400'">
                                     <span class="hidden sm:inline">Data Orang Tua</span>
                                     <span class="sm:hidden">Orang Tua</span>
                                 </span>
                             </button>
 
-                            <div class="flex-1 h-0.5 transition-colors" :class="step >= 3 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
+                            <div class="flex-1 min-w-[16px] h-0.5 transition-colors" :class="step >= 3 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
 
-                            <button type="button" @click="goStep(3)" class="flex items-center gap-2 text-left cursor-pointer group">
+                            <button type="button" @click="goStep(3)" class="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer group shrink-0">
                                 <span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
                                       :class="step === 3 ? 'bg-[#157347] text-white' : 'bg-slate-200 text-slate-500'">3</span>
-                                <span class="text-xs font-bold transition-colors"
+                                <span class="text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap"
                                       :class="step === 3 ? 'text-[#0f5132]' : 'text-slate-400'">
                                     <span class="hidden sm:inline">Upload Dokumen</span>
                                     <span class="sm:hidden">Dokumen</span>
@@ -772,10 +795,10 @@
                                                   x-text="form.nik.length + '/16'"></span>
                                         </div>
                                         <input type="text" id="nik" name="nik" inputmode="numeric" maxlength="16"
-                                               x-model="form.nik"
-                                               @input="onNikInput($el)"
-                                               placeholder="Masukkan 16 digit NIK"
-                                               class="w-full min-h-[44px] text-sm font-mono rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
+                                                x-model="form.nik"
+                                                @input="onNikInput($el)"
+                                                placeholder="Masukkan 16 digit NIK"
+                                                class="w-full min-h-[44px] text-base sm:text-sm font-mono rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
                                         @if(!$isCekStatusSubmitted)
                                             @error('nik')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                         @endif
@@ -789,7 +812,7 @@
                                            x-model="form.nama_lengkap"
                                            @input="onUpperInput($el, 'nama_lengkap')"
                                            placeholder="MASUKKAN NAMA LENGKAP CALON SANTRI"
-                                           class="w-full min-h-[44px] text-sm uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
+                                           class="w-full min-h-[44px] text-base sm:text-sm uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                     @error('nama_lengkap')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                 </div>
 
@@ -801,16 +824,16 @@
                                                x-model="form.tempat_lahir"
                                                @input="onTitleInput($el, 'tempat_lahir')"
                                                placeholder="Contoh: Muara Enim"
-                                               class="w-full min-h-[44px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
+                                               class="w-full min-h-[44px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                         @error('tempat_lahir')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                     </div>
 
-                                    <div>
+                                    <div class="min-w-0">
                                         <label for="tanggal_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir <span class="text-rose-500">*</span></label>
                                         <input type="date" id="tanggal_lahir" name="tanggal_lahir"
                                                max="{{ now()->subDay()->toDateString() }}"
                                                x-model="form.tanggal_lahir"
-                                               class="w-full min-h-[44px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
+                                               class="block w-full min-w-0 max-w-full appearance-none min-h-[44px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
                                         @error('tanggal_lahir')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                     </div>
                                 </div>
@@ -822,7 +845,7 @@
                                               x-model="form.alamat"
                                               @input="onTitleInput($el, 'alamat')"
                                               placeholder="Tuliskan Alamat Lengkap (Jalan, RT/RW, Desa/Kelurahan, Kecamatan, Kabupaten)"
-                                              class="w-full text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors"></textarea>
+                                              class="w-full text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors"></textarea>
                                     @error('alamat')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                 </div>
 
@@ -849,7 +872,7 @@
                                                x-model="form.nama_ayah"
                                                @input="onUpperInput($el, 'nama_ayah')"
                                                placeholder="MASUKKAN NAMA LENGKAP AYAH"
-                                               class="w-full min-h-[44px] text-sm uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
+                                               class="w-full min-h-[44px] text-base sm:text-sm uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                         @error('nama_ayah')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                     </div>
 
@@ -859,7 +882,7 @@
                                                x-model="form.pekerjaan_ayah"
                                                @input="onTitleInput($el, 'pekerjaan_ayah')"
                                                placeholder="Contoh: Wiraswasta / Petani"
-                                               class="w-full min-h-[44px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
+                                               class="w-full min-h-[44px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                         @error('pekerjaan_ayah')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                     </div>
 
@@ -869,7 +892,7 @@
                                                x-model="form.nama_ibu"
                                                @input="onUpperInput($el, 'nama_ibu')"
                                                placeholder="MASUKKAN NAMA LENGKAP IBU"
-                                               class="w-full min-h-[44px] text-sm uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
+                                               class="w-full min-h-[44px] text-base sm:text-sm uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                         @error('nama_ibu')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                     </div>
 
@@ -879,7 +902,7 @@
                                                x-model="form.pekerjaan_ibu"
                                                @input="onTitleInput($el, 'pekerjaan_ibu')"
                                                placeholder="Contoh: Ibu Rumah Tangga"
-                                               class="w-full min-h-[44px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
+                                               class="w-full min-h-[44px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                         @error('pekerjaan_ibu')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                     </div>
                                 </div>
@@ -889,7 +912,7 @@
                                     <input type="tel" id="no_hp_ortu" name="no_hp_ortu" inputmode="tel"
                                            x-model="form.no_hp_ortu"
                                            placeholder="Contoh: 081234567890"
-                                           class="w-full min-h-[44px] text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
+                                           class="w-full min-h-[44px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
                                     @error('no_hp_ortu')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                 </div>
 
@@ -906,7 +929,7 @@
                                               x-model="form.alamat_orang_tua"
                                               @input="samakanAlamat = false; onTitleInput($el, 'alamat_orang_tua')"
                                               placeholder="Tuliskan Alamat Lengkap Orang Tua"
-                                              class="w-full text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors"></textarea>
+                                              class="w-full text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors"></textarea>
                                     @error('alamat_orang_tua')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                                 </div>
 
@@ -1016,8 +1039,8 @@
                 <!-- BAGIAN CEK STATUS PENDAFTARAN (#cek-status) -->
                 <div id="cek-status"
                      x-show="activeTab === 'status'"
-                     x-cloak
-                     class="bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-4 anim-card anim-delay-1"
+                     {{ $initialTab === 'status' ? '' : 'x-cloak' }}
+                     class="bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-4"
                      style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;"
                      x-data="{
                         cekKode: @js((string) old('kode_pendaftaran', '')),
@@ -1055,7 +1078,7 @@
                                    x-model="cekKode"
                                    @input="formatUpper($el)"
                                    placeholder="Contoh: PSB-{{ date('Y') }}-0001"
-                                   class="w-full min-h-[44px] text-sm font-mono uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
+                                   class="w-full min-h-[44px] text-base sm:text-sm font-mono uppercase rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347]">
                             @error('kode_pendaftaran')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                         </div>
 
@@ -1070,7 +1093,7 @@
                                    x-model="cekNik"
                                    @input="onCekNikInput($el)"
                                    placeholder="16 digit NIK"
-                                   class="w-full min-h-[44px] text-sm font-mono rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
+                                   class="w-full min-h-[44px] text-base sm:text-sm font-mono rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums">
                             @if($isCekStatusSubmitted)
                                 @error('nik')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
                             @endif
@@ -1133,7 +1156,7 @@
 
                 <!-- TAB PANDUAN & KONTAK PANITIA (MOBILE & TABLET) -->
                 <div x-show="activeTab === 'panduan'" x-cloak class="lg:hidden space-y-5">
-                    <div class="bg-white rounded-xl border border-slate-100 p-5 space-y-4 anim-card anim-delay-1"
+                    <div class="bg-white rounded-xl border border-slate-100 p-5 space-y-4"
                          style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;">
                         <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
                             <svg class="w-4 h-4 text-[#157347]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1173,7 +1196,7 @@
                         </button>
                     </div>
 
-                    <div class="bg-white rounded-xl border border-slate-100 p-5 space-y-3.5 anim-card anim-delay-2"
+                    <div class="bg-white rounded-xl border border-slate-100 p-5 space-y-3.5"
                          style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;">
                         <h2 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-2.5">Kontak Panitia PSB</h2>
                         <div class="space-y-2.5 text-xs text-slate-600">
