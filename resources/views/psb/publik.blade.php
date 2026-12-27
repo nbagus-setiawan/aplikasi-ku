@@ -579,49 +579,49 @@
                          }">
 
                         <!-- Stepper 3 Langkah -->
-                        <div class="flex items-center justify-between gap-1.5 sm:gap-2 pb-4 border-b border-slate-100">
-                            <button type="button" @click="goStep(1)" class="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer group shrink-0">
-                                <span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
+                        <div class="flex items-center justify-between gap-1 sm:gap-2 pb-4 border-b border-slate-100">
+                            <button type="button" @click="goStep(1)" class="flex items-center gap-1 sm:gap-2 text-left cursor-pointer group shrink-0">
+                                <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
                                       :class="step >= 1 ? 'bg-[#157347] text-white' : 'bg-slate-200 text-slate-600'">
                                     <template x-if="step > 1">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
                                     </template>
                                     <template x-if="step <= 1"><span>1</span></template>
                                 </span>
-                                <span class="text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap"
+                                <span class="text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap"
                                       :class="step >= 1 ? 'text-[#0f5132]' : 'text-slate-400'">
                                     <span class="hidden sm:inline">Data Calon Santri</span>
                                     <span class="sm:hidden">Calon Santri</span>
                                 </span>
                             </button>
 
-                            <div class="flex-1 min-w-[16px] h-0.5 transition-colors" :class="step >= 2 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
+                            <div class="flex-1 min-w-[8px] sm:min-w-[16px] h-0.5 transition-colors" :class="step >= 2 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
 
-                            <button type="button" @click="goStep(2)" class="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer group shrink-0">
-                                <span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
+                            <button type="button" @click="goStep(2)" class="flex items-center gap-1 sm:gap-2 text-left cursor-pointer group shrink-0">
+                                <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
                                       :class="step >= 2 ? 'bg-[#157347] text-white' : 'bg-slate-200 text-slate-500'">
                                     <template x-if="step > 2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                         </svg>
                                     </template>
                                     <template x-if="step <= 2"><span>2</span></template>
                                 </span>
-                                <span class="text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap"
+                                <span class="text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap"
                                       :class="step >= 2 ? 'text-[#0f5132]' : 'text-slate-400'">
                                     <span class="hidden sm:inline">Data Orang Tua</span>
                                     <span class="sm:hidden">Orang Tua</span>
                                 </span>
                             </button>
 
-                            <div class="flex-1 min-w-[16px] h-0.5 transition-colors" :class="step >= 3 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
+                            <div class="flex-1 min-w-[8px] sm:min-w-[16px] h-0.5 transition-colors" :class="step >= 3 ? 'bg-[#157347]' : 'bg-slate-200'"></div>
 
-                            <button type="button" @click="goStep(3)" class="flex items-center gap-1.5 sm:gap-2 text-left cursor-pointer group shrink-0">
-                                <span class="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
+                            <button type="button" @click="goStep(3)" class="flex items-center gap-1 sm:gap-2 text-left cursor-pointer group shrink-0">
+                                <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors"
                                       :class="step === 3 ? 'bg-[#157347] text-white' : 'bg-slate-200 text-slate-500'">3</span>
-                                <span class="text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap"
+                                <span class="text-[10.5px] sm:text-xs font-bold transition-colors whitespace-nowrap"
                                       :class="step === 3 ? 'text-[#0f5132]' : 'text-slate-400'">
                                     <span class="hidden sm:inline">Upload Dokumen</span>
                                     <span class="sm:hidden">Dokumen</span>
@@ -927,6 +927,19 @@
                                         @error($fname)<p class="text-xs text-rose-600">{{ $message }}</p>@enderror
                                     </div>
                                 @endforeach
+
+                                <!-- Pengingat Berkas Fisik -->
+                                <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-3 sm:p-3.5 flex items-start gap-2.5">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-amber-700 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-bold text-amber-900">Pengingat Berkas Fisik</div>
+                                        <p class="text-[11.5px] sm:text-xs leading-relaxed text-amber-900/90 mt-0.5">
+                                            Mohon membawa dokumen fisik yang diunggah di atas saat pengantaran calon santri ke Pondok Pesantren Salafiyah Al-Falah Putak. Terima kasih atas kerja sama Bapak/Ibu.
+                                        </p>
+                                    </div>
+                                </div>
 
                                 <div class="pt-2 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
                                     <button type="button" @click="goStep(2)"
