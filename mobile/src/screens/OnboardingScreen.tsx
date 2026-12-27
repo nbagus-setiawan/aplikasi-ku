@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -345,6 +345,7 @@ export function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [stageZoneHeight, setStageZoneHeight] = useState<number | null>(null);
 
   // scrollX memakai JS driver (useNativeDriver: false) untuk interpolasi lebar dots & warna
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -354,9 +355,12 @@ export function OnboardingScreen() {
   const orbitRotateAnim = useRef(new Animated.Value(0)).current;
 
   const isCompactHeight = windowHeight < 700;
-  const stageSize = isCompactHeight
+  const fallbackStageSize = isCompactHeight
     ? Math.min(windowWidth - 44, 242)
     : Math.min(windowWidth - 28, 316);
+  const stageSize = stageZoneHeight
+    ? Math.min(windowWidth - 28, Math.max(188, stageZoneHeight - 10), 316)
+    : fallbackStageSize;
 
   useEffect(() => {
     const pulseLoop = Animated.loop(
@@ -586,7 +590,15 @@ export function OnboardingScreen() {
       </LinearGradient>
 
       {/* Zona B: Seamless Orbital White Stage */}
-      <View style={styles.stageZone}>
+      <View
+        style={styles.stageZone}
+        onLayout={(e) => {
+          const h = Math.round(e.nativeEvent.layout.height);
+          if (h > 0 && h !== stageZoneHeight) {
+            setStageZoneHeight(h);
+          }
+        }}
+      >
         <Animated.FlatList
           ref={listRef}
           data={SLIDES}
@@ -748,7 +760,14 @@ export function OnboardingScreen() {
             accessibilityRole="button"
           >
             {isSubmitting && isLast ? (
-              <ActivityIndicator size="small" color={COLORS.tinta} />
+              <>
+                <ActivityIndicator size="small" color={COLORS.tinta} />
+                <Text
+                  style={[styles.primaryBtnText, styles.startBtnGoldText]}
+                >
+                  Memulai...
+                </Text>
+              </>
             ) : (
               <>
                 <Text
