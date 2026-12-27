@@ -15,7 +15,7 @@ import { Text, TextInput } from '../components/Typography';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as ImagePicker from 'expo-image-picker';
+import { InAppCameraModal } from '../components/InAppCameraModal';
 import {
   ArrowDownLeft,
   ArrowLeft,
@@ -62,6 +62,7 @@ export function BendaharaFormScreen() {
   const [keterangan, setKeterangan] = useState('');
   const [pickedFile, setPickedFile] = useState<PickedDocument | null>(null);
   const [zoomUrl, setZoomUrl] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [focusedField, setFocusedField] = useState<
     'tanggal' | 'nominal' | 'kategori' | 'pihak' | 'keterangan' | null
   >(null);
@@ -113,38 +114,16 @@ export function BendaharaFormScreen() {
   const previews = detail?.lampiran_preview_urls ?? [];
   const pickedIsImage = Boolean(pickedFile?.type?.startsWith('image/'));
 
-  const handlePickCamera = async () => {
-    try {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('Izin Ditolak', 'Izin kamera diperlukan untuk mengambil foto kwitansi.');
-        return;
-      }
+  const handlePickCamera = () => {
+    setCameraOpen(true);
+  };
 
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        quality: 0.85,
-      });
-
-      if (!result.canceled && result.assets?.[0]) {
-        const asset = result.assets[0];
-        if (asset.fileSize && asset.fileSize > 5 * 1024 * 1024) {
-          Alert.alert('Ukuran Terlalu Besar', 'Ukuran foto kwitansi maksimal 5 MB.');
-          return;
-        }
-        setPickedFile({
-          uri: asset.uri,
-          name: asset.fileName || `kwitansi-${Date.now()}.jpg`,
-          type: 'image/jpeg',
-          size: asset.fileSize,
-        });
-      }
-    } catch (err: any) {
-      Alert.alert(
-        'Gagal Membuka Kamera',
-        err?.message || 'Tidak dapat mengambil foto kwitansi dari kamera.'
-      );
+  const handleCameraCapture = (file: PickedDocument) => {
+    if (file.size && file.size > 5 * 1024 * 1024) {
+      Alert.alert('Ukuran Terlalu Besar', 'Ukuran foto kwitansi maksimal 5 MB.');
+      return;
     }
+    setPickedFile(file);
   };
 
   const handlePickFile = async () => {
@@ -630,6 +609,12 @@ export function BendaharaFormScreen() {
           ) : null}
         </View>
       </Modal>
+
+      <InAppCameraModal
+        visible={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={handleCameraCapture}
+      />
     </View>
   );
 }

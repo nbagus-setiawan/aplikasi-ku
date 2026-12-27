@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "id.alfalahputra.sap",
-      "versionCode": 10,
+      "versionCode": 11,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#149691",
@@ -52,6 +52,12 @@
         {
           "photosPermission": "Izinkan SAP mengakses galeri untuk foto profil dan data santri.",
           "cameraPermission": "Izinkan SAP menggunakan kamera untuk mengambil foto."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan SAP menggunakan kamera untuk memfoto kwitansi dan dokumen."
         }
       ],
       "expo-audio",
