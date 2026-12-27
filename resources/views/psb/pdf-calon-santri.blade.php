@@ -110,7 +110,7 @@
                 {{ $pengaturans['kop_yayasan'] ?? 'YAYASAN PONDOK PESANTREN SALAFIYAH AL-FALAH' }}
             </div>
             <h1>
-                {{ $pengaturans['kop_nama'] ?? ($pengaturans['nama_lembaga'] ?? 'PONDOK PESANTREN AL-FALAH PUTRA') }}
+                {{ $pengaturans['kop_nama'] ?? ($pengaturans['nama_lembaga'] ?? 'PONDOK PESANTREN AL-FALAH PUTAK') }}
             </h1>
             <p>
                 {{ $pengaturans['kop_alamat'] ?? ($pengaturans['alamat'] ?? 'Dusun II Ds. Putak Kec. Gelumbang Kab. Muara Enim Sumatera Selatan Kode Pos 31171') }}

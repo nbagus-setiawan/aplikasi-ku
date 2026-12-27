@@ -3,7 +3,7 @@
 
     @php
         $publicUrl = route('publik.psb');
-        $waText = rawurlencode("Assalamu'alaikum Wr. Wb.\n\nPendaftaran Santri Baru (PSB Online) Pondok Pesantren Al Falah Putra dapat diisi melalui tautan resmi berikut:\n{$publicUrl}\n\nTerima kasih.");
+        $waText = rawurlencode("Assalamu'alaikum Wr. Wb.\n\nPendaftaran Santri Baru (PSB Online) Pondok Pesantren Al Falah Putak dapat diisi melalui tautan resmi berikut:\n{$publicUrl}\n\nTerima kasih.");
 
         $initialTab = $tab;
         if ($errors->hasAny(['nama_periode', 'tanggal_buka', 'tanggal_tutup', 'kuota', 'keterangan'])) {
