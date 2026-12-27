@@ -85,18 +85,55 @@ if [ "${1:-}" = "--cek-ftp" ]; then
 fi
 
 if [ "$#" -lt 2 ]; then
-  echo "Penggunaan: ./rilis-native <versi> \"<catatan rilis>\""
-  echo "Contoh    : ./rilis-native 1.2.0 \"Perbaikan bug dan fitur baru\""
+  echo "Penggunaan: ./rilis-native <versi|auto> \"<catatan rilis>\""
+  echo "Contoh    : ./rilis-native 0.0.3 \"Perbaikan bug dan fitur baru\""
+  echo "Otomatis  : ./rilis-native auto \"Perbaikan bug dan fitur baru\""
   echo "Tes FTP   : ./rilis-native --cek-ftp"
   exit 1
 fi
 
-VERSI="$1"
+VERSI_INPUT="$1"
 shift
 CATATAN="$*"
 
+CURRENT_APP_VERSION="$(node -e '
+const fs = require("fs");
+const app = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+process.stdout.write(String(app.expo?.version || "0.0.0"));
+' "$APP_JSON")"
+
+if [ "$VERSI_INPUT" = "auto" ]; then
+  VERSI="$(node -e '
+const [cur] = process.argv.slice(1);
+const parts = cur.split(".").map((n) => parseInt(n, 10) || 0);
+while (parts.length < 3) parts.push(0);
+parts[2] += 1;
+process.stdout.write(parts.slice(0, 3).join("."));
+' "$CURRENT_APP_VERSION")"
+  echo "Versi dinaikkan otomatis: ${CURRENT_APP_VERSION} -> ${VERSI}"
+else
+  VERSI="$VERSI_INPUT"
+fi
+
 if ! [[ "$VERSI" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "Error: Format versi harus mayor.minor.patch (contoh: 1.2.0). Diterima: '$VERSI'"
+  echo "Error: Format versi harus mayor.minor.patch (contoh: 0.0.3). Diterima: '$VERSI'"
+  exit 1
+fi
+
+IS_HIGHER="$(node -e '
+const [nextV, curV] = process.argv.slice(1);
+const a = nextV.split(".").map((n) => parseInt(n, 10) || 0);
+const b = curV.split(".").map((n) => parseInt(n, 10) || 0);
+for (let i = 0; i < 3; i++) {
+  if ((a[i] || 0) > (b[i] || 0)) { process.stdout.write("1"); process.exit(0); }
+  if ((a[i] || 0) < (b[i] || 0)) { process.stdout.write("0"); process.exit(0); }
+}
+process.stdout.write("0");
+' "$VERSI" "$CURRENT_APP_VERSION")"
+
+if [ "$IS_HIGHER" != "1" ]; then
+  echo "Error: Versi rilis ($VERSI) wajib lebih tinggi dari versi saat ini di mobile/app.json ($CURRENT_APP_VERSION)."
+  echo "Gunakan versi lebih tinggi atau jalankan: ./rilis-native auto \"$CATATAN\""
   exit 1
 fi
 
@@ -106,7 +143,7 @@ if [ -z "${CATATAN// }" ]; then
 fi
 
 DOMAIN_APP_URL="https://ponpesalfalahputak.my.id/app"
-APK_FILENAME="aplikasi-v${VERSI}.apk"
+APK_FILENAME="SAP-Digital.apk"
 APK_PATH="$MOBILE_DIR/$APK_FILENAME"
 VERSI_JSON_PATH="$SCRIPT_DIR/versi.json"
 

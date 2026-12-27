@@ -257,14 +257,16 @@ Persiapan cPanel pertama kali:
 
 Menjalankan rilis native baru:
 ```bash
-./rilis-native 1.2.0 "Perbaikan bug dan fitur baru"
+./rilis-native 0.0.3 "Perbaikan bug dan fitur baru"
+# atau naikkan versi patch otomatis:
+./rilis-native auto "Perbaikan bug dan fitur baru"
 ```
-Skrip memeriksa OS, JDK 17, Android SDK, credential, dan keystore; memperbarui `version` di `mobile/app.json`; lalu menjalankan build APK **di komputer lokal** menggunakan `eas build --local --output ./aplikasi-v<versi>.apk`. Hasilnya tersedia di `mobile/aplikasi-v<versi>.apk`, langsung diverifikasi, lalu diunggah—tidak ada proses build atau unduh APK dari EAS Cloud. Setelah itu skrip membuat `versi.json` dan mengunggah APK terlebih dahulu, lalu `versi.json` terakhir ke cPanel.
+Skrip memeriksa OS, JDK 17, Android SDK, credential, dan keystore; mewajibkan kenaikan `version` di `mobile/app.json` (status `BETA` otomatis hilang saat mencapai versi `1.0.0`); lalu menjalankan build APK **di komputer lokal** menggunakan `eas build --local --output ./SAP-Digital.apk`. Hasilnya tersedia di `mobile/SAP-Digital.apk`, langsung diverifikasi, lalu diunggah—tidak ada proses build atau unduh APK dari EAS Cloud. Setelah itu skrip membuat `versi.json` dan mengunggah APK terlebih dahulu, lalu `versi.json` terakhir ke cPanel.
 
 ### 3. Cara Menguji Rilis Native
 Buka kedua tautan berikut di browser dan pastikan keduanya dapat diakses lewat **HTTPS** (status `200 OK`):
 - `https://ponpesalfalahputak.my.id/app/versi.json` (tampil JSON versi terbaru & catatan)
-- `https://ponpesalfalahputak.my.id/app/aplikasi-v<versi>.apk` (file APK terunduh normal)
+- `https://ponpesalfalahputak.my.id/app/SAP-Digital.apk` (file APK terunduh normal)
 
 
 UNTUK RILIS : ./rilis-native 1.0.4 "PeSAN RILIS"
