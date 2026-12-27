@@ -31,6 +31,45 @@
 
     <section class="py-10 sm:py-14 bg-white border-b border-slate-100">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+            <!-- Blok CTA Utama PSB Online -->
+            <div class="rounded-3xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-emerald-700 text-white p-6 sm:p-8 shadow-sm border border-emerald-700/40 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                <div class="space-y-2.5 max-w-2xl">
+                    @if(isset($periodePsbAktif) && $periodePsbAktif && $periodePsbAktif->isSedangBuka())
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-emerald-950">
+                            <span class="w-2 h-2 rounded-full bg-emerald-900"></span>
+                            <span>Pendaftaran Online Dibuka: {{ $periodePsbAktif->nama_periode }} (s.d. {{ $periodePsbAktif->tanggal_tutup?->format('d-m-Y') }})</span>
+                        </span>
+                    @elseif(isset($periodePsbAktif) && $periodePsbAktif)
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-emerald-100 border border-white/20">
+                            <span>Periode Terdaftar: {{ $periodePsbAktif->nama_periode }}</span>
+                        </span>
+                    @else
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-emerald-100 border border-white/20">
+                            <span>Layanan Penerimaan Santri Baru (PSB Online)</span>
+                        </span>
+                    @endif
+
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">
+                        Formulir Pendaftaran Santri Baru Online
+                    </h2>
+                    <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+                        Kirim biodata calon santri, data orang tua, dan unggah berkas persyaratan secara langsung dari rumah melalui portal PSB Online resmi sekretariat.
+                    </p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+                    <a href="{{ route('publik.psb') }}"
+                       class="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 rounded-xl font-bold text-sm text-emerald-950 bg-amber-400 hover:bg-amber-300 transition shadow-sm">
+                        <span>Daftar Online Sekarang</span>
+                        <span>&rarr;</span>
+                    </a>
+                    <a href="{{ route('publik.psb') }}#cek-status"
+                       class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl font-semibold text-xs text-white bg-white/10 hover:bg-white/20 border border-white/20 transition">
+                        Cek Status Pendaftaran
+                    </a>
+                </div>
+            </div>
+
             <div>
                 <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight text-center mb-6 sm:mb-8">
                     Alur Pendaftaran Santri

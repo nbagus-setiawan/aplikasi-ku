@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Halaman;
 use App\Models\Pengaturan;
 use App\Models\Pengumuman;
+use App\Models\PsbPeriode;
 use App\Services\HalamanBlockService;
 use Illuminate\Http\Request;
 
@@ -401,8 +402,9 @@ class PublicController extends Controller
             ->get();
 
         $nomorWaClean = $this->nomorWhatsApp($blokKontak['data']['telepon'] ?? ($pengaturan['kontak'] ?? ''));
+        $periodePsbAktif = PsbPeriode::aktifBerjalan()->latest('id')->first();
 
-        return view('public.pendaftaran-santri', compact('pengaturan', 'blokProgram', 'blokKontak', 'pengumumanPendaftaran', 'nomorWaClean'));
+        return view('public.pendaftaran-santri', compact('pengaturan', 'blokProgram', 'blokKontak', 'pengumumanPendaftaran', 'nomorWaClean', 'periodePsbAktif'));
     }
 
     /**

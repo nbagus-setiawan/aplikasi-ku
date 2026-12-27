@@ -14,6 +14,8 @@ use App\Http\Controllers\PengumumanController;
 use App\Http\Controllers\PengurusController;
 use App\Http\Controllers\PengurusImportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PsbAdminController;
+use App\Http\Controllers\PsbPublikController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\SantriController;
 use App\Http\Controllers\SantriImportController;
@@ -55,6 +57,11 @@ Route::post('/absensi-sholat', [AbsensiSholatPublikController::class, 'store'])-
 // Rute Publik: Formulir Daftar Ulang Santri
 Route::get('/daftar-ulang', [DaftarUlangController::class, 'publicForm'])->name('publik.daftar-ulang');
 Route::post('/daftar-ulang', [DaftarUlangController::class, 'publicStore'])->middleware('throttle:15,1')->name('publik.daftar-ulang.store');
+
+// Rute Publik: PSB Online (Penerimaan Santri Baru)
+Route::get('/psb', [PsbPublikController::class, 'index'])->name('publik.psb');
+Route::post('/psb', [PsbPublikController::class, 'store'])->middleware('throttle:10,1')->name('publik.psb.store');
+Route::post('/psb/cek-status', [PsbPublikController::class, 'cekStatus'])->middleware('throttle:8,1')->name('publik.psb.cek');
 
 // Rute Pengalihan 301 (Pencegahan & Validasi Bersih Google Search Console)
 Route::redirect('/cetak', '/', 301);
@@ -178,7 +185,7 @@ Route::middleware(['auth', 'role'])->prefix('admin')->group(function () {
     Route::get('/laporan/cetak/santri', [\App\Http\Controllers\LaporanController::class, 'cetakSantri'])->name('admin.laporan.cetak.santri');
     Route::get('/laporan/cetak/agenda', [\App\Http\Controllers\LaporanController::class, 'cetakAgenda'])->name('admin.laporan.cetak.agenda');
 
-    // Pengaturan Situs, Backup/Restore & Kategori Surat (Khusus Admin Super)
+    // Pengaturan Situs, Backup/Restore, Kategori Surat & PSB Online (Khusus Admin Super)
     Route::middleware('role:admin_super')->group(function () {
         Route::get('/pengaturan', [PengaturanController::class, 'index'])->name('admin.pengaturan.index');
         Route::post('/pengaturan', [PengaturanController::class, 'update'])->name('admin.pengaturan.update');
@@ -189,6 +196,17 @@ Route::middleware(['auth', 'role'])->prefix('admin')->group(function () {
         Route::post('/kategori-surat', [KategoriSuratController::class, 'store'])->name('admin.kategori-surat.store');
         Route::put('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'update'])->name('admin.kategori-surat.update');
         Route::delete('/kategori-surat/{kategoriSurat}', [KategoriSuratController::class, 'destroy'])->name('admin.kategori-surat.destroy');
+
+        // Modul PSB Online (Penerimaan Santri Baru - Terpisah dari Data Santri)
+        Route::get('/psb', [PsbAdminController::class, 'index'])->name('admin.psb.index');
+        Route::post('/psb/periode', [PsbAdminController::class, 'storePeriode'])->name('admin.psb.periode.store');
+        Route::put('/psb/periode/{psbPeriode}', [PsbAdminController::class, 'updatePeriode'])->name('admin.psb.periode.update');
+        Route::patch('/psb/periode/{psbPeriode}/toggle', [PsbAdminController::class, 'togglePeriode'])->name('admin.psb.periode.toggle');
+        Route::delete('/psb/periode/{psbPeriode}', [PsbAdminController::class, 'destroyPeriode'])->name('admin.psb.periode.destroy');
+        Route::post('/psb/pendaftar/{psbPendaftaran}/verifikasi', [PsbAdminController::class, 'verifikasi'])->name('admin.psb.pendaftar.verifikasi');
+        Route::delete('/psb/pendaftar/{psbPendaftaran}', [PsbAdminController::class, 'destroyPendaftaran'])->name('admin.psb.pendaftar.destroy');
+        Route::get('/psb/pendaftar/{psbPendaftaran}/dokumen/{jenis}', [PsbAdminController::class, 'dokumen'])->name('admin.psb.pendaftar.dokumen');
+        Route::get('/psb/calon-santri/cetak', [PsbAdminController::class, 'cetakCalonSantri'])->name('admin.psb.calon-santri.cetak');
     });
 
     // Notifikasi Panel Sekretaris (Lonceng Navbar Admin)

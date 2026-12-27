@@ -45,6 +45,9 @@
                      { label: 'Data Santri', sub: 'Daftar & biodata santri', url: '{{ route('admin.santri.index') }}' },
                      { label: 'Data Pengurus', sub: 'Struktur & data pengurus', url: '{{ route('admin.pengurus.index') }}' },
                      { label: 'Daftar Ulang', sub: 'Antrean daftar ulang & update santri', url: '{{ route('admin.daftar-ulang.index') }}' },
+                     @if(auth()->user()?->isAdminSuper())
+                     { label: 'PSB Online', sub: 'Periode, verifikasi & calon santri baru', url: '{{ route('admin.psb.index') }}' },
+                     @endif
                      { label: 'Surat Masuk', sub: 'Agenda & disposisi surat masuk', url: '{{ route('admin.surat-masuk.index') }}' },
                      { label: 'Surat Keluar', sub: 'Buat, cetak & TTD surat keluar', url: '{{ route('admin.surat-keluar.index') }}' },
                      { label: 'Surat Izin UKS', sub: 'Pencatatan izin santri UKS', url: '{{ route('admin.surat-uks.index') }}' },

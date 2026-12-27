@@ -1,5 +1,12 @@
 @php
     $sidebarBadges = \Illuminate\Support\Facades\Cache::remember('sidebar_badges_counts', 60, function () {
+        $psbMenunggu = 0;
+        try {
+            $psbMenunggu = \App\Models\PsbPendaftaran::where('status', \App\Models\PsbPendaftaran::STATUS_MENUNGGU)->count();
+        } catch (\Throwable $e) {
+            $psbMenunggu = 0;
+        }
+
         return [
             'surat_masuk_baru' => \App\Models\SuratMasuk::where('status_disposisi', 'baru')->count(),
             'agenda_mendatang' => \App\Models\Agenda::whereDate('mulai', '>=', now()->toDateString())
@@ -8,15 +15,17 @@
                 ->count(),
             'uks_aktif' => \App\Models\SuratUks::where('status', 'terjual')->count(),
             'daftar_ulang' => \App\Models\DaftarUlang::count(),
+            'psb_menunggu' => $psbMenunggu,
         ];
     });
     $badgeSuratMasukBaru = $sidebarBadges['surat_masuk_baru'];
     $badgeAgendaMendatang = $sidebarBadges['agenda_mendatang'];
     $badgeUksAktif = $sidebarBadges['uks_aktif'];
     $badgeDaftarUlang = $sidebarBadges['daftar_ulang'];
+    $badgePsbMenunggu = $sidebarBadges['psb_menunggu'] ?? 0;
 
     $isPersuratan = request()->routeIs('admin.surat-masuk.*', 'admin.surat-keluar.*', 'admin.surat-uks.*');
-    $isKesantrian = request()->routeIs('admin.santri.*', 'admin.pengurus.*', 'admin.daftar-ulang.*');
+    $isKesantrian = request()->routeIs('admin.santri.*', 'admin.pengurus.*', 'admin.daftar-ulang.*', 'admin.psb.*');
     $isKegiatan = request()->routeIs('admin.agenda.*', 'admin.arsip.*');
     $isAbsensi = request()->routeIs('admin.absensi-sholat.*');
     $activeAbsensiTab = request('tab', 'monitoring');
@@ -213,6 +222,15 @@
                         <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 tabular-nums">{{ $badgeDaftarUlang }}</span>
                     @endif
                 </a>
+                @if(auth()->user()?->isAdminSuper())
+                    <a href="{{ route('admin.psb.index') }}"
+                       class="flex items-center justify-between pl-14 pr-3.5 py-1.5 rounded-lg text-[12.5px] transition-colors {{ request()->routeIs('admin.psb.*') ? 'text-[#0f5132] font-bold bg-white/70 mx-1.5' : 'text-slate-700 hover:text-[#157347] font-medium mx-1.5' }}">
+                        <span>PSB Online</span>
+                        @if($badgePsbMenunggu > 0)
+                            <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 tabular-nums">{{ $badgePsbMenunggu }}</span>
+                        @endif
+                    </a>
+                @endif
             </div>
         </div>
 
