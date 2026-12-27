@@ -292,11 +292,20 @@ restore_version_code_after_failed_build() {
   if [ "$BUILD_VERIFIED" -eq 0 ]; then
     node -e '
 const fs = require("fs");
-const [appPath, originalVersionCode] = process.argv.slice(1);
+const [appPath, originalVersion, originalVersionCode] = process.argv.slice(1);
 const app = JSON.parse(fs.readFileSync(appPath, "utf8"));
+app.expo = app.expo || {};
+app.expo.version = originalVersion;
+app.expo.extra = app.expo.extra || {};
+if (originalVersion.startsWith("0.")) {
+  app.expo.extra.releaseChannel = "BETA";
+} else {
+  delete app.expo.extra.releaseChannel;
+}
+app.expo.android = app.expo.android || {};
 app.expo.android.versionCode = Number(originalVersionCode);
 fs.writeFileSync(appPath, JSON.stringify(app, null, 2) + "\n", "utf8");
-' "$APP_JSON" "$ORIGINAL_VERSION_CODE" || echo "Error: Gagal memulihkan versionCode setelah build gagal."
+' "$APP_JSON" "$CURRENT_APP_VERSION" "$ORIGINAL_VERSION_CODE" || echo "Error: Gagal memulihkan versi dan versionCode setelah build gagal."
   fi
   return "$build_status"
 }
