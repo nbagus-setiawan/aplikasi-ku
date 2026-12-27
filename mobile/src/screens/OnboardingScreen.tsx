@@ -5,6 +5,7 @@ import {
   Easing,
   FlatList,
   Image,
+  ImageSourcePropType,
   NativeScrollEvent,
   NativeSyntheticEvent,
   StyleSheet,
@@ -19,31 +20,40 @@ import Svg, {
   Circle,
   Defs,
   G,
-  LinearGradient as SvgLinearGradient,
   Path,
   Polygon,
+  RadialGradient,
   Rect,
   Stop,
 } from 'react-native-svg';
 import {
   ArrowRight,
-  BadgeCheck,
-  Building2,
   Calendar,
   Camera,
-  Check,
   ChevronLeft,
-  ClipboardCheck,
-  FileText,
-  Fingerprint,
+  Database,
   Lock,
   Mail,
   ShieldCheck,
-  User,
 } from 'lucide-react-native';
 import { Text } from '../components/Typography';
 import { useAuth } from '../context/AuthContext';
 import { COLORS, RADIUS, SPACING } from '../theme/tokens';
+
+type ChipIconName =
+  | 'database'
+  | 'mail'
+  | 'lock'
+  | 'camera'
+  | 'calendar'
+  | 'shield';
+
+interface FloatingChipConfig {
+  label: string;
+  icon: ChipIconName;
+  position: 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight';
+  direction: 'up' | 'down';
+}
 
 interface SlideMeta {
   id: string;
@@ -51,41 +61,88 @@ interface SlideMeta {
   isGoldAccent: boolean;
   title: string;
   description: string;
+  image: ImageSourcePropType;
+  chips: [FloatingChipConfig, FloatingChipConfig];
 }
 
 const SLIDES: SlideMeta[] = [
   {
     id: '1',
-    badge: '01 \u2022 KESANTRIAN & KEPENGURUSAN',
+    badge: '01 \u2022 BASIS DATA & PERSURATAN',
     isGoldAccent: false,
-    title: 'Akses Data Santri, Asrama & Pengurus secara Digital',
+    title: 'Pusat Data Santri, Pengurus, Surat & Arsip Terpadu',
     description:
-      'Kelola dan pantau biodata santri, penempatan asrama, serta struktur kepengurusan pondok secara cepat, rapi, dan terpadu dari genggaman.',
+      'Himpun seluruh data induk santri, penempatan asrama, struktur kepengurusan, serta arsip persuratan pondok secara terpusat agar pencarian informasi dan pembaruan administrasi dapat dilakukan dengan cepat dan akurat.',
+    image: require('../../assets/onboarding-1.png'),
+    chips: [
+      {
+        label: 'Data Terpadu',
+        icon: 'database',
+        position: 'topLeft',
+        direction: 'up',
+      },
+      {
+        label: 'Arsip Surat',
+        icon: 'mail',
+        position: 'bottomRight',
+        direction: 'down',
+      },
+    ],
   },
   {
     id: '2',
-    badge: '02 \u2022 KEUANGAN & BENDAHARA',
+    badge: '02 \u2022 MANAJEMEN KEUANGAN',
     isGoldAccent: false,
-    title: 'Keuangan Pondok Dikelola Langsung oleh Bendahara',
+    title: 'Tata Kelola Keuangan Pondok Putra yang Transparan',
     description:
-      'Catat setiap transaksi kas masuk dan keluar dengan foto kwitansi langsung, penguncian periode buku kas, serta ekspor laporan keuangan PDF yang transparan.',
+      'Kelola pembukuan kas pondok dan kas UKS secara tertib serta akuntabel oleh bendahara, lengkap dengan dokumentasi kwitansi digital, penguncian periode buku, hingga penyusunan laporan keuangan yang rapi.',
+    image: require('../../assets/onboarding-2.png'),
+    chips: [
+      {
+        label: 'Kunci Periode',
+        icon: 'lock',
+        position: 'topRight',
+        direction: 'up',
+      },
+      {
+        label: 'Kwitansi Digital',
+        icon: 'camera',
+        position: 'bottomLeft',
+        direction: 'down',
+      },
+    ],
   },
   {
     id: '3',
-    badge: '03 \u2022 KEMUDAHAN SEKRETARIAT',
+    badge: '03 \u2022 EFISIENSI SEKRETARIAT',
     isGoldAccent: true,
-    title: 'Memudahkan Seluruh Tugas Administrasi Sekretariat',
+    title: 'Kemudahan Menjalankan Seluruh Tugas Sekretariat',
     description:
-      'Kelola persuratan, arsip dokumen, pengingat agenda H-1, absensi sholat, hingga warta pondok dalam satu aplikasi aman ber-PIN dan sidik jari.',
+      'Optimalkan seluruh aktivitas administrasi harian sekretariat Pondok Pesantren Al Falah Putra, mulai dari pengelolaan agenda kegiatan, pemantauan absensi, hingga penyampaian laporan dalam satu aplikasi yang aman.',
+    image: require('../../assets/onboarding-3.png'),
+    chips: [
+      {
+        label: 'Agenda H-1',
+        icon: 'calendar',
+        position: 'topLeft',
+        direction: 'up',
+      },
+      {
+        label: 'PIN & Biometrik',
+        icon: 'shield',
+        position: 'bottomRight',
+        direction: 'down',
+      },
+    ],
   },
 ];
 
 function IslamicCornerLattice({ flip = false }: { flip?: boolean }) {
   return (
     <Svg
-      width={156}
-      height={156}
-      viewBox="0 0 156 156"
+      width={152}
+      height={152}
+      viewBox="0 0 152 152"
       style={[
         styles.cornerLattice,
         flip ? styles.cornerLatticeRight : styles.cornerLatticeLeft,
@@ -93,413 +150,187 @@ function IslamicCornerLattice({ flip = false }: { flip?: boolean }) {
       pointerEvents="none"
     >
       <G
-        transform={flip ? 'translate(156, 0) scale(-1, 1)' : undefined}
+        transform={flip ? 'translate(152, 0) scale(-1, 1)' : undefined}
         stroke={COLORS.emas400}
         strokeWidth={1.1}
         fill="none"
-        opacity={0.14}
+        opacity={0.16}
       >
-        <Circle cx={18} cy={18} r={42} />
-        <Circle cx={18} cy={18} r={68} />
-        <Circle cx={18} cy={18} r={96} />
-        <Circle cx={18} cy={18} r={126} />
-        {/* Bintang segi delapan Islami */}
-        <Polygon points="44,12 53,35 76,44 53,53 44,76 35,53 12,44 35,35" />
+        <Circle cx={18} cy={18} r={40} />
+        <Circle cx={18} cy={18} r={62} strokeDasharray="4 4" />
+        <Circle cx={18} cy={18} r={86} />
+        <Circle cx={18} cy={18} r={112} strokeDasharray="5 5" />
+        <Polygon points="38,8 46,30 68,38 46,46 38,68 30,46 8,38 30,30" />
         <Rect
-          x={24}
-          y={24}
-          width={40}
-          height={40}
-          transform="rotate(45 44 44)"
+          x={20}
+          y={20}
+          width={36}
+          height={36}
+          transform="rotate(45 38 38)"
         />
-        <Path d="M0 78 L78 0 M0 114 L114 0 M0 148 L148 0" />
-        <Path d="M98 16 L112 30 L98 44 L84 30 Z" />
-        <Path d="M30 84 L44 98 L30 112 L16 98 Z" />
+        <Path d="M0 72 L72 0 M0 108 L108 0 M0 140 L140 0" />
       </G>
     </Svg>
   );
 }
 
-interface StageProps {
+function renderChipIcon(icon: ChipIconName, color: string) {
+  const size = 13;
+  const strokeWidth = 2.2;
+  switch (icon) {
+    case 'database':
+      return <Database size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'mail':
+      return <Mail size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'lock':
+      return <Lock size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'camera':
+      return <Camera size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'calendar':
+      return <Calendar size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'shield':
+      return (
+        <ShieldCheck size={size} color={color} strokeWidth={strokeWidth} />
+      );
+  }
+}
+
+interface OrbitalStageProps {
+  slide: SlideMeta;
+  stageSize: number;
   pulseScale: Animated.AnimatedInterpolation<number>;
+  orbitSpin: Animated.AnimatedInterpolation<string>;
   floatUp: Animated.AnimatedInterpolation<number>;
   floatDown: Animated.AnimatedInterpolation<number>;
-  compact: boolean;
 }
 
-function Slide1Stage({ pulseScale, floatUp, floatDown, compact }: StageProps) {
-  const rows = [
-    { name: 'Ahmad Fauzi', role: 'Santri Aktif', tone: COLORS.hijau100 },
-    { name: 'M. Rizky Pratama', role: 'Pengurus Inti', tone: COLORS.emas100 },
-    { name: 'Hasan Al-Banna', role: 'Sekretariat', tone: COLORS.hijau100 },
-    { name: 'Zainal Abidin', role: 'Asrama Putra', tone: COLORS.emas100 },
-  ];
+function OrbitalStage({
+  slide,
+  stageSize,
+  pulseScale,
+  orbitSpin,
+  floatUp,
+  floatDown,
+}: OrbitalStageProps) {
+  const gradientId = `ambientHalo-${slide.id}`;
+  const isGold = slide.isGoldAccent;
+  const isWarmFinance = slide.id === '2';
 
   return (
-    <View style={[styles.stageBox, compact && styles.stageBoxCompact]}>
-      {/* Halo pulse lembut */}
+    <View
+      style={[
+        styles.stageContainer,
+        { width: stageSize, height: stageSize },
+      ]}
+    >
+      {/* Ambient Radial Halo */}
       <Animated.View
         pointerEvents="none"
         style={[
-          styles.haloCircle,
+          styles.centeredOverlay,
           { transform: [{ scale: pulseScale }] },
         ]}
-      />
+      >
+        <Svg width={stageSize} height={stageSize} viewBox="0 0 300 300">
+          <Defs>
+            <RadialGradient id={gradientId} cx="50%" cy="50%" r="50%">
+              <Stop
+                offset="0%"
+                stopColor={isWarmFinance ? COLORS.emas100 : COLORS.hijau100}
+                stopOpacity={isWarmFinance ? 0.92 : 0.85}
+              />
+              <Stop
+                offset="52%"
+                stopColor={COLORS.emas100}
+                stopOpacity={isWarmFinance ? 0.55 : 0.45}
+              />
+              <Stop offset="82%" stopColor={COLORS.hijau100} stopOpacity={0.25} />
+              <Stop offset="100%" stopColor={COLORS.putih} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={150} cy={150} r={144} fill={`url(#${gradientId})`} />
+        </Svg>
+      </Animated.View>
+
+      {/* Concentric Orbital Rings with 3 orbiting node dots */}
       <Animated.View
         pointerEvents="none"
         style={[
-          styles.haloRing,
-          { transform: [{ scale: pulseScale }] },
+          styles.centeredOverlay,
+          { transform: [{ rotate: orbitSpin }] },
         ]}
+      >
+        <Svg width={stageSize} height={stageSize} viewBox="0 0 300 300">
+          <Circle
+            cx={150}
+            cy={150}
+            r={138}
+            stroke={COLORS.garis}
+            strokeWidth={1.3}
+            fill="none"
+          />
+          <Circle
+            cx={150}
+            cy={150}
+            r={118}
+            stroke={COLORS.emas400}
+            strokeWidth={1.6}
+            strokeDasharray="6 6"
+            opacity={0.65}
+            fill="none"
+          />
+          <Circle cx={74} cy={60} r={3.8} fill={COLORS.emas400} />
+          <Circle cx={286} cy={174} r={4} fill={COLORS.emas400} />
+          <Circle cx={65} cy={259} r={3.8} fill={COLORS.hijau300} />
+        </Svg>
+      </Animated.View>
+
+      {/* Ilustrasi utama tanpa card atau bingkai */}
+      <Image
+        source={slide.image}
+        style={{
+          width: stageSize * 0.94,
+          height: stageSize * 0.72,
+        }}
+        resizeMode="contain"
       />
 
-      {/* Lapisan kaca belakang */}
-      <View style={styles.glassBackPlate} />
+      {/* 2 Floating Micro-Chips */}
+      {slide.chips.map((chip) => {
+        const translateY = chip.direction === 'up' ? floatUp : floatDown;
+        const chipPositionStyle =
+          chip.position === 'topLeft'
+            ? styles.chipTopLeft
+            : chip.position === 'topRight'
+            ? styles.chipTopRight
+            : chip.position === 'bottomLeft'
+            ? styles.chipBottomLeft
+            : styles.chipBottomRight;
+        const chipColor = isGold ? COLORS.emas800 : COLORS.hijau800;
 
-      {/* Kartu utama putih-kaca */}
-      <View style={styles.mainGlassCard}>
-        <View style={styles.cardTopHeader}>
-          <View style={styles.cardTitleGroup}>
-            <View style={styles.emeraldDotIndicator} />
-            <Text style={styles.mainCardTitle} numberOfLines={1}>
-              Data Santri & Pengurus
+        return (
+          <Animated.View
+            key={chip.label}
+            pointerEvents="none"
+            style={[
+              styles.microChip,
+              isGold ? styles.microChipGold : styles.microChipEmerald,
+              chipPositionStyle,
+              { transform: [{ translateY }] },
+            ]}
+          >
+            {renderChipIcon(chip.icon, chipColor)}
+            <Text
+              style={[
+                styles.microChipText,
+                isGold ? styles.microChipTextGold : styles.microChipTextEmerald,
+              ]}
+            >
+              {chip.label}
             </Text>
-          </View>
-          <View style={styles.miniCountPill}>
-            <Text style={styles.miniCountText}>4 Aktif</Text>
-          </View>
-        </View>
-
-        <View style={styles.santriList}>
-          {rows.map((row) => (
-            <View key={row.name} style={styles.santriRow}>
-              <View style={[styles.avatarCircle, { backgroundColor: row.tone }]}>
-                <User size={13} color={COLORS.hijau800} strokeWidth={2.2} />
-              </View>
-              <View style={styles.santriMeta}>
-                <Text style={styles.santriName} numberOfLines={1}>
-                  {row.name}
-                </Text>
-                <Text style={styles.santriRole} numberOfLines={1}>
-                  {row.role}
-                </Text>
-              </View>
-              <View style={styles.emeraldCheckBadge}>
-                <Check size={11} color={COLORS.putih} strokeWidth={3} />
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Kartu melayang: Data Asrama (kiri atas) */}
-      <Animated.View
-        style={[
-          styles.floatingCard,
-          styles.floatTopLeft,
-          { transform: [{ translateY: floatUp }] },
-        ]}
-      >
-        <View style={[styles.floatIconWrap, styles.floatIconEmerald]}>
-          <Building2 size={14} color={COLORS.hijau800} strokeWidth={2.2} />
-        </View>
-        <View>
-          <Text style={styles.floatTitle}>Data Asrama</Text>
-          <Text style={styles.floatSub}>Kamar & Rayon</Text>
-        </View>
-      </Animated.View>
-
-      {/* Kartu melayang: Daftar Ulang (kanan tengah) */}
-      <Animated.View
-        style={[
-          styles.floatingCard,
-          styles.floatMidRight,
-          { transform: [{ translateY: floatDown }] },
-        ]}
-      >
-        <View style={[styles.floatIconWrap, styles.floatIconGold]}>
-          <ClipboardCheck size={14} color={COLORS.hijau900} strokeWidth={2.2} />
-        </View>
-        <View>
-          <Text style={styles.floatTitle}>Daftar Ulang</Text>
-          <Text style={styles.floatSub}>Status Berkala</Text>
-        </View>
-      </Animated.View>
-
-      {/* Kartu melayang: Terverifikasi (kanan bawah) */}
-      <Animated.View
-        style={[
-          styles.floatingCard,
-          styles.floatingCardFrosted,
-          styles.floatBottomRight,
-          { transform: [{ translateY: floatUp }] },
-        ]}
-      >
-        <View style={[styles.floatIconWrap, styles.floatIconGold]}>
-          <BadgeCheck size={14} color={COLORS.hijau900} strokeWidth={2.3} />
-        </View>
-        <View>
-          <Text style={styles.floatFrostedTitle}>Terverifikasi</Text>
-          <Text style={styles.floatFrostedSub}>Data Terpadu</Text>
-        </View>
-      </Animated.View>
-    </View>
-  );
-}
-
-function Slide2Stage({ pulseScale, floatUp, floatDown, compact }: StageProps) {
-  const bars = [
-    { label: 'M1', height: 26, gold: false },
-    { label: 'M2', height: 38, gold: false },
-    { label: 'M3', height: 32, gold: true },
-    { label: 'M4', height: 48, gold: false },
-    { label: 'M5', height: 56, gold: true },
-  ];
-
-  return (
-    <View style={[styles.stageBox, compact && styles.stageBoxCompact]}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.haloCircle,
-          { transform: [{ scale: pulseScale }] },
-        ]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.haloRing,
-          { transform: [{ scale: pulseScale }] },
-        ]}
-      />
-
-      <View style={styles.glassBackPlate} />
-
-      {/* Kartu utama: Buku Kas Bendahara */}
-      <View style={styles.mainGlassCard}>
-        <View style={styles.cardTopHeader}>
-          <Text style={styles.mainCardTitle} numberOfLines={1}>
-            Buku Kas Bendahara
-          </Text>
-          <View style={styles.goldLockBadge}>
-            <Lock size={10} color={COLORS.emas800} strokeWidth={2.5} />
-            <Text style={styles.goldLockBadgeText}>Kunci Periode</Text>
-          </View>
-        </View>
-
-        <View style={styles.financeSummaryRow}>
-          <View style={styles.financeStatBox}>
-            <Text style={styles.financeStatLabel}>Kas Masuk</Text>
-            <Text style={styles.financeStatValue}>Rp 14,8 jt</Text>
-          </View>
-          <View style={styles.financeStatDivider} />
-          <View style={styles.financeStatBox}>
-            <Text style={styles.financeStatLabel}>Kas Keluar</Text>
-            <Text style={styles.financeStatValue}>Rp 3,2 jt</Text>
-          </View>
-        </View>
-
-        {/* Grafik Batang Emerald-Emas */}
-        <View style={styles.barChartFrame}>
-          <View style={styles.barChartColumns}>
-            {bars.map((bar) => (
-              <View key={bar.label} style={styles.barCol}>
-                <View style={styles.barTrack}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      {
-                        height: bar.height,
-                        backgroundColor: bar.gold ? COLORS.emas400 : COLORS.hijau800,
-                      },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.barLabel}>{bar.label}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      </View>
-
-      {/* Kartu melayang: Laporan PDF (kiri atas) */}
-      <Animated.View
-        style={[
-          styles.floatingCard,
-          styles.floatTopLeft,
-          { transform: [{ translateY: floatUp }] },
-        ]}
-      >
-        <View style={[styles.floatIconWrap, styles.floatIconGold]}>
-          <FileText size={14} color={COLORS.hijau900} strokeWidth={2.2} />
-        </View>
-        <View>
-          <Text style={styles.floatTitle}>Laporan PDF</Text>
-          <Text style={styles.floatSub}>Siap Cetak</Text>
-        </View>
-      </Animated.View>
-
-      {/* Kartu melayang: Viewfinder Kamera Foto Kwitansi (kanan bawah) */}
-      <Animated.View
-        style={[
-          styles.cameraFloatCard,
-          { transform: [{ translateY: floatDown }] },
-        ]}
-      >
-        <View style={styles.cameraHeaderRow}>
-          <View style={styles.cameraIconBadge}>
-            <Camera size={12} color={COLORS.hijau900} strokeWidth={2.4} />
-          </View>
-          <Text style={styles.cameraTitle}>Foto Kwitansi</Text>
-        </View>
-
-        <View style={styles.viewfinderBox}>
-          {/* Sudut viewfinder */}
-          <View style={[styles.vfCorner, styles.vfTL]} />
-          <View style={[styles.vfCorner, styles.vfTR]} />
-          <View style={[styles.vfCorner, styles.vfBL]} />
-          <View style={[styles.vfCorner, styles.vfBR]} />
-
-          {/* Ilustrasi struk kwitansi SVG */}
-          <Svg width={86} height={46} viewBox="0 0 86 46">
-            <Defs>
-              <SvgLinearGradient id="receiptGrad" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0%" stopColor="#ffffff" />
-                <Stop offset="100%" stopColor="#f5f8f4" />
-              </SvgLinearGradient>
-            </Defs>
-            <Path
-              d="M12 4 H74 V42 L68 38 L62 42 L56 38 L50 42 L44 38 L38 42 L32 38 L26 42 L20 38 L12 42 Z"
-              fill="url(#receiptGrad)"
-            />
-            <Rect x={20} y={10} width={28} height={4} rx={2} fill={COLORS.hijau800} />
-            <Rect x={20} y={18} width={44} height={3} rx={1.5} fill={COLORS.garis} />
-            <Rect x={20} y={24} width={34} height={3} rx={1.5} fill={COLORS.garis} />
-            <Rect x={48} y={30} width={18} height={5} rx={2.5} fill={COLORS.emas400} />
-          </Svg>
-        </View>
-      </Animated.View>
-    </View>
-  );
-}
-
-function Slide3Stage({ pulseScale, floatUp, floatDown, compact }: StageProps) {
-  const secretariatItems = [
-    { name: 'Surat Masuk & Keluar', status: 'Terarsip' },
-    { name: 'Dokumen & Surat UKS', status: 'Rapi' },
-    { name: 'Warta & Informasi Pondok', status: 'Aktif' },
-  ];
-
-  return (
-    <View style={[styles.stageBox, compact && styles.stageBoxCompact]}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.haloCircle,
-          styles.haloCircleGold,
-          { transform: [{ scale: pulseScale }] },
-        ]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.haloRing,
-          styles.haloRingGold,
-          { transform: [{ scale: pulseScale }] },
-        ]}
-      />
-
-      <View style={styles.glassBackPlate} />
-
-      {/* Kartu utama: Persuratan & Arsip */}
-      <View style={styles.mainGlassCard}>
-        <View style={styles.cardTopHeader}>
-          <View style={styles.cardTitleGroup}>
-            <View style={styles.crescentBadge}>
-              <Mail size={13} color={COLORS.emas400} strokeWidth={2.2} />
-            </View>
-            <Text style={styles.mainCardTitle} numberOfLines={1}>
-              Persuratan & Arsip
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.prayerList}>
-          {secretariatItems.map((item) => (
-            <View key={item.name} style={styles.prayerRow}>
-              <View style={styles.prayerCheckCircle}>
-                <Check size={11} color={COLORS.putih} strokeWidth={3} />
-              </View>
-              <Text style={styles.prayerName} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <View style={styles.prayerPill}>
-                <Text style={styles.prayerPillText}>{item.status}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {/* Kartu melayang: Agenda H-1 (kiri atas) */}
-      <Animated.View
-        style={[
-          styles.floatingCard,
-          styles.floatTopLeft,
-          { transform: [{ translateY: floatUp }] },
-        ]}
-      >
-        <View style={[styles.floatIconWrap, styles.floatIconEmerald]}>
-          <Calendar size={14} color={COLORS.hijau800} strokeWidth={2.2} />
-        </View>
-        <View>
-          <Text style={styles.floatTitle}>Agenda H-1</Text>
-          <Text style={styles.floatSub}>Pengingat Otomatis</Text>
-        </View>
-      </Animated.View>
-
-      {/* Kartu melayang: Absensi Sholat (kiri bawah) */}
-      <Animated.View
-        style={[
-          styles.floatingCard,
-          styles.floatingCardFrosted,
-          styles.floatBottomLeft,
-          { transform: [{ translateY: floatDown }] },
-        ]}
-      >
-        <View style={[styles.floatIconWrap, styles.floatIconDark]}>
-          <Svg width={15} height={15} viewBox="0 0 16 16">
-            <Path
-              d="M10.5 2.2 A5.8 5.8 0 1 0 13.8 11.4 A4.6 4.6 0 1 1 10.5 2.2 Z"
-              fill={COLORS.emas400}
-            />
-            <Circle cx={12.4} cy={4.6} r={1.1} fill={COLORS.emas400} />
-          </Svg>
-        </View>
-        <View>
-          <Text style={styles.floatFrostedTitle}>Absensi Sholat</Text>
-          <Text style={styles.floatFrostedSub}>Korlap Jamaah</Text>
-        </View>
-      </Animated.View>
-
-      {/* Kartu melayang: PIN & Sidik Jari (kanan bawah) */}
-      <Animated.View
-        style={[
-          styles.securityFloatCard,
-          { transform: [{ translateY: floatUp }] },
-        ]}
-      >
-        <View style={styles.securityShieldBadge}>
-          <ShieldCheck size={16} color={COLORS.hijau900} strokeWidth={2.3} />
-        </View>
-        <View style={styles.securityTextCol}>
-          <Text style={styles.floatTitle}>PIN & Sidik Jari</Text>
-          <Text style={styles.floatSub}>Kunci Biometrik</Text>
-        </View>
-        <View style={styles.fingerprintPill}>
-          <Fingerprint size={16} color={COLORS.hijau800} strokeWidth={2.1} />
-        </View>
-      </Animated.View>
+          </Animated.View>
+        );
+      })}
     </View>
   );
 }
@@ -515,13 +346,17 @@ export function OnboardingScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // scrollX memakai JS driver (useNativeDriver: false) untuk interpolasi lebar dots
+  // scrollX memakai JS driver (useNativeDriver: false) untuk interpolasi lebar dots & warna
   const scrollX = useRef(new Animated.Value(0)).current;
-  // pulseAnim dan floatAnim terpisah memakai native driver untuk scale & translateY
+  // pulseAnim, floatAnim, dan orbitRotateAnim memakai native driver
   const pulseAnim = useRef(new Animated.Value(0)).current;
   const floatAnim = useRef(new Animated.Value(0)).current;
+  const orbitRotateAnim = useRef(new Animated.Value(0)).current;
 
   const isCompactHeight = windowHeight < 700;
+  const stageSize = isCompactHeight
+    ? Math.min(windowWidth - 44, 242)
+    : Math.min(windowWidth - 28, 316);
 
   useEffect(() => {
     const pulseLoop = Animated.loop(
@@ -558,14 +393,25 @@ export function OnboardingScreen() {
       ])
     );
 
+    const orbitLoop = Animated.loop(
+      Animated.timing(orbitRotateAnim, {
+        toValue: 1,
+        duration: 28000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+
     pulseLoop.start();
     floatLoop.start();
+    orbitLoop.start();
 
     return () => {
       pulseLoop.stop();
       floatLoop.stop();
+      orbitLoop.stop();
     };
-  }, [pulseAnim, floatAnim]);
+  }, [pulseAnim, floatAnim, orbitRotateAnim]);
 
   const pulseScale = pulseAnim.interpolate({
     inputRange: [0, 1],
@@ -582,6 +428,11 @@ export function OnboardingScreen() {
     outputRange: [4, -4],
   });
 
+  const orbitSpin = orbitRotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
   const handleFinish = useCallback(async () => {
     if (isSubmitting) return;
     setErrorMessage(null);
@@ -594,24 +445,21 @@ export function OnboardingScreen() {
     }
   }, [completeOnboarding, isSubmitting]);
 
-  const goToPage = useCallback(
-    (index: number) => {
-      const clamped = Math.max(0, Math.min(SLIDES.length - 1, index));
-      listRef.current?.scrollToIndex({ index: clamped, animated: true });
-      activeIndexRef.current = clamped;
-      setActiveIndex(clamped);
-    },
-    []
-  );
+  const goToIndex = useCallback((index: number) => {
+    const clamped = Math.max(0, Math.min(SLIDES.length - 1, index));
+    listRef.current?.scrollToIndex({ index: clamped, animated: true });
+    activeIndexRef.current = clamped;
+    setActiveIndex(clamped);
+  }, []);
 
   const handleNext = useCallback(() => {
     if (isSubmitting) return;
     if (activeIndex < SLIDES.length - 1) {
-      goToPage(activeIndex + 1);
+      goToIndex(activeIndex + 1);
     } else {
       void handleFinish();
     }
-  }, [activeIndex, goToPage, handleFinish, isSubmitting]);
+  }, [activeIndex, goToIndex, handleFinish, isSubmitting]);
 
   const handleMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -647,84 +495,98 @@ export function OnboardingScreen() {
   const renderSlide = ({ item }: { item: SlideMeta }) => {
     return (
       <View style={[styles.slidePage, { width: windowWidth }]}>
-        {item.id === '1' ? (
-          <Slide1Stage
-            pulseScale={pulseScale}
-            floatUp={floatUp}
-            floatDown={floatDown}
-            compact={isCompactHeight}
-          />
-        ) : item.id === '2' ? (
-          <Slide2Stage
-            pulseScale={pulseScale}
-            floatUp={floatUp}
-            floatDown={floatDown}
-            compact={isCompactHeight}
-          />
-        ) : (
-          <Slide3Stage
-            pulseScale={pulseScale}
-            floatUp={floatUp}
-            floatDown={floatDown}
-            compact={isCompactHeight}
-          />
-        )}
+        <OrbitalStage
+          slide={item}
+          stageSize={stageSize}
+          pulseScale={pulseScale}
+          orbitSpin={orbitSpin}
+          floatUp={floatUp}
+          floatDown={floatDown}
+        />
       </View>
     );
   };
 
   return (
-    <LinearGradient
-      colors={[COLORS.hijau900, COLORS.hijau800, COLORS.hijau700]}
-      style={styles.root}
-    >
+    <View style={styles.root}>
       <StatusBar style="light" />
 
-      {/* Ornamen Sudut SVG kisi geometris Islami emas tipis */}
-      <IslamicCornerLattice />
-      <IslamicCornerLattice flip />
-
-      {/* Top Bar */}
-      <View
-        style={[
-          styles.topBar,
-          { paddingTop: Math.max(insets.top, 12) + 6 },
-        ]}
+      {/* Zona A: Curved Emerald Hero Band */}
+      <LinearGradient
+        colors={[COLORS.hijau900, COLORS.hijau800, COLORS.hijau700]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroBand}
       >
-        <View style={styles.brandRow}>
-          <View style={styles.logoShadowWrap}>
-            <Image
-              source={require('../../assets/logo-pesantren.png')}
-              style={styles.brandLogo}
-              resizeMode="contain"
-            />
+        <IslamicCornerLattice />
+        <IslamicCornerLattice flip />
+
+        <View
+          style={[
+            styles.topBar,
+            { paddingTop: Math.max(insets.top, 16) + 8 },
+          ]}
+        >
+          <View style={styles.brandRow}>
+            <View style={styles.logoShadowWrap}>
+              <Image
+                source={require('../../assets/logo-pesantren.png')}
+                style={styles.brandLogo}
+                resizeMode="contain"
+              />
+            </View>
+            <View>
+              <Text style={styles.topBrand}>SAP Digital</Text>
+              <Text style={styles.topSubtitle}>Sekretariat Al Falah Putra</Text>
+            </View>
           </View>
-          <Text style={styles.topBrand}>SAP Digital</Text>
+
+          {!isLast ? (
+            <TouchableOpacity
+              style={[styles.skipPill, isSubmitting && styles.btnDisabled]}
+              onPress={() => void handleFinish()}
+              disabled={isSubmitting}
+              hitSlop={10}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Lewati pengenalan aplikasi"
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color={COLORS.putih} />
+              ) : (
+                <Text style={styles.skipText}>Lewati</Text>
+              )}
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.skipPlaceholder} />
+          )}
         </View>
 
-        {!isLast ? (
-          <TouchableOpacity
-            style={[styles.skipPill, isSubmitting && styles.btnDisabled]}
-            onPress={() => void handleFinish()}
-            disabled={isSubmitting}
-            hitSlop={10}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Lewati pengenalan aplikasi"
+        {/* Batas Bawah Header Arch Melengkung + Garis Emas + Pill Emas */}
+        <View style={styles.archWrap} pointerEvents="none">
+          <Svg
+            width={windowWidth}
+            height={28}
+            viewBox="0 0 360 28"
+            preserveAspectRatio="none"
           >
-            {isSubmitting ? (
-              <ActivityIndicator size="small" color={COLORS.putih} />
-            ) : (
-              <Text style={styles.skipText}>Lewati</Text>
-            )}
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.skipPlaceholder} />
-        )}
-      </View>
+            <Path
+              d="M 0 28 L 0 24 Q 180 -6 360 24 L 360 28 Z"
+              fill={COLORS.putih}
+            />
+            <Path
+              d="M 0 24 Q 180 -6 360 24"
+              fill="none"
+              stroke={COLORS.emas400}
+              strokeWidth={2.5}
+            />
+          </Svg>
+          <View style={styles.archGoldPill} />
+        </View>
+      </LinearGradient>
 
-      {/* Panggung Ilustrasi Bertingkat di Zona Emerald */}
-      <View style={styles.heroStage}>
+      {/* Zona B: Seamless Orbital White Stage */}
+      <View style={styles.stageZone}>
         <Animated.FlatList
           ref={listRef}
           data={SLIDES}
@@ -745,22 +607,22 @@ export function OnboardingScreen() {
         />
       </View>
 
-      {/* Bottom Editorial Sheet */}
-      <View
+      {/* Zona C: Editorial Copy & Action Zone */}
+      <LinearGradient
+        colors={[COLORS.putih, COLORS.hijau50]}
         style={[
-          styles.sheet,
-          isCompactHeight && styles.sheetCompact,
+          styles.copyActionZone,
+          isCompactHeight && styles.copyActionZoneCompact,
           { paddingBottom: Math.max(insets.bottom, 16) },
         ]}
       >
-        <View style={styles.sheetGoldAccent} />
-
         <View
           style={[
             styles.categoryPill,
             currentSlide.isGoldAccent
               ? styles.categoryPillGold
               : styles.categoryPillEmerald,
+            isCompactHeight && styles.categoryPillCompact,
           ]}
         >
           <Text
@@ -775,11 +637,27 @@ export function OnboardingScreen() {
           </Text>
         </View>
 
-        <Text style={styles.sheetTitle}>{currentSlide.title}</Text>
-        <Text style={styles.sheetDesc}>{currentSlide.description}</Text>
+        <Text
+          style={[
+            styles.editorialTitle,
+            isCompactHeight && styles.editorialTitleCompact,
+          ]}
+        >
+          {currentSlide.title}
+        </Text>
+        <Text
+          style={[
+            styles.editorialDesc,
+            isCompactHeight && styles.editorialDescCompact,
+          ]}
+        >
+          {currentSlide.description}
+        </Text>
 
         {/* Indikator Progres Animatif (3 dots) */}
-        <View style={styles.dotsRow}>
+        <View
+          style={[styles.dotsRow, isCompactHeight && styles.dotsRowCompact]}
+        >
           {SLIDES.map((slide, idx) => {
             const inputRange = [
               (idx - 1) * windowWidth,
@@ -806,7 +684,7 @@ export function OnboardingScreen() {
             return (
               <TouchableOpacity
                 key={slide.id}
-                onPress={() => goToPage(idx)}
+                onPress={() => goToIndex(idx)}
                 disabled={isSubmitting}
                 hitSlop={8}
                 activeOpacity={0.8}
@@ -833,17 +711,25 @@ export function OnboardingScreen() {
           </View>
         ) : null}
 
-        {/* Tombol Aksi */}
+        {/* Baris Tombol Bawah */}
         <View style={styles.actionsRow}>
           {activeIndex > 0 ? (
             <TouchableOpacity
-              style={[styles.backBtn, isSubmitting && styles.btnDisabled]}
-              onPress={() => goToPage(activeIndex - 1)}
+              style={[
+                styles.backBtn,
+                isCompactHeight && styles.btnCompact,
+                isSubmitting && styles.btnDisabled,
+              ]}
+              onPress={() => goToIndex(activeIndex - 1)}
               disabled={isSubmitting}
               activeOpacity={0.8}
               accessibilityRole="button"
             >
-              <ChevronLeft size={18} color={COLORS.tintaLembut} strokeWidth={2.2} />
+              <ChevronLeft
+                size={18}
+                color={COLORS.tintaLembut}
+                strokeWidth={2.2}
+              />
               <Text style={styles.backBtnText}>Kembali</Text>
             </TouchableOpacity>
           ) : null}
@@ -851,6 +737,7 @@ export function OnboardingScreen() {
           <TouchableOpacity
             style={[
               styles.primaryBtn,
+              isCompactHeight && styles.btnCompact,
               isLast && styles.startBtnGold,
               activeIndex > 0 && styles.primaryBtnFlex,
               isSubmitting && styles.btnDisabled,
@@ -881,14 +768,19 @@ export function OnboardingScreen() {
             )}
           </TouchableOpacity>
         </View>
-      </View>
-    </LinearGradient>
+      </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    backgroundColor: COLORS.putih,
+  },
+  heroBand: {
+    overflow: 'hidden',
+    position: 'relative',
   },
   cornerLattice: {
     position: 'absolute',
@@ -905,7 +797,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.xl,
-    paddingBottom: SPACING.xs,
+    paddingBottom: 14,
     zIndex: 2,
   },
   brandRow: {
@@ -916,22 +808,30 @@ const styles = StyleSheet.create({
   logoShadowWrap: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.25,
     shadowRadius: 6,
   },
   brandLogo: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
   },
   topBrand: {
     fontSize: 17,
     fontWeight: '800',
     color: COLORS.putih,
     letterSpacing: 0.2,
+    lineHeight: 20,
+  },
+  topSubtitle: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: 'rgba(253, 241, 204, 0.85)',
+    letterSpacing: 0.2,
+    marginTop: 1,
   },
   skipPill: {
-    minWidth: 74,
-    height: 34,
+    minWidth: 72,
+    height: 32,
     paddingHorizontal: 14,
     borderRadius: RADIUS.full,
     backgroundColor: 'rgba(255,255,255,0.14)',
@@ -941,509 +841,125 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   skipPlaceholder: {
-    height: 34,
+    height: 32,
   },
   skipText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
     color: COLORS.putih,
   },
-  heroStage: {
+  archWrap: {
+    width: '100%',
+    height: 28,
+    position: 'relative',
+    alignItems: 'center',
+  },
+  archGoldPill: {
+    position: 'absolute',
+    top: 6,
+    width: 42,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.emas400,
+  },
+  stageZone: {
     flex: 1,
+    backgroundColor: COLORS.putih,
     justifyContent: 'center',
   },
   slidePage: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: SPACING.lg,
   },
-  stageBox: {
-    width: '100%',
-    maxWidth: 344,
-    height: 310,
+  stageContainer: {
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
   },
-  stageBoxCompact: {
-    height: 268,
-  },
-  haloCircle: {
+  centeredOverlay: {
     position: 'absolute',
-    width: 248,
-    height: 248,
-    borderRadius: 124,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  haloCircleGold: {
-    backgroundColor: 'rgba(242,193,78,0.12)',
-  },
-  haloRing: {
+  microChip: {
     position: 'absolute',
-    width: 282,
-    height: 282,
-    borderRadius: 141,
-    borderWidth: 1,
-    borderColor: 'rgba(242,193,78,0.22)',
-  },
-  haloRingGold: {
-    borderColor: 'rgba(242,193,78,0.34)',
-  },
-  glassBackPlate: {
-    position: 'absolute',
-    width: '82%',
-    height: 196,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
-    transform: [{ rotate: '-4deg' }, { translateY: -6 }],
-  },
-  mainGlassCard: {
-    width: '84%',
-    backgroundColor: 'rgba(255,255,255,0.96)',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.85)',
-    shadowColor: '#071f10',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.28,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  cardTopHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 10,
-  },
-  cardTitleGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    flex: 1,
-  },
-  emeraldDotIndicator: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: COLORS.hijau700,
-  },
-  mainCardTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.tinta,
-    flexShrink: 1,
-  },
-  miniCountPill: {
-    backgroundColor: COLORS.hijau100,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
-  },
-  miniCountText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.hijau800,
-  },
-  santriList: {
     gap: 6,
-  },
-  santriRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    backgroundColor: COLORS.hijau50,
-    borderWidth: 1,
-    borderColor: COLORS.garis,
-    borderRadius: 11,
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-  },
-  avatarCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  santriMeta: {
-    flex: 1,
-  },
-  santriName: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: COLORS.tinta,
-  },
-  santriRole: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    color: COLORS.tintaLembut,
-  },
-  emeraldCheckBadge: {
-    width: 19,
-    height: 19,
-    borderRadius: 10,
-    backgroundColor: COLORS.hijau700,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  floatingCard: {
-    position: 'absolute',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     backgroundColor: COLORS.putih,
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.85)',
-    shadowColor: '#071f10',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.24,
-    shadowRadius: 14,
-    elevation: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    shadowColor: '#0f3d21',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  floatingCardFrosted: {
-    backgroundColor: 'rgba(20,83,45,0.9)',
-    borderColor: 'rgba(242,193,78,0.45)',
+  microChipEmerald: {
+    borderColor: COLORS.garis,
   },
-  floatTopLeft: {
-    top: 16,
-    left: 4,
+  microChipGold: {
+    borderColor: COLORS.emas400,
   },
-  floatMidRight: {
-    top: 44,
+  chipTopLeft: {
+    top: 10,
+    left: 2,
+  },
+  chipTopRight: {
+    top: 10,
     right: 2,
   },
-  floatBottomRight: {
-    bottom: 14,
-    right: 6,
+  chipBottomLeft: {
+    bottom: 10,
+    left: 2,
   },
-  floatBottomLeft: {
-    bottom: 16,
-    left: 4,
+  chipBottomRight: {
+    bottom: 10,
+    right: 2,
   },
-  floatIconWrap: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
+  microChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
   },
-  floatIconEmerald: {
-    backgroundColor: COLORS.hijau100,
+  microChipTextEmerald: {
+    color: COLORS.hijau800,
   },
-  floatIconGold: {
-    backgroundColor: COLORS.emas400,
-  },
-  floatIconDark: {
-    backgroundColor: COLORS.hijau900,
-  },
-  floatTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: COLORS.tinta,
-  },
-  floatSub: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    color: COLORS.tintaLembut,
-  },
-  floatFrostedTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: COLORS.putih,
-  },
-  floatFrostedSub: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    color: COLORS.emas100,
-  },
-  goldLockBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.emas100,
-    borderWidth: 1,
-    borderColor: COLORS.emas400,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
-  },
-  goldLockBadgeText: {
-    fontSize: 9.5,
-    fontWeight: '800',
+  microChipTextGold: {
     color: COLORS.emas800,
   },
-  financeSummaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.hijau50,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.garis,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    marginBottom: 10,
-  },
-  financeStatBox: {
-    flex: 1,
-  },
-  financeStatDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: COLORS.garis,
-    marginHorizontal: 10,
-  },
-  financeStatLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: COLORS.tintaLembut,
-  },
-  financeStatValue: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: COLORS.hijau800,
-    marginTop: 1,
-  },
-  barChartFrame: {
-    backgroundColor: COLORS.hijau50,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.garis,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  barChartColumns: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    height: 74,
-  },
-  barCol: {
-    alignItems: 'center',
-    gap: 4,
-    flex: 1,
-  },
-  barTrack: {
-    width: 18,
-    height: 58,
-    borderRadius: 6,
-    backgroundColor: COLORS.hijau100,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-  },
-  barFill: {
-    width: '100%',
-    borderRadius: 6,
-  },
-  barLabel: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: COLORS.tintaLembut,
-  },
-  cameraFloatCard: {
-    position: 'absolute',
-    bottom: 10,
-    right: 4,
-    backgroundColor: COLORS.hijau900,
-    borderRadius: 16,
-    padding: 9,
-    borderWidth: 1.5,
-    borderColor: COLORS.emas400,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 14,
-    elevation: 8,
-  },
-  cameraHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 6,
-  },
-  cameraIconBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 7,
-    backgroundColor: COLORS.emas400,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cameraTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: COLORS.putih,
-  },
-  viewfinderBox: {
-    width: 108,
-    height: 58,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  vfCorner: {
-    position: 'absolute',
-    width: 11,
-    height: 11,
-    borderColor: COLORS.emas400,
-  },
-  vfTL: {
-    top: 4,
-    left: 4,
-    borderTopWidth: 2,
-    borderLeftWidth: 2,
-    borderTopLeftRadius: 3,
-  },
-  vfTR: {
-    top: 4,
-    right: 4,
-    borderTopWidth: 2,
-    borderRightWidth: 2,
-    borderTopRightRadius: 3,
-  },
-  vfBL: {
-    bottom: 4,
-    left: 4,
-    borderBottomWidth: 2,
-    borderLeftWidth: 2,
-    borderBottomLeftRadius: 3,
-  },
-  vfBR: {
-    bottom: 4,
-    right: 4,
-    borderBottomWidth: 2,
-    borderRightWidth: 2,
-    borderBottomRightRadius: 3,
-  },
-  crescentBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: COLORS.hijau900,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  prayerList: {
-    gap: 7,
-  },
-  prayerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.hijau50,
-    borderWidth: 1,
-    borderColor: COLORS.garis,
-    borderRadius: 11,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  prayerCheckCircle: {
-    width: 19,
-    height: 19,
-    borderRadius: 10,
-    backgroundColor: COLORS.hijau700,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  prayerName: {
-    flex: 1,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: COLORS.tinta,
-  },
-  prayerPill: {
-    backgroundColor: COLORS.hijau100,
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-    borderRadius: RADIUS.full,
-  },
-  prayerPillText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: COLORS.hijau800,
-  },
-  securityFloatCard: {
-    position: 'absolute',
-    bottom: 12,
-    right: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.putih,
-    borderRadius: 15,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderWidth: 1.5,
-    borderColor: COLORS.emas400,
-    shadowColor: '#071f10',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.28,
-    shadowRadius: 14,
-    elevation: 8,
-  },
-  securityShieldBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    backgroundColor: COLORS.emas400,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  securityTextCol: {
-    marginRight: 2,
-  },
-  fingerprintPill: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.hijau100,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheet: {
-    backgroundColor: COLORS.putih,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+  copyActionZone: {
     paddingHorizontal: SPACING.xl,
-    paddingTop: 12,
+    paddingTop: 8,
     alignItems: 'center',
-    shadowColor: '#071f10',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 18,
-    elevation: 12,
   },
-  sheetCompact: {
-    paddingTop: 10,
-  },
-  sheetGoldAccent: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.emas400,
-    marginBottom: 14,
+  copyActionZoneCompact: {
+    paddingTop: 4,
   },
   categoryPill: {
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: RADIUS.full,
+    borderWidth: 1,
     marginBottom: 12,
+  },
+  categoryPillCompact: {
+    paddingVertical: 4,
+    marginBottom: 8,
   },
   categoryPillEmerald: {
     backgroundColor: COLORS.hijau100,
+    borderColor: COLORS.inputBorder,
   },
   categoryPillGold: {
     backgroundColor: COLORS.emas100,
+    borderColor: COLORS.emas400,
   },
   categoryPillText: {
     fontSize: 10.5,
@@ -1456,20 +972,30 @@ const styles = StyleSheet.create({
   categoryPillTextGold: {
     color: COLORS.emas800,
   },
-  sheetTitle: {
-    fontSize: 22,
+  editorialTitle: {
+    fontSize: 21,
     fontWeight: '800',
     color: COLORS.tinta,
     textAlign: 'center',
-    lineHeight: 28,
+    lineHeight: 27,
     marginBottom: 8,
   },
-  sheetDesc: {
+  editorialTitleCompact: {
+    fontSize: 18,
+    lineHeight: 24,
+    marginBottom: 6,
+  },
+  editorialDesc: {
     fontSize: 13.5,
     lineHeight: 20,
     color: COLORS.tintaLembut,
     textAlign: 'center',
     marginBottom: 16,
+  },
+  editorialDescCompact: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginBottom: 12,
   },
   dotsRow: {
     flexDirection: 'row',
@@ -1477,6 +1003,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     marginBottom: 18,
+  },
+  dotsRowCompact: {
+    marginBottom: 12,
   },
   dot: {
     height: 8,
@@ -1528,14 +1057,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  btnCompact: {
+    height: 46,
+  },
   primaryBtnFlex: {
-    flex: 1.5,
+    flex: 2,
   },
   startBtnGold: {
     backgroundColor: COLORS.emas400,
   },
   primaryBtnText: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '800',
     color: COLORS.putih,
   },
