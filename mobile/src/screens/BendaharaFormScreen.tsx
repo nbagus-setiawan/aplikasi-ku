@@ -32,6 +32,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react-native';
+import { useAuth } from '../context/AuthContext';
 import {
   ApiError,
   apiRequest,
@@ -47,6 +48,7 @@ import { pickDocumentFile, PickedDocument } from '../utils/documentPicker';
 import { formatRibuanInput, todayIndo, toDbDate } from '../utils/formatters';
 
 export function BendaharaFormScreen() {
+  const { user } = useAuth();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
@@ -185,7 +187,13 @@ export function BendaharaFormScreen() {
         { method: 'POST', body: form }
       );
       Alert.alert('Berhasil', res.message);
-      navigation.goBack();
+      if (isEdit) {
+        navigation.goBack();
+      } else if (user?.role === 'bendahara') {
+        navigation.navigate('Main', { screen: 'BukuKas' });
+      } else {
+        navigation.replace('BendaharaList');
+      }
     } catch (err) {
       Alert.alert(
         'Gagal Menyimpan',
