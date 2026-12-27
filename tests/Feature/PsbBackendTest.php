@@ -113,8 +113,8 @@ class PsbBackendTest extends TestCase
         // Saat periode tutup (belum ada periode aktif)
         $this->get(route('publik.psb'))
             ->assertOk()
-            ->assertSee('Pendaftaran Santri Baru Sedang Ditutup')
-            ->assertSee('Cek Status Pendaftaran PSB')
+            ->assertSee('Pendaftaran Calon Santri Baru Sedang Ditutup')
+            ->assertSee('Cek Status Pendaftaran Calon Santri')
             ->assertDontSee('formatTitle');
 
         // Saat periode buka: menampilkan formulir wizard 3 langkah, formatUpper/formatTitle, dan form cek status
@@ -127,8 +127,8 @@ class PsbBackendTest extends TestCase
             ->assertSee('Upload Dokumen')
             ->assertSee('formatUpper', false)
             ->assertSee('formatTitle', false)
-            ->assertSee('Cek Status Pendaftaran PSB')
-            ->assertDontSee('Pendaftaran Santri Baru Sedang Ditutup');
+            ->assertSee('Cek Status Pendaftaran Calon Santri')
+            ->assertDontSee('Pendaftaran Calon Santri Baru Sedang Ditutup');
     }
 
     public function test_publik_berhasil_mendaftar_psb_dan_file_tersimpan_di_disk_local_serta_terpisah_dari_santris(): void
