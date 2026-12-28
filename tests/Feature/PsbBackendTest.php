@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Pengaturan;
 use App\Models\PsbPendaftaran;
 use App\Models\PsbPeriode;
 use App\Models\Santri;
@@ -642,5 +643,75 @@ class PsbBackendTest extends TestCase
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('Content-Type'));
         $this->assertStringContainsString('inline;', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringStartsWith('%PDF-', $response->getContent());
+    }
+
+    public function test_cetak_calon_santri_pdf_dengan_kop_gambar_hilang_dan_valid(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin_super', 'is_active' => true]);
+        $this->buatPeriodeAktif();
+
+        $this->post(route('publik.psb.store'), $this->payloadPublik());
+        $pendaftar = PsbPendaftaran::first();
+        $pendaftar->status = PsbPendaftaran::STATUS_DITERIMA;
+        $pendaftar->diverifikasi_oleh = $admin->id;
+        $pendaftar->diverifikasi_at = now();
+        $pendaftar->save();
+
+        // 1. kop_tipe = gambar tetapi berkas kop_gambar tidak ada -> aman fallback kop teks (200 OK + %PDF-)
+        Pengaturan::set('kop_tipe', 'gambar');
+        Pengaturan::set('kop_gambar', 'kop/tidak-ditemukan-' . uniqid() . '.png');
+
+        $capturedKopMissing = 'unset';
+        \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$capturedKopMissing) {
+            $data = $view->getData();
+            $capturedKopMissing = array_key_exists('kopGambar', $data) ? $data['kopGambar'] : 'missing-key';
+        });
+
+        $missingResp = $this->actingAs($admin)
+            ->get(route('admin.psb.calon-santri.cetak'));
+
+        $missingResp->assertOk();
+        $this->assertNoStoreSecurityHeaders($missingResp);
+        $this->assertNull($capturedKopMissing);
+        $this->assertStringContainsString('application/pdf', (string) $missingResp->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF-', $missingResp->getContent());
+
+        // 2. kop_tipe = gambar dengan berkas PNG valid di storage/app/public -> aman terkonversi ke data URI (200 OK + %PDF-)
+        $relPath = 'kop/test-kop-psb-' . uniqid() . '.png';
+        $fullPath = storage_path('app/public/' . $relPath);
+        $dir = dirname($fullPath);
+        $dirCreated = ! is_dir($dir);
+        if ($dirCreated) {
+            mkdir($dir, 0755, true);
+        }
+
+        $fakePng = UploadedFile::fake()->image('kop.png', 200, 40);
+        file_put_contents($fullPath, file_get_contents($fakePng->getRealPath()));
+
+        try {
+            Pengaturan::set('kop_gambar', $relPath);
+
+            $capturedKopValid = null;
+            \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$capturedKopValid) {
+                $capturedKopValid = $view->getData()['kopGambar'] ?? null;
+            });
+
+            $validResp = $this->actingAs($admin)
+                ->get(route('admin.psb.calon-santri.cetak', ['jenjang' => 'MTs', 'jenis_kelamin' => 'Laki-laki']));
+
+            $validResp->assertOk();
+            $this->assertNoStoreSecurityHeaders($validResp);
+            if (extension_loaded('gd')) {
+                $this->assertIsString($capturedKopValid);
+                $this->assertStringStartsWith('data:image/png;base64,', $capturedKopValid);
+            }
+            $this->assertStringContainsString('application/pdf', (string) $validResp->headers->get('Content-Type'));
+            $this->assertStringStartsWith('%PDF-', $validResp->getContent());
+        } finally {
+            @unlink($fullPath);
+            if ($dirCreated) {
+                @rmdir($dir);
+            }
+        }
     }
 }

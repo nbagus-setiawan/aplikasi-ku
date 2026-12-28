@@ -84,13 +84,96 @@
             font-size: 9pt;
         }
         .ttd-space { height: 50px; }
+        .clear-float { clear: both; }
+        @if(!empty($isHtmlPrint))
+        body {
+            background: #eef3f0;
+            margin: 0;
+            padding: 16px 16px 40px 16px;
+        }
+        .print-toolbar {
+            max-width: 1050px;
+            margin: 0 auto 14px auto;
+            background: #0f5132;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: 0 4px 14px rgba(15, 81, 50, 0.25);
+        }
+        .print-toolbar-title {
+            font-size: 10pt;
+            font-weight: bold;
+            margin: 0;
+        }
+        .print-toolbar-sub {
+            font-size: 8pt;
+            color: #d1e7dd;
+            margin: 2px 0 0 0;
+        }
+        .print-toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-print-primary {
+            background: #f2c14e;
+            color: #0f3d21;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 9pt;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-print-secondary {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 9pt;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .print-sheet {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 28px 32px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+            box-sizing: border-box;
+        }
+        @endif
+        @media print {
+            .no-print { display: none !important; }
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+            .print-sheet {
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
+        }
     </style>
 </head>
 <body>
     @php
-        $kopGambarPath = !empty($pengaturans['kop_gambar']) ? public_path('storage/' . $pengaturans['kop_gambar']) : null;
-        $pakaiKopGambar = ($pengaturans['kop_tipe'] ?? 'teks') === 'gambar' && $kopGambarPath && file_exists($kopGambarPath);
+        $kopGambar = $kopGambar ?? null;
+        $pakaiKopGambar = ($pengaturans['kop_tipe'] ?? 'teks') === 'gambar' && !empty($kopGambar);
 
+        $statusCalon = $statusCalon ?? 'diterima';
         $labelStatus = match ($statusCalon) {
             'diterima' => 'Diterima',
             'ditolak' => 'Ditolak',
@@ -98,11 +181,38 @@
             'semua' => 'Semua Status',
             default => ucfirst((string) $statusCalon),
         };
+
+        $jenjangTeks = !empty($jenjangFilter ?? null)
+            ? $jenjangFilter
+            : (isset($request) && $request->filled('jenjang') ? $request->input('jenjang') : 'Semua Jenjang');
+        $jkTeks = !empty($jenisKelaminFilter ?? null)
+            ? $jenisKelaminFilter
+            : (isset($request) && $request->filled('jenis_kelamin') ? $request->input('jenis_kelamin') : 'Semua Jenis Kelamin');
     @endphp
+
+    @if(!empty($isHtmlPrint))
+        <div class="print-toolbar no-print">
+            <div>
+                <p class="print-toolbar-title">Pratinjau Cetak Daftar Calon Santri Baru (PSB Online)</p>
+                <p class="print-toolbar-sub">Gunakan tombol Cetak / Simpan PDF atau Ctrl+P pada browser Anda.</p>
+            </div>
+            <div class="print-toolbar-actions">
+                <button type="button" onclick="window.print()" class="btn-print-primary">
+                    Cetak / Simpan PDF
+                </button>
+                <button type="button"
+                        onclick="window.close(); if (!window.closed) { window.location.href = '{{ route('admin.psb.index', ['tab' => 'calon_santri']) }}'; }"
+                        class="btn-print-secondary">
+                    Tutup / Kembali
+                </button>
+            </div>
+        </div>
+        <div class="print-sheet">
+    @endif
 
     @if($pakaiKopGambar)
         <div class="header" style="border-bottom: none; padding-bottom: 4px;">
-            <img src="{{ $kopGambarPath }}" alt="Kop Lembaga" style="width: 100%; max-height: 110px; object-fit: contain;">
+            <img src="{{ $kopGambar }}" alt="Kop Lembaga" style="width: 100%; height: auto; max-height: 110px;">
         </div>
     @else
         <div class="header">
@@ -132,9 +242,9 @@
         </tr>
         <tr>
             <td><strong>Jenjang</strong></td>
-            <td>: {{ $request->filled('jenjang') ? $request->input('jenjang') : 'Semua Jenjang' }}</td>
+            <td>: {{ $jenjangTeks }}</td>
             <td><strong>Jenis Kelamin</strong></td>
-            <td>: {{ $request->filled('jenis_kelamin') ? $request->input('jenis_kelamin') : 'Semua Jenis Kelamin' }}</td>
+            <td>: {{ $jkTeks }}</td>
         </tr>
         <tr>
             <td><strong>Tanggal Cetak</strong></td>
@@ -195,5 +305,10 @@
             <p><strong>( _______________________ )</strong></p>
         @endif
     </div>
+    <div class="clear-float"></div>
+
+    @if(!empty($isHtmlPrint))
+        </div>
+    @endif
 </body>
 </html>

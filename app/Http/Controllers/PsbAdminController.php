@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -348,24 +349,106 @@ class PsbAdminController extends Controller
         $periode = $request->filled('psb_periode_id')
             ? PsbPeriode::find($request->input('psb_periode_id'))
             : null;
+        $jenjangFilter = trim((string) $request->input('jenjang', ''));
+        $jenisKelaminFilter = trim((string) $request->input('jenis_kelamin', ''));
+        $kopGambar = $this->resolveKopGambarDataUri($pengaturans);
 
-        $pdf = Pdf::loadView('psb.pdf-calon-santri', compact(
-            'calonSantris',
-            'pengaturans',
-            'periode',
-            'statusCalon',
-            'request'
-        ))->setPaper('a4', 'landscape');
+        $viewData = [
+            'calonSantris' => $calonSantris,
+            'pengaturans' => $pengaturans,
+            'periode' => $periode,
+            'statusCalon' => $statusCalon,
+            'jenjangFilter' => $jenjangFilter,
+            'jenisKelaminFilter' => $jenisKelaminFilter,
+            'kopGambar' => $kopGambar,
+            'isHtmlPrint' => false,
+        ];
 
-        $filename = 'daftar-calon-santri-psb-' . date('Ymd-His') . '.pdf';
-
-        return response($pdf->output(), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "inline; filename=\"{$filename}\"",
+        $headersNoCache = [
             'Cache-Control' => 'private, no-store, max-age=0',
             'Pragma' => 'no-cache',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ];
+
+        try {
+            if (class_exists(\DOMImplementation::class)) {
+                $pdf = Pdf::loadView('psb.pdf-calon-santri', $viewData)
+                    ->setPaper('a4', 'landscape');
+
+                $filename = 'daftar-calon-santri-psb-' . date('Ymd-His') . '.pdf';
+
+                return response($pdf->output(), 200, array_merge([
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => "inline; filename=\"{$filename}\"",
+                ], $headersNoCache));
+            }
+
+            $viewData['isHtmlPrint'] = true;
+
+            return response()->view('psb.pdf-calon-santri', $viewData, 200, $headersNoCache);
+        } catch (\Throwable $e) {
+            Log::warning('Fallback cetak web Calon Santri PSB: ' . $e->getMessage());
+
+            $viewData['isHtmlPrint'] = true;
+
+            return response()->view('psb.pdf-calon-santri', $viewData, 200, $headersNoCache);
+        }
+    }
+
+    /**
+     * Konversi gambar kop dari pengaturan ke Data URI base64 secara aman untuk DomPDF.
+     */
+    protected function resolveKopGambarDataUri(array $pengaturans): ?string
+    {
+        if (($pengaturans['kop_tipe'] ?? 'teks') !== 'gambar' || empty($pengaturans['kop_gambar'])) {
+            return null;
+        }
+
+        $rel = ltrim(str_replace('\\', '/', trim((string) $pengaturans['kop_gambar'])), '/');
+        if ($rel === '' || str_contains($rel, '..') || str_contains($rel, "\0")) {
+            return null;
+        }
+
+        $candidates = [
+            storage_path('app/public/' . $rel),
+            public_path('storage/' . $rel),
+        ];
+
+        $fullPath = null;
+        foreach ($candidates as $candidate) {
+            if (is_file($candidate) && is_readable($candidate)) {
+                $fullPath = $candidate;
+                break;
+            }
+        }
+
+        if ($fullPath === null) {
+            return null;
+        }
+
+        $size = @filesize($fullPath);
+        if ($size === false || $size <= 0 || $size > 5 * 1024 * 1024) {
+            return null;
+        }
+
+        $ext = strtolower((string) pathinfo($fullPath, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => extension_loaded('gd') ? 'image/png' : null,
+            'webp' => (extension_loaded('gd') && function_exists('imagecreatefromwebp')) ? 'image/webp' : null,
+            default => null,
+        };
+
+        if ($mime === null) {
+            return null;
+        }
+
+        $contents = @file_get_contents($fullPath);
+        if ($contents === false || $contents === '') {
+            return null;
+        }
+
+        return 'data:' . $mime . ';base64,' . base64_encode($contents);
     }
 
     /**
