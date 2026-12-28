@@ -168,6 +168,10 @@
             aksiVerifikasi: 'terima',
             catatanError: '',
             submittingVerifikasi: false,
+            closeDetailModal() {
+                if (this.lightboxOpen) return;
+                this.detailModalOpen = false;
+            },
             openVerifikasiModal(item, readOnly = false) {
                 this.activeItem = item;
                 this.detailReadOnly = readOnly;
@@ -189,26 +193,29 @@
                 });
             },
 
-            // Lightbox Zoom Penuh Dokumen Gambar
+            // Lightbox Pratinjau Penuh Dokumen Gambar & PDF
             lightboxOpen: false,
             lightboxDoc: null,
             lightboxZoom: 1,
+            lightboxImgError: false,
             openLightbox(doc) {
-                if (!doc || doc.is_pdf) return;
+                if (!doc || !doc.url) return;
                 this.lightboxDoc = doc;
                 this.lightboxZoom = 1;
+                this.lightboxImgError = false;
                 this.lightboxOpen = true;
             },
             closeLightbox() {
                 this.lightboxOpen = false;
                 this.lightboxDoc = null;
                 this.lightboxZoom = 1;
+                this.lightboxImgError = false;
             },
             handleEscape() {
                 if (this.lightboxOpen) {
                     this.closeLightbox();
                 } else if (this.detailModalOpen) {
-                    this.detailModalOpen = false;
+                    this.closeDetailModal();
                 } else if (this.periodeModalOpen) {
                     this.periodeModalOpen = false;
                 } else if (this.deletePeriodeOpen) {
@@ -1026,10 +1033,10 @@
         <!-- MODAL: TINJAU & VERIFIKASI / LIHAT BERKAS PENDAFTAR            -->
         <!-- ============================================================== -->
         <div x-show="detailModalOpen" x-cloak
+             @click.self="closeDetailModal()"
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-[1px]">
             <div class="bg-white rounded-2xl border border-slate-100 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
-                 style="box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28); border-top: 3px solid #157347;"
-                 @click.outside="if (!lightboxOpen) detailModalOpen = false">
+                 style="box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28); border-top: 3px solid #157347;">
 
                 <!-- Header Modal -->
                 <div class="px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4 bg-white">
@@ -1050,7 +1057,7 @@
                             &bull; Dikirim pada <span x-text="activeItem?.waktu_daftar || '-'"></span> WIB
                         </p>
                     </div>
-                    <button type="button" @click="detailModalOpen = false"
+                    <button type="button" @click="closeDetailModal()"
                             class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1152,23 +1159,14 @@
                                 <div class="rounded-xl border border-slate-200 p-3 bg-slate-50/40 flex flex-col justify-between gap-2.5">
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="text-xs font-bold text-slate-800 truncate" x-text="doc.label"></span>
-                                        <template x-if="!doc.is_pdf">
-                                            <button type="button" @click="openLightbox(doc)"
-                                                    class="text-[11px] font-bold text-[#157347] hover:underline shrink-0 cursor-pointer">
-                                                Perbesar
-                                            </button>
-                                        </template>
-                                        <template x-if="doc.is_pdf">
-                                            <a :href="doc.url" target="_blank" rel="noopener noreferrer"
-                                               class="text-[11px] font-bold text-[#157347] hover:underline shrink-0">
-                                                Buka PDF
-                                            </a>
-                                        </template>
+                                        <button type="button" @click.stop="openLightbox(doc)"
+                                                class="text-[11px] font-bold text-[#157347] hover:underline shrink-0 cursor-pointer"
+                                                x-text="doc.is_pdf ? 'Pratinjau' : 'Perbesar'"></button>
                                     </div>
 
                                     <!-- Area Thumbnail / PDF -->
                                     <template x-if="!doc.is_pdf">
-                                        <button type="button" @click="openLightbox(doc)"
+                                        <button type="button" @click.stop="openLightbox(doc)"
                                                 class="group relative block w-full h-28 rounded-lg border border-dashed border-emerald-300 bg-[#eef7f2]/70 overflow-hidden cursor-pointer">
                                             <img :src="doc.url" :alt="doc.label"
                                                  class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105">
@@ -1180,23 +1178,29 @@
                                     </template>
 
                                     <template x-if="doc.is_pdf">
-                                        <a :href="doc.url" target="_blank" rel="noopener noreferrer"
-                                           class="flex flex-col items-center justify-center w-full h-28 rounded-lg border border-dashed border-rose-300 bg-rose-50/70 hover:bg-rose-100/70 transition text-center px-3">
+                                        <button type="button" @click.stop="openLightbox(doc)"
+                                                class="flex flex-col items-center justify-center w-full h-28 rounded-lg border border-dashed border-rose-300 bg-rose-50/70 hover:bg-rose-100/70 transition text-center px-3 cursor-pointer">
                                             <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px] uppercase tracking-wider">PDF</span>
-                                            <span class="text-xs font-bold text-rose-800 mt-1.5">Dokumen PDF</span>
+                                            <span class="text-xs font-bold text-rose-800 mt-1.5">Klik untuk Pratinjau PDF</span>
                                             <span class="text-[11px] text-rose-600 tabular-nums mt-0.5" x-text="doc.size_label"></span>
-                                        </a>
+                                        </button>
                                     </template>
 
                                     <div class="flex items-center justify-between gap-2 pt-0.5">
                                         <span class="text-[10px] text-slate-500 font-medium" x-text="doc.ext_label + ' &bull; ' + doc.size_label"></span>
-                                        <a :href="doc.download_url"
-                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-[11px] transition">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                            </svg>
-                                            <span>Unduh</span>
-                                        </a>
+                                        <div class="flex items-center gap-1.5">
+                                            <a :href="doc.url" target="_blank" rel="noopener noreferrer"
+                                               class="no-loader inline-flex items-center px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold text-[11px] transition">
+                                                <span>Tab Baru</span>
+                                            </a>
+                                            <a :href="doc.download_url" download
+                                               class="no-loader inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-[11px] transition">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                                </svg>
+                                                <span>Unduh</span>
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
                             </template>
@@ -1255,7 +1259,7 @@
 
                 <template x-if="detailReadOnly">
                     <div class="px-6 py-3.5 border-t border-slate-100 bg-white flex justify-end">
-                        <button type="button" @click="detailModalOpen = false"
+                        <button type="button" @click="closeDetailModal()"
                                 class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition cursor-pointer">
                             Tutup
                         </button>
@@ -1265,9 +1269,10 @@
         </div>
 
         <!-- ============================================================== -->
-        <!-- MODAL LIGHTBOX ZOOM PENUH DOKUMEN GAMBAR                       -->
+        <!-- MODAL LIGHTBOX PRATINJAU DOKUMEN GAMBAR & PDF                  -->
         <!-- ============================================================== -->
         <div x-show="lightboxOpen" x-cloak
+             @click.stop
              class="fixed inset-0 z-[70] flex flex-col bg-slate-950/90 backdrop-blur-xs">
             <div class="px-4 sm:px-6 py-3 border-b border-white/10 flex items-center justify-between gap-4 text-white">
                 <div class="min-w-0">
@@ -1276,15 +1281,23 @@
                          x-text="(activeItem?.kode_pendaftaran || '') + ' • ' + (lightboxDoc?.ext_label || '') + ' • ' + (lightboxDoc?.size_label || '')"></div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" @click="lightboxZoom = Math.max(0.5, Number((lightboxZoom - 0.25).toFixed(2)))"
-                            class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">-</button>
-                    <span class="text-xs font-mono tabular-nums min-w-[46px] text-center" x-text="Math.round(lightboxZoom * 100) + '%'"></span>
-                    <button type="button" @click="lightboxZoom = Math.min(3, Number((lightboxZoom + 0.25).toFixed(2)))"
-                            class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">+</button>
-                    <button type="button" @click="lightboxZoom = 1"
-                            class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer">Reset</button>
-                    <a :href="lightboxDoc?.download_url || '#'"
-                       class="px-3 py-1.5 rounded-lg bg-[#157347] hover:bg-[#115e3a] text-white text-xs font-semibold">
+                    <template x-if="lightboxDoc && !lightboxDoc.is_pdf">
+                        <div class="flex items-center gap-2">
+                            <button type="button" @click="lightboxZoom = Math.max(0.5, Number((lightboxZoom - 0.25).toFixed(2)))"
+                                    class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">-</button>
+                            <span class="text-xs font-mono tabular-nums min-w-[46px] text-center" x-text="Math.round(lightboxZoom * 100) + '%'"></span>
+                            <button type="button" @click="lightboxZoom = Math.min(3, Number((lightboxZoom + 0.25).toFixed(2)))"
+                                    class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">+</button>
+                            <button type="button" @click="lightboxZoom = 1"
+                                    class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer">Reset</button>
+                        </div>
+                    </template>
+                    <a :href="lightboxDoc?.url || '#'" target="_blank" rel="noopener noreferrer"
+                       class="no-loader px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition">
+                        Tab Baru
+                    </a>
+                    <a :href="lightboxDoc?.download_url || '#'" download
+                       class="no-loader px-3 py-1.5 rounded-lg bg-[#157347] hover:bg-[#115e3a] text-white text-xs font-semibold transition">
                         Unduh
                     </a>
                     <button type="button" @click="closeLightbox()"
@@ -1297,10 +1310,40 @@
             </div>
 
             <div class="flex-1 overflow-auto flex items-center justify-center p-4 sm:p-8" @click.self="closeLightbox()">
-                <template x-if="lightboxDoc && lightboxDoc.url">
-                    <img :src="lightboxDoc.url" :alt="lightboxDoc.label || 'Dokumen'"
-                         :style="'transform: scale(' + lightboxZoom + '); transform-origin: center center;'"
-                         class="max-h-[80vh] max-w-full object-contain rounded-lg shadow-2xl transition-transform duration-150 bg-white">
+                <template x-if="lightboxDoc && lightboxDoc.url && !lightboxDoc.is_pdf">
+                    <div class="flex items-center justify-center w-full" @click.self="closeLightbox()">
+                        <img :src="lightboxDoc.url" :alt="lightboxDoc.label || 'Dokumen'"
+                             x-show="!lightboxImgError"
+                             x-on:error="lightboxImgError = true"
+                             :style="'transform: scale(' + lightboxZoom + '); transform-origin: center center;'"
+                             class="max-h-[80vh] max-w-full object-contain rounded-lg shadow-2xl transition-transform duration-150 bg-white">
+                        <div x-show="lightboxImgError" x-cloak
+                             class="max-w-md w-full bg-white rounded-2xl p-6 text-center space-y-3 shadow-2xl">
+                            <div class="w-12 h-12 mx-auto rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <div class="text-sm font-bold text-slate-900">Gagal memuat pratinjau gambar</div>
+                            <p class="text-xs text-slate-500">Berkas gambar tidak dapat ditampilkan langsung di sini. Silakan buka di tab baru atau unduh berkas.</p>
+                            <div class="pt-1 flex items-center justify-center gap-2">
+                                <a :href="lightboxDoc.url" target="_blank" rel="noopener noreferrer"
+                                   class="no-loader px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                                    Buka Tab Baru
+                                </a>
+                                <a :href="lightboxDoc.download_url" download
+                                   class="no-loader px-4 py-2 rounded-xl bg-[#157347] hover:bg-[#115e3a] text-white text-xs font-semibold transition">
+                                    Unduh
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="lightboxDoc && lightboxDoc.url && lightboxDoc.is_pdf">
+                    <iframe :src="lightboxDoc.url"
+                            class="w-full max-w-5xl h-[78vh] rounded-xl bg-white shadow-2xl border border-white/15"
+                            title="Pratinjau Dokumen PDF"></iframe>
                 </template>
             </div>
         </div>
