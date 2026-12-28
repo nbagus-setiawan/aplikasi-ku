@@ -8,6 +8,7 @@ use App\Models\PsbPendaftaran;
 use App\Models\PsbPeriode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -15,14 +16,13 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 class PsbPublikController extends Controller
 {
     /**
      * Tampilkan halaman publik PSB Online (formulir pendaftaran & cek status).
      */
-    public function index(): View
+    public function index(): Response
     {
         $pengaturans = Pengaturan::getAllKeyValues();
         $periodeAktif = PsbPeriode::aktifBerjalan()->latest('id')->first();
@@ -33,15 +33,21 @@ class PsbPublikController extends Controller
         $cekStatusResult = session('cek_status_result');
         $cekStatusError = session('cek_status_error');
 
-        return view('psb.publik', compact(
-            'pengaturans',
-            'periodeAktif',
-            'sedangBuka',
-            'jenjangOptions',
-            'jenisKelaminOptions',
-            'cekStatusResult',
-            'cekStatusError'
-        ));
+        return response()
+            ->view('psb.publik', compact(
+                'pengaturans',
+                'periodeAktif',
+                'sedangBuka',
+                'jenjangOptions',
+                'jenisKelaminOptions',
+                'cekStatusResult',
+                'cekStatusError'
+            ))
+            ->withHeaders([
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
     }
 
     /**
@@ -244,7 +250,12 @@ class PsbPublikController extends Controller
         $realPath = $file->getRealPath();
 
         if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            if ($realPath === false || @getimagesize($realPath) === false) {
+            $info = $realPath !== false ? @getimagesize($realPath) : false;
+            if (
+                $info === false
+                || ! isset($info[2])
+                || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
+            ) {
                 throw ValidationException::withMessages([
                     $field => "{$label} bukan berkas gambar yang valid.",
                 ]);
@@ -254,10 +265,26 @@ class PsbPublikController extends Controller
         }
 
         if ($ext === 'pdf') {
-            $header = $realPath !== false ? @file_get_contents($realPath, false, null, 0, 5) : false;
-            if ($header === false || ! str_starts_with($header, '%PDF-')) {
+            $content = $realPath !== false ? @file_get_contents($realPath) : false;
+            if (
+                $content === false
+                || (! str_starts_with($content, '%PDF-1.') && ! str_starts_with($content, '%PDF-2.'))
+            ) {
                 throw ValidationException::withMessages([
                     $field => "{$label} bukan berkas PDF yang valid.",
+                ]);
+            }
+
+            $tail = strlen($content) > 4096 ? substr($content, -4096) : $content;
+            if (! str_contains($tail, '%%EOF')) {
+                throw ValidationException::withMessages([
+                    $field => "{$label} merupakan berkas PDF yang rusak atau tidak lengkap.",
+                ]);
+            }
+
+            if (preg_match('/(^|[\s\/])\/(JavaScript|JS|Launch)\b/i', $content) === 1) {
+                throw ValidationException::withMessages([
+                    $field => "{$label} mengandung konten PDF yang tidak diizinkan.",
                 ]);
             }
 

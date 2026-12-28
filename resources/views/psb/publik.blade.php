@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow, noarchive">
     <title>PSB Online &mdash; Pondok Pesantren Al-Falah Putak</title>
     <link rel="icon" href="{{ asset('images/logo.png') }}" type="image/png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -58,7 +59,7 @@
             }
         }
         html, body {
-            overflow-x: hidden;
+            overflow-x: clip;
         }
     </style>
 </head>
@@ -144,19 +145,19 @@
             <nav aria-label="Navigasi Tab PSB"
                  class="hidden md:flex items-center gap-1 p-1 rounded-xl bg-white/12 border border-white/20 backdrop-blur-xs shrink-0">
                 <button type="button"
-                        @click="activeTab = 'formulir'"
+                        @click="activeTab = 'formulir'; window.scrollTo({ top: 0, behavior: 'smooth' })"
                         :class="activeTab === 'formulir' ? 'bg-white text-[#0f5132] shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10'"
                         class="px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap">
                     Formulir
                 </button>
                 <button type="button"
-                        @click="activeTab = 'status'"
+                        @click="activeTab = 'status'; window.scrollTo({ top: 0, behavior: 'smooth' })"
                         :class="activeTab === 'status' ? 'bg-white text-[#0f5132] shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10'"
                         class="px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap">
                     Cek Status
                 </button>
                 <button type="button"
-                        @click="activeTab = 'panduan'"
+                        @click="activeTab = 'panduan'; window.scrollTo({ top: 0, behavior: 'smooth' })"
                         :class="activeTab === 'panduan' ? 'bg-white text-[#0f5132] shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10'"
                         class="lg:hidden px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer whitespace-nowrap">
                     Panduan
@@ -249,12 +250,36 @@
                          x-data="{
                             copied: false,
                             kode: @js($sukses['kode_pendaftaran'] ?? '-'),
-                            copyKode() {
+                            async copyKode() {
+                                let success = false;
                                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                                    navigator.clipboard.writeText(this.kode);
+                                    try {
+                                        await navigator.clipboard.writeText(this.kode);
+                                        success = true;
+                                    } catch (e) {
+                                        success = false;
+                                    }
                                 }
-                                this.copied = true;
-                                setTimeout(() => this.copied = false, 2000);
+                                if (!success) {
+                                    try {
+                                        const textarea = document.createElement('textarea');
+                                        textarea.value = this.kode;
+                                        textarea.setAttribute('readonly', '');
+                                        textarea.style.position = 'fixed';
+                                        textarea.style.opacity = '0';
+                                        document.body.appendChild(textarea);
+                                        textarea.select();
+                                        textarea.setSelectionRange(0, textarea.value.length);
+                                        success = document.execCommand('copy');
+                                        document.body.removeChild(textarea);
+                                    } catch (e) {
+                                        success = false;
+                                    }
+                                }
+                                if (success) {
+                                    this.copied = true;
+                                    setTimeout(() => this.copied = false, 2000);
+                                }
                             }
                          }">
                         <div class="relative w-16 h-16 mx-auto">
@@ -374,24 +399,28 @@
                             stepError: '',
                             samakanAlamat: false,
                             form: {
-                                jenjang: @js(old('jenjang', '')),
-                                jenis_kelamin: @js(old('jenis_kelamin', '')),
-                                nama_lengkap: @js(old('nama_lengkap', '')),
-                                nik: @js($formNikOld),
-                                tempat_lahir: @js(old('tempat_lahir', '')),
-                                tanggal_lahir: @js(old('tanggal_lahir', '')),
-                                alamat: @js(old('alamat', '')),
-                                nama_ayah: @js(old('nama_ayah', '')),
-                                pekerjaan_ayah: @js(old('pekerjaan_ayah', '')),
-                                nama_ibu: @js(old('nama_ibu', '')),
-                                pekerjaan_ibu: @js(old('pekerjaan_ibu', '')),
-                                no_hp_ortu: @js(old('no_hp_ortu', '')),
-                                alamat_orang_tua: @js(old('alamat_orang_tua', ''))
+                                jenjang: @js((string) old('jenjang', '')),
+                                jenis_kelamin: @js((string) old('jenis_kelamin', '')),
+                                nama_lengkap: @js((string) old('nama_lengkap', '')),
+                                nik: @js((string) $formNikOld),
+                                tempat_lahir: @js((string) old('tempat_lahir', '')),
+                                tanggal_lahir: @js((string) old('tanggal_lahir', '')),
+                                alamat: @js((string) old('alamat', '')),
+                                nama_ayah: @js((string) old('nama_ayah', '')),
+                                pekerjaan_ayah: @js((string) old('pekerjaan_ayah', '')),
+                                nama_ibu: @js((string) old('nama_ibu', '')),
+                                pekerjaan_ibu: @js((string) old('pekerjaan_ibu', '')),
+                                no_hp_ortu: @js((string) old('no_hp_ortu', '')),
+                                alamat_orang_tua: @js((string) old('alamat_orang_tua', ''))
                             },
                             files: {
                                 file_nik_kk: { name: '', sizeLabel: '', isImage: false, isPdf: false, previewUrl: '', error: '' },
                                 file_akta_kelahiran: { name: '', sizeLabel: '', isImage: false, isPdf: false, previewUrl: '', error: '' },
                                 file_identitas_ortu: { name: '', sizeLabel: '', isImage: false, isPdf: false, previewUrl: '', error: '' }
+                            },
+                            showStepError(msg) {
+                                this.stepError = msg;
+                                this.$nextTick(() => this.$refs.stepErrorBox?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
                             },
                             formatUpper(el) {
                                 const start = el.selectionStart;
@@ -441,33 +470,33 @@
                             validateStep1() {
                                 this.stepError = '';
                                 if (!this.form.jenjang) {
-                                    this.stepError = 'Silakan pilih jenjang pendidikan terlebih dahulu.';
+                                    this.showStepError('Silakan pilih jenjang pendidikan terlebih dahulu.');
                                     return false;
                                 }
                                 if (!this.form.jenis_kelamin) {
-                                    this.stepError = 'Silakan pilih jenis kelamin calon santri.';
+                                    this.showStepError('Silakan pilih jenis kelamin calon santri.');
                                     return false;
                                 }
                                 if (!this.form.nama_lengkap.trim()) {
-                                    this.stepError = 'Nama lengkap calon santri wajib diisi.';
+                                    this.showStepError('Nama lengkap calon santri wajib diisi.');
                                     return false;
                                 }
                                 if (!/^\d{16}$/.test(this.form.nik.trim())) {
-                                    this.stepError = 'NIK calon santri harus terdiri dari tepat 16 digit angka.';
+                                    this.showStepError('NIK calon santri harus terdiri dari tepat 16 digit angka.');
                                     return false;
                                 }
                                 if (!this.form.tempat_lahir.trim()) {
-                                    this.stepError = 'Tempat lahir calon santri wajib diisi.';
+                                    this.showStepError('Tempat lahir calon santri wajib diisi.');
                                     return false;
                                 }
                                 if (!this.form.tanggal_lahir || this.form.tanggal_lahir > '{{ now()->subDay()->toDateString() }}') {
-                                    this.stepError = !this.form.tanggal_lahir
+                                    this.showStepError(!this.form.tanggal_lahir
                                         ? 'Tanggal lahir calon santri wajib diisi.'
-                                        : 'Tanggal lahir calon santri harus sebelum hari ini.';
+                                        : 'Tanggal lahir calon santri harus sebelum hari ini.');
                                     return false;
                                 }
                                 if (!this.form.alamat.trim()) {
-                                    this.stepError = 'Alamat lengkap calon santri wajib diisi.';
+                                    this.showStepError('Alamat lengkap calon santri wajib diisi.');
                                     return false;
                                 }
                                 return true;
@@ -475,27 +504,27 @@
                             validateStep2() {
                                 this.stepError = '';
                                 if (!this.form.nama_ayah.trim()) {
-                                    this.stepError = 'Nama lengkap ayah wajib diisi.';
+                                    this.showStepError('Nama lengkap ayah wajib diisi.');
                                     return false;
                                 }
                                 if (!this.form.pekerjaan_ayah.trim()) {
-                                    this.stepError = 'Pekerjaan ayah wajib diisi.';
+                                    this.showStepError('Pekerjaan ayah wajib diisi.');
                                     return false;
                                 }
                                 if (!this.form.nama_ibu.trim()) {
-                                    this.stepError = 'Nama lengkap ibu wajib diisi.';
+                                    this.showStepError('Nama lengkap ibu wajib diisi.');
                                     return false;
                                 }
                                 if (!this.form.pekerjaan_ibu.trim()) {
-                                    this.stepError = 'Pekerjaan ibu wajib diisi.';
+                                    this.showStepError('Pekerjaan ibu wajib diisi.');
                                     return false;
                                 }
                                 if (!/^[0-9+\-\s]{8,20}$/.test(this.form.no_hp_ortu.trim())) {
-                                    this.stepError = 'Nomor HP/WhatsApp orang tua harus berisi 8 hingga 20 karakter angka.';
+                                    this.showStepError('Nomor HP/WhatsApp orang tua harus berisi 8 hingga 20 karakter angka.');
                                     return false;
                                 }
                                 if (!this.form.alamat_orang_tua.trim()) {
-                                    this.stepError = 'Alamat lengkap orang tua wajib diisi.';
+                                    this.showStepError('Alamat lengkap orang tua wajib diisi.');
                                     return false;
                                 }
                                 return true;
@@ -509,10 +538,21 @@
                                     this.step = target;
                                     return;
                                 }
-                                if (target === 2 && this.validateStep1()) {
-                                    this.step = 2;
-                                    window.scrollTo({ top: 140, behavior: 'smooth' });
-                                } else if (target === 3 && this.validateStep1() && this.validateStep2()) {
+                                if (target === 2) {
+                                    if (this.validateStep1()) {
+                                        this.step = 2;
+                                        window.scrollTo({ top: 140, behavior: 'smooth' });
+                                    }
+                                    return;
+                                }
+                                if (target === 3) {
+                                    if (!this.validateStep1()) {
+                                        return;
+                                    }
+                                    if (!this.validateStep2()) {
+                                        this.step = 2;
+                                        return;
+                                    }
                                     this.step = 3;
                                     window.scrollTo({ top: 140, behavior: 'smooth' });
                                 }
@@ -571,7 +611,7 @@
                                 this.stepError = '';
                                 if (!this.files.file_nik_kk.name || !this.files.file_akta_kelahiran.name || !this.files.file_identitas_ortu.name) {
                                     e.preventDefault();
-                                    this.stepError = 'Ketiga dokumen persyaratan wajib diunggah sebelum mengirim pendaftaran.';
+                                    this.showStepError('Ketiga dokumen persyaratan wajib diunggah sebelum mengirim pendaftaran.');
                                     return;
                                 }
                                 this.submitting = true;
@@ -640,10 +680,11 @@
                             </div>
                         @endif
 
-                        <div x-show="stepError" x-cloak class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800" x-text="stepError"></div>
+                        <div x-ref="stepErrorBox" x-show="stepError" x-cloak class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800" x-text="stepError"></div>
 
                         <form action="{{ route('publik.psb.store') }}" method="POST" enctype="multipart/form-data"
-                              @keydown.enter="if (step < 3 && $event.target.tagName !== 'TEXTAREA') { $event.preventDefault(); nextStep(); }"
+                              autocomplete="off"
+                              @keydown.enter="if (step < 3 && $event.target.tagName !== 'TEXTAREA' && $event.target.tagName !== 'BUTTON') { $event.preventDefault(); nextStep(); }"
                               @submit="submitForm($event)" class="space-y-6">
                             @csrf
                             <!-- Honeypot Anti-Spam -->
@@ -671,7 +712,7 @@
                                                 class="w-full min-h-[46px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                             <option value="">-- Pilih Jenjang Pendidikan --</option>
                                             @foreach($jenjangOptions as $j)
-                                                <option value="{{ $j }}">{{ $j }}</option>
+                                                <option value="{{ $j }}" @selected((string) old('jenjang', '') === $j)>{{ $j }}</option>
                                             @endforeach
                                         </select>
                                         @error('jenjang')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
@@ -683,7 +724,7 @@
                                                 class="w-full min-h-[46px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] transition-colors">
                                             <option value="">-- Pilih Jenis Kelamin --</option>
                                             @foreach($jenisKelaminOptions as $jk)
-                                                <option value="{{ $jk }}">{{ $jk }}</option>
+                                                <option value="{{ $jk }}" @selected((string) old('jenis_kelamin', '') === $jk)>{{ $jk }}</option>
                                             @endforeach
                                         </select>
                                         @error('jenis_kelamin')<p class="text-xs text-rose-600 mt-1">{{ $message }}</p>@enderror
@@ -694,7 +735,7 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label for="nama_lengkap" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Calon Santri <span class="text-rose-500">*</span></label>
-                                        <input type="text" id="nama_lengkap" name="nama_lengkap"
+                                        <input type="text" id="nama_lengkap" name="nama_lengkap" autocomplete="off"
                                                x-model="form.nama_lengkap"
                                                @input="onUpperInput($el, 'nama_lengkap')"
                                                placeholder="MASUKKAN NAMA LENGKAP CALON SANTRI"
@@ -709,7 +750,7 @@
                                                   :class="form.nik.length === 16 ? 'text-[#157347]' : 'text-slate-400'"
                                                   x-text="form.nik.length + '/16'"></span>
                                         </div>
-                                        <input type="text" id="nik" name="nik" inputmode="numeric" maxlength="16"
+                                        <input type="text" id="nik" name="nik" inputmode="numeric" maxlength="16" autocomplete="off"
                                                x-model="form.nik"
                                                @input="onNikInput($el)"
                                                placeholder="Masukkan 16 digit NIK"
@@ -724,7 +765,7 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label for="tempat_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tempat Lahir Calon Santri <span class="text-rose-500">*</span></label>
-                                        <input type="text" id="tempat_lahir" name="tempat_lahir"
+                                        <input type="text" id="tempat_lahir" name="tempat_lahir" autocomplete="off"
                                                x-model="form.tempat_lahir"
                                                @input="onTitleInput($el, 'tempat_lahir')"
                                                placeholder="Contoh: Muara Enim"
@@ -734,7 +775,7 @@
 
                                     <div class="min-w-0">
                                         <label for="tanggal_lahir" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Lahir Calon Santri <span class="text-rose-500">*</span></label>
-                                        <input type="date" id="tanggal_lahir" name="tanggal_lahir"
+                                        <input type="date" id="tanggal_lahir" name="tanggal_lahir" autocomplete="off"
                                                max="{{ now()->subDay()->toDateString() }}"
                                                x-model="form.tanggal_lahir"
                                                class="block w-full min-w-0 max-w-full appearance-none min-h-[44px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
@@ -745,7 +786,7 @@
                                 <!-- Alamat Lengkap (Title Case) -->
                                 <div>
                                     <label for="alamat" class="block text-xs font-semibold text-slate-700 mb-1">Alamat Lengkap Calon Santri <span class="text-rose-500">*</span></label>
-                                    <textarea id="alamat" name="alamat" rows="2"
+                                    <textarea id="alamat" name="alamat" rows="2" autocomplete="off"
                                               x-model="form.alamat"
                                               @input="onTitleInput($el, 'alamat')"
                                               placeholder="Tuliskan Alamat Lengkap (Jalan, RT/RW, Desa/Kelurahan, Kecamatan, Kabupaten)"
@@ -776,7 +817,7 @@
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label for="nama_ayah" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Ayah <span class="text-rose-500">*</span></label>
-                                        <input type="text" id="nama_ayah" name="nama_ayah"
+                                        <input type="text" id="nama_ayah" name="nama_ayah" autocomplete="off"
                                                x-model="form.nama_ayah"
                                                @input="onUpperInput($el, 'nama_ayah')"
                                                placeholder="MASUKKAN NAMA LENGKAP AYAH"
@@ -796,7 +837,7 @@
 
                                     <div>
                                         <label for="nama_ibu" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap Ibu <span class="text-rose-500">*</span></label>
-                                        <input type="text" id="nama_ibu" name="nama_ibu"
+                                        <input type="text" id="nama_ibu" name="nama_ibu" autocomplete="off"
                                                x-model="form.nama_ibu"
                                                @input="onUpperInput($el, 'nama_ibu')"
                                                placeholder="MASUKKAN NAMA LENGKAP IBU"
@@ -817,7 +858,7 @@
 
                                 <div>
                                     <label for="no_hp_ortu" class="block text-xs font-semibold text-slate-700 mb-1">No. HP / WhatsApp Orang Tua <span class="text-rose-500">*</span></label>
-                                    <input type="tel" id="no_hp_ortu" name="no_hp_ortu" inputmode="tel"
+                                    <input type="tel" id="no_hp_ortu" name="no_hp_ortu" inputmode="tel" autocomplete="off"
                                            x-model="form.no_hp_ortu"
                                            placeholder="Contoh: 081234567890"
                                            class="w-full min-h-[44px] text-base sm:text-sm rounded-xl border-slate-200 bg-white focus:border-[#157347] focus:ring-[#157347] tabular-nums transition-colors">
@@ -833,7 +874,7 @@
                                             <span>Samakan dengan alamat calon santri</span>
                                         </label>
                                     </div>
-                                    <textarea id="alamat_orang_tua" name="alamat_orang_tua" rows="2"
+                                    <textarea id="alamat_orang_tua" name="alamat_orang_tua" rows="2" autocomplete="off"
                                               x-model="form.alamat_orang_tua"
                                               @input="samakanAlamat = false; onTitleInput($el, 'alamat_orang_tua')"
                                               placeholder="Tuliskan Alamat Lengkap Orang Tua"
@@ -968,7 +1009,7 @@
                      x-transition:enter="transition ease-out duration-250"
                      x-transition:enter-start="opacity-0 translate-y-1.5"
                      x-transition:enter-end="opacity-100 translate-y-0"
-                     class="bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-4"
+                     class="scroll-mt-24 bg-white rounded-xl border border-slate-100 p-5 sm:p-7 space-y-4"
                      style="box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05); border-top: 3px solid #157347;"
                      x-data="{
                         cekKode: @js((string) old('kode_pendaftaran', '')),
@@ -998,11 +1039,11 @@
                         <p class="text-xs text-slate-500 mt-0.5">Masukkan Kode Pendaftaran dan 16 digit NIK calon santri untuk memantau hasil verifikasi.</p>
                     </div>
 
-                    <form action="{{ route('publik.psb.cek') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
+                    <form action="{{ route('publik.psb.cek') }}" method="POST" autocomplete="off" class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
                         @csrf
                         <div class="sm:col-span-6">
                             <label for="cek_kode_pendaftaran" class="block text-xs font-semibold text-slate-700 mb-1">Kode Pendaftaran</label>
-                            <input type="text" id="cek_kode_pendaftaran" name="kode_pendaftaran" required
+                            <input type="text" id="cek_kode_pendaftaran" name="kode_pendaftaran" required autocomplete="off"
                                    x-model="cekKode"
                                    @input="formatUpper($el)"
                                    placeholder="Contoh: PSB-{{ date('Y') }}-0001"
@@ -1017,7 +1058,7 @@
                                       :class="cekNik.length === 16 ? 'text-[#157347]' : 'text-slate-400'"
                                       x-text="cekNik.length + '/16'"></span>
                             </div>
-                            <input type="text" id="cek_nik" name="nik" required inputmode="numeric" maxlength="16"
+                            <input type="text" id="cek_nik" name="nik" required inputmode="numeric" maxlength="16" autocomplete="off"
                                    x-model="cekNik"
                                    @input="onCekNikInput($el)"
                                    placeholder="16 digit NIK"

@@ -108,19 +108,31 @@ class PsbBackendTest extends TestCase
             ->assertSee(route('publik.psb'), false);
     }
 
+    private function assertNoStoreSecurityHeaders(\Illuminate\Testing\TestResponse $response): void
+    {
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('Pragma', 'no-cache');
+
+        $cacheControl = (string) $response->headers->get('Cache-Control');
+        $this->assertStringContainsString('private', $cacheControl);
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('max-age=0', $cacheControl);
+    }
+
     public function test_halaman_publik_psb_render_saat_periode_buka_dan_tutup(): void
     {
         // Saat periode tutup (belum ada periode aktif)
-        $this->get(route('publik.psb'))
+        $closedResponse = $this->get(route('publik.psb'))
             ->assertOk()
             ->assertSee('Pendaftaran Calon Santri Baru Sedang Ditutup')
             ->assertSee('Cek Status Pendaftaran Calon Santri')
             ->assertDontSee('formatTitle');
+        $this->assertNoStoreSecurityHeaders($closedResponse);
 
         // Saat periode buka: menampilkan formulir wizard 3 langkah, formatUpper/formatTitle, dan form cek status
         $this->buatPeriodeAktif();
 
-        $this->get(route('publik.psb'))
+        $openResponse = $this->get(route('publik.psb'))
             ->assertOk()
             ->assertSee('Data Calon Santri')
             ->assertSee('Data Orang Tua')
@@ -129,6 +141,7 @@ class PsbBackendTest extends TestCase
             ->assertSee('formatTitle', false)
             ->assertSee('Cek Status Pendaftaran Calon Santri')
             ->assertDontSee('Pendaftaran Calon Santri Baru Sedang Ditutup');
+        $this->assertNoStoreSecurityHeaders($openResponse);
     }
 
     public function test_publik_berhasil_mendaftar_psb_dan_file_tersimpan_di_disk_local_serta_terpisah_dari_santris(): void
@@ -172,6 +185,39 @@ class PsbBackendTest extends TestCase
         $this->post(route('publik.psb.store'), $this->payloadPublik([
             'file_akta_kelahiran' => $fakePdf,
         ]))->assertSessionHasErrors('file_akta_kelahiran');
+
+        $invalidVersionPdf = UploadedFile::fake()->createWithContent('akta.pdf', "%PDF-9.9\n%%EOF");
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'file_akta_kelahiran' => $invalidVersionPdf,
+        ]))->assertSessionHasErrors('file_akta_kelahiran');
+
+        $truncatedPdf = UploadedFile::fake()->createWithContent('akta.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj");
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'file_akta_kelahiran' => $truncatedPdf,
+        ]))->assertSessionHasErrors('file_akta_kelahiran');
+
+        $jsPdf = UploadedFile::fake()->createWithContent(
+            'akta.pdf',
+            "%PDF-1.4\n1 0 obj\n<< /S /JavaScript /JS (app.alert(1)) >>\nendobj\n%%EOF"
+        );
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'file_akta_kelahiran' => $jsPdf,
+        ]))->assertSessionHasErrors('file_akta_kelahiran');
+
+        $launchPdf = UploadedFile::fake()->createWithContent(
+            'akta.pdf',
+            "%PDF-2.0\n1 0 obj\n<< /S /Launch >>\nendobj\n%%EOF"
+        );
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'file_akta_kelahiran' => $launchPdf,
+        ]))->assertSessionHasErrors('file_akta_kelahiran');
+
+        // Gambar GIF (bukan JPEG/PNG/WEBP) atau gambar rusak harus ditolak
+        $gifBytes = "GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;";
+        $gifAsJpg = UploadedFile::fake()->createWithContent('kk.jpg', $gifBytes);
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'file_nik_kk' => $gifAsJpg,
+        ]))->assertSessionHasErrors('file_nik_kk');
 
         $this->assertDatabaseCount('psb_pendaftarans', 0);
     }
@@ -405,10 +451,21 @@ class PsbBackendTest extends TestCase
         $this->assertStringContainsString('inline;', (string) $inlineResponse->headers->get('Content-Disposition'));
         $this->assertStringContainsString('no-store', (string) $inlineResponse->headers->get('Cache-Control'));
 
+        // Preview inline PDF wajib mengirim CSP yang mengizinkan viewer PDF bawaan browser
+        $inlinePdfResponse = $this->actingAs($admin)
+            ->get(route('admin.psb.pendaftar.dokumen', [$pendaftar, 'akta_kelahiran']));
+        $inlinePdfResponse->assertOk();
+        $inlinePdfResponse->assertHeader('Content-Type', 'application/pdf');
+        $inlinePdfResponse->assertHeader('X-Content-Type-Options', 'nosniff');
+        $inlinePdfResponse->assertHeader('Content-Security-Policy', "default-src 'none'; object-src 'self'; frame-ancestors 'self'");
+        $this->assertStringContainsString('inline;', (string) $inlinePdfResponse->headers->get('Content-Disposition'));
+
+        // Download PDF (?download=1) tetap menggunakan CSP sandbox
         $downloadResponse = $this->actingAs($admin)
             ->get(route('admin.psb.pendaftar.dokumen', [$pendaftar, 'akta_kelahiran', 'download' => 1]));
         $downloadResponse->assertOk();
         $downloadResponse->assertHeader('Content-Type', 'application/pdf');
+        $downloadResponse->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
         $this->assertStringContainsString('attachment;', (string) $downloadResponse->headers->get('Content-Disposition'));
 
         // Jenis dokumen tidak valid -> 404
@@ -468,10 +525,18 @@ class PsbBackendTest extends TestCase
             'nama_lengkap' => 'Budi Diterima',
             'nik' => '1608012345670012',
         ]));
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'nama_lengkap' => 'Candra Ditolak',
+            'nik' => '1608012345670013',
+        ]));
 
         $budi = PsbPendaftaran::where('nik', '1608012345670012')->first();
         $budi->status = PsbPendaftaran::STATUS_DITERIMA;
         $budi->save();
+
+        $candra = PsbPendaftaran::where('nik', '1608012345670013')->first();
+        $candra->status = PsbPendaftaran::STATUS_DITOLAK;
+        $candra->save();
 
         // Filter q=Budi pada tab=calon_santri tidak boleh memfilter antreanVerifikasi
         $this->actingAs($admin)
@@ -486,6 +551,28 @@ class PsbBackendTest extends TestCase
             ->assertOk()
             ->assertViewHas('antreanVerifikasi', fn ($items) => $items->total() === 1)
             ->assertViewHas('calonSantris', fn ($items) => $items->total() === 1);
+
+        // Filter status=semua pada tab=calon_santri hanya menyertakan diterima & ditolak (tidak membocorkan menunggu)
+        $this->actingAs($admin)
+            ->get(route('admin.psb.index', ['tab' => 'calon_santri', 'status' => 'semua']))
+            ->assertOk()
+            ->assertViewHas('calonSantris', function ($items) {
+                $statuses = $items->getCollection()->pluck('status')->all();
+
+                return $items->total() === 2
+                    && ! in_array(PsbPendaftaran::STATUS_MENUNGGU, $statuses, true);
+            });
+
+        // Escape wildcard LIKE: pencarian q='%' atau q='_' tidak boleh mengembalikan semua pendaftar
+        $this->actingAs($admin)
+            ->get(route('admin.psb.index', ['tab' => 'verifikasi', 'q' => '%']))
+            ->assertOk()
+            ->assertViewHas('antreanVerifikasi', fn ($items) => $items->total() === 0);
+
+        $this->actingAs($admin)
+            ->get(route('admin.psb.index', ['tab' => 'calon_santri', 'status' => 'semua', 'q' => '_']))
+            ->assertOk()
+            ->assertViewHas('calonSantris', fn ($items) => $items->total() === 0);
     }
 
     public function test_admin_super_render_ketiga_tab_psb_dan_sidebar_tunggal(): void
@@ -510,7 +597,8 @@ class PsbBackendTest extends TestCase
                 ->get(route('admin.psb.index', ['tab' => $tab]));
 
             $response->assertOk()
-                ->assertSee('Penerimaan Santri Baru (PSB Online)');
+                ->assertSee('Penerimaan Calon Santri Baru (PSB Online)');
+            $this->assertNoStoreSecurityHeaders($response);
 
             $html = $response->getContent();
             $this->assertSame(1, substr_count($html, '<span>PSB Online</span>'));
@@ -534,11 +622,25 @@ class PsbBackendTest extends TestCase
         $pendaftar->diverifikasi_at = now();
         $pendaftar->save();
 
+        // Buat juga pendaftar menunggu untuk memastikan cetak status=semua tidak menyertakannya
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'nama_lengkap' => 'Pendaftar Menunggu Rahasia',
+            'nik' => '1608012345670088',
+        ]));
+
+        $capturedStatuses = [];
+        \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$capturedStatuses) {
+            $capturedStatuses = $view->getData()['calonSantris']->pluck('status')->all();
+        });
+
         $response = $this->actingAs($admin)
-            ->get(route('admin.psb.calon-santri.cetak'));
+            ->get(route('admin.psb.calon-santri.cetak', ['status' => 'semua']));
 
         $response->assertOk();
+        $this->assertNoStoreSecurityHeaders($response);
+        $this->assertSame([PsbPendaftaran::STATUS_DITERIMA], $capturedStatuses);
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('inline;', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringStartsWith('%PDF-', $response->getContent());
     }
 }

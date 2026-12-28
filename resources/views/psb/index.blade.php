@@ -3,7 +3,7 @@
 
     @php
         $publicUrl = route('publik.psb');
-        $waText = rawurlencode("Assalamu'alaikum Wr. Wb.\n\nPendaftaran Santri Baru (PSB Online) Pondok Pesantren Al Falah Putak dapat diisi melalui tautan resmi berikut:\n{$publicUrl}\n\nTerima kasih.");
+        $waText = rawurlencode("Assalamu'alaikum Wr. Wb.\n\nPendaftaran Calon Santri Baru (PSB Online) Pondok Pesantren Al Falah Putak dapat diisi melalui tautan resmi berikut:\n{$publicUrl}\n\nTerima kasih.");
 
         $initialTab = $tab;
         if ($errors->hasAny(['nama_periode', 'tanggal_buka', 'tanggal_tutup', 'kuota', 'keterangan'])) {
@@ -228,7 +228,7 @@
         <!-- Header & Action Bar -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">Penerimaan Santri Baru (PSB Online)</h1>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">Penerimaan Calon Santri Baru (PSB Online)</h1>
                 <p class="text-xs sm:text-sm text-slate-500 mt-1">Kelola periode pendaftaran, verifikasi berkas pendaftar masuk, dan arsip calon santri diterima.</p>
             </div>
 
@@ -340,7 +340,7 @@
                             </svg>
                         </div>
                         <h3 class="text-sm font-bold text-slate-800">Belum ada periode pendaftaran PSB</h3>
-                        <p class="text-xs text-slate-500 max-w-md mx-auto">Tambahkan periode PSB pertama untuk mulai membuka pendaftaran santri baru secara daring.</p>
+                        <p class="text-xs text-slate-500 max-w-md mx-auto">Tambahkan periode PSB pertama untuk mulai membuka pendaftaran calon santri baru secara daring.</p>
                         <button type="button" @click="openTambahPeriode()"
                                 class="inline-flex items-center gap-2 px-4 py-2 bg-[#157347] hover:bg-[#115e3a] text-white font-semibold text-xs rounded-xl transition cursor-pointer">
                             <span>Tambah Periode</span>
@@ -916,7 +916,7 @@
                 <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                     <div>
                         <h3 class="text-base font-bold text-slate-900" x-text="periodeEditMode ? 'Edit Periode PSB' : 'Tambah Periode PSB'"></h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Tentukan jadwal buka-tutup dan batas kuota penerimaan santri baru.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Tentukan jadwal buka-tutup dan batas kuota penerimaan calon santri baru.</p>
                     </div>
                     <button type="button" @click="periodeModalOpen = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1047,7 +1047,7 @@
                         </div>
                         <p class="text-xs text-slate-500 mt-1 tabular-nums">
                             Periode <span class="font-semibold text-slate-700" x-text="activeItem?.periode_nama || '-'"></span>
-                            &bull; Diterima pada <span x-text="activeItem?.waktu_daftar || '-'"></span> WIB
+                            &bull; Dikirim pada <span x-text="activeItem?.waktu_daftar || '-'"></span> WIB
                         </p>
                     </div>
                     <button type="button" @click="detailModalOpen = false"
@@ -1297,9 +1297,11 @@
             </div>
 
             <div class="flex-1 overflow-auto flex items-center justify-center p-4 sm:p-8" @click.self="closeLightbox()">
-                <img :src="lightboxDoc?.url || ''" :alt="lightboxDoc?.label || 'Dokumen'"
-                     :style="'transform: scale(' + lightboxZoom + '); transform-origin: center center;'"
-                     class="max-h-[80vh] max-w-full object-contain rounded-lg shadow-2xl transition-transform duration-150 bg-white">
+                <template x-if="lightboxDoc && lightboxDoc.url">
+                    <img :src="lightboxDoc.url" :alt="lightboxDoc.label || 'Dokumen'"
+                         :style="'transform: scale(' + lightboxZoom + '); transform-origin: center center;'"
+                         class="max-h-[80vh] max-w-full object-contain rounded-lg shadow-2xl transition-transform duration-150 bg-white">
+                </template>
             </div>
         </div>
     </div>

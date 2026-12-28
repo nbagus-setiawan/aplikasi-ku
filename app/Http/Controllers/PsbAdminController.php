@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class PsbAdminController extends Controller
@@ -24,7 +23,7 @@ class PsbAdminController extends Controller
     /**
      * Tampilkan panel pengelolaan PSB Online (Tab Periode, Verifikasi, dan Calon Santri).
      */
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $tab = in_array($request->query('tab'), ['periode', 'verifikasi', 'calon_santri'], true)
             ? $request->query('tab')
@@ -69,19 +68,25 @@ class PsbAdminController extends Controller
         $jenjangOptions = PsbPendaftaran::JENJANG_OPTIONS;
         $jenisKelaminOptions = PsbPendaftaran::JENIS_KELAMIN_OPTIONS;
 
-        return view('psb.index', compact(
-            'tab',
-            'periodes',
-            'periodeAktif',
-            'totalMenunggu',
-            'totalDiterima',
-            'totalDitolak',
-            'antreanVerifikasi',
-            'calonSantris',
-            'statusCalon',
-            'jenjangOptions',
-            'jenisKelaminOptions'
-        ));
+        return response()
+            ->view('psb.index', compact(
+                'tab',
+                'periodes',
+                'periodeAktif',
+                'totalMenunggu',
+                'totalDiterima',
+                'totalDitolak',
+                'antreanVerifikasi',
+                'calonSantris',
+                'statusCalon',
+                'jenjangOptions',
+                'jenisKelaminOptions'
+            ))
+            ->withHeaders([
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'Pragma' => 'no-cache',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
     }
 
     /**
@@ -314,14 +319,18 @@ class PsbAdminController extends Controller
         }
 
         $downloadName = Str::slug("{$psbPendaftaran->kode_pendaftaran}-{$jenis}-{$psbPendaftaran->nama_lengkap}") . '.' . $ext;
-        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+        $forceDownload = $request->boolean('download');
+        $disposition = $forceDownload ? 'attachment' : 'inline';
+        $csp = ($mimeType === 'application/pdf' && ! $forceDownload)
+            ? "default-src 'none'; object-src 'self'; frame-ancestors 'self'"
+            : "default-src 'none'; sandbox";
 
         return response()->file($realFullPath, [
             'Content-Type' => $mimeType,
             'Content-Disposition' => "{$disposition}; filename=\"{$downloadName}\"",
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store, max-age=0',
-            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Content-Security-Policy' => $csp,
         ]);
     }
 
@@ -348,7 +357,15 @@ class PsbAdminController extends Controller
             'request'
         ))->setPaper('a4', 'landscape');
 
-        return $pdf->stream('daftar-calon-santri-psb-' . date('Ymd-His') . '.pdf');
+        $filename = 'daftar-calon-santri-psb-' . date('Ymd-His') . '.pdf';
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "inline; filename=\"{$filename}\"",
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**
@@ -378,7 +395,12 @@ class PsbAdminController extends Controller
     {
         $query = PsbPendaftaran::with(['periode', 'verifikator']);
 
-        if ($statusCalon !== 'semua') {
+        if ($statusCalon === 'semua') {
+            $query->whereIn('status', [
+                PsbPendaftaran::STATUS_DITERIMA,
+                PsbPendaftaran::STATUS_DITOLAK,
+            ]);
+        } else {
             $query->where('status', $statusCalon);
         }
 
@@ -407,7 +429,7 @@ class PsbAdminController extends Controller
         }
 
         if ($request->filled('q')) {
-            $q = trim((string) $request->input('q'));
+            $q = addcslashes(trim((string) $request->input('q')), '%_\\');
             $query->where(function (Builder $sub) use ($q) {
                 $sub->where('kode_pendaftaran', 'like', "%{$q}%")
                     ->orWhere('nama_lengkap', 'like', "%{$q}%")
