@@ -2,129 +2,233 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Daftar Calon Santri Baru (PSB Online)</title>
+    <title>Daftar Calon Santri Baru - Pondok Pesantren Al-Falah Putak</title>
     <style>
-        @page { margin: 1.4cm 1cm 1.2cm 1cm; }
+        @page {
+            size: a4 landscape;
+            margin: 1.3cm 1.1cm 1.2cm 1.1cm;
+        }
         body {
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 9.5pt;
-            color: #1a1a1a;
+            font-size: 9pt;
+            color: #1e293b;
             line-height: 1.35;
+            margin: 0;
+            padding: 0;
         }
-        .header {
-            text-align: center;
-            border-bottom: 2px solid #000;
-            padding-bottom: 8px;
-            margin-bottom: 12px;
-        }
-        .header-yayasan {
-            font-size: 10.5pt;
-            font-weight: bold;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .header h1 {
-            font-size: 14.5pt;
-            margin: 2px 0;
-            font-weight: bold;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-        }
-        .header p {
-            margin: 2px 0 0 0;
-            font-size: 8.5pt;
-            color: #333;
-        }
-        .title {
-            text-align: center;
-            font-size: 12pt;
-            font-weight: bold;
-            margin: 8px 0 8px 0;
-            text-decoration: underline;
-            letter-spacing: 0.4px;
-        }
-        table.meta-table {
+
+        /* Kop Surat 3 Kolom DomPDF-Safe */
+        .kop-table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 10px;
+        }
+        .kop-logo-cell {
+            width: 90px;
+            vertical-align: middle;
+            text-align: left;
+            padding: 0;
+        }
+        .kop-text-cell {
+            vertical-align: middle;
+            text-align: center;
+            padding: 0 8px;
+        }
+        .kop-spacer-cell {
+            width: 90px;
+            padding: 0;
+        }
+        .kop-yayasan {
+            font-size: 10.5pt;
+            font-weight: bold;
+            color: #157347;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            line-height: 1.2;
+        }
+        .kop-nama {
+            font-size: 17pt;
+            font-weight: bold;
+            color: #0f3d21;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin: 2px 0 3px 0;
+            line-height: 1.15;
+        }
+        .kop-alamat {
             font-size: 8.5pt;
+            color: #334155;
+            margin: 0;
+            line-height: 1.3;
         }
-        table.meta-table td {
-            padding: 2px 4px;
-            vertical-align: top;
+        .kop-kontak {
+            font-size: 8.5pt;
+            font-weight: bold;
+            color: #334155;
+            margin: 2px 0 0 0;
+            line-height: 1.3;
         }
+        .kop-line-1 {
+            border-top: 2.5pt solid #0f5132;
+            margin-top: 8px;
+            margin-bottom: 2.5pt;
+        }
+        .kop-line-2 {
+            border-top: 0.9pt solid #157347;
+            margin-bottom: 14px;
+        }
+
+        /* Judul Ringkas */
+        .title-wrap {
+            text-align: center;
+            margin: 0 0 14px 0;
+        }
+        .doc-title {
+            display: inline-block;
+            font-size: 12.5pt;
+            font-weight: bold;
+            color: #0f3d21;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1.5pt solid #0f5132;
+            padding-bottom: 2px;
+        }
+        .doc-subtitle {
+            font-size: 9.5pt;
+            font-weight: bold;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-top: 5px;
+        }
+
+        /* Tabel Data 9 Kolom */
         table.data {
             width: 100%;
             border-collapse: collapse;
-            font-size: 8.3pt;
+            table-layout: fixed;
+            font-size: 8.1pt;
         }
-        table.data th, table.data td {
-            border: 1px solid #444;
-            padding: 5px 6px;
-            vertical-align: top;
+        table.data thead {
+            display: table-header-group;
+        }
+        table.data tbody tr {
+            page-break-inside: avoid;
         }
         table.data th {
-            background-color: #e9f2ed;
-            color: #0f3d21;
-            text-align: center;
+            background-color: #0f5132;
+            color: #ffffff;
             font-weight: bold;
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 7.7pt;
+            letter-spacing: 0.3px;
+            padding: 7px 5px;
+            border: 0.6pt solid #0f5132;
+            vertical-align: middle;
+        }
+        table.data td {
+            border: 0.6pt solid #cbd5e1;
+            padding: 6px 6px;
+            vertical-align: middle;
+            color: #1e293b;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        table.data tbody tr:nth-child(even) td {
+            background-color: #f4f8f6;
         }
         .text-center { text-align: center; }
-        .text-right { text-align: right; }
-        .mono { font-family: monospace; }
-        .badge-status {
+        .text-left { text-align: left; }
+        .mono { font-family: "Courier New", Courier, monospace; }
+        .nowrap { white-space: nowrap; }
+        .kode-psb {
+            font-family: "Courier New", Courier, monospace;
             font-weight: bold;
-            font-size: 8pt;
+            color: #0f5132;
+            white-space: nowrap;
         }
-        .footer-ttd {
-            margin-top: 22px;
-            float: right;
+        .nama-santri {
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .jenjang-cell {
+            font-weight: bold;
+            color: #334155;
+            text-align: center;
+        }
+        .ortu-label {
+            color: #64748b;
+        }
+
+        /* Blok Pengesahan Kanan Bawah */
+        .ttd-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 24px;
+            page-break-inside: avoid;
+        }
+        .ttd-spacer {
+            width: auto;
+        }
+        .ttd-box {
             width: 240px;
             text-align: center;
-            font-size: 9pt;
+            font-size: 8.8pt;
+            color: #1e293b;
+            vertical-align: top;
         }
-        .ttd-space { height: 50px; }
-        .clear-float { clear: both; }
+        .ttd-space {
+            height: 46pt;
+        }
+        .ttd-name {
+            font-weight: bold;
+            text-decoration: underline;
+            color: #0f172a;
+        }
+        .ttd-sub {
+            font-size: 7.8pt;
+            color: #475569;
+            margin-top: 2px;
+        }
+
         @if(!empty($isHtmlPrint))
         body {
             background: #eef3f0;
-            margin: 0;
-            padding: 16px 16px 40px 16px;
+            padding: 18px 18px 42px 18px;
         }
         .print-toolbar {
-            max-width: 1050px;
-            margin: 0 auto 14px auto;
+            max-width: 1120px;
+            margin: 0 auto 16px auto;
             background: #0f5132;
             color: #ffffff;
-            padding: 10px 16px;
+            padding: 11px 18px;
             border-radius: 8px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            box-shadow: 0 4px 14px rgba(15, 81, 50, 0.25);
+            box-shadow: 0 4px 14px rgba(15, 81, 50, 0.24);
+        }
+        .print-toolbar-table {
+            width: 100%;
+            border-collapse: collapse;
         }
         .print-toolbar-title {
-            font-size: 10pt;
+            font-size: 10.5pt;
             font-weight: bold;
             margin: 0;
+            color: #ffffff;
         }
         .print-toolbar-sub {
-            font-size: 8pt;
+            font-size: 8.2pt;
             color: #d1e7dd;
             margin: 2px 0 0 0;
         }
         .print-toolbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            text-align: right;
+            white-space: nowrap;
         }
         .btn-print-primary {
             background: #f2c14e;
             color: #0f3d21;
             border: none;
-            padding: 7px 14px;
+            padding: 8px 16px;
             border-radius: 6px;
             font-size: 9pt;
             font-weight: bold;
@@ -133,26 +237,29 @@
         .btn-print-secondary {
             background: rgba(255, 255, 255, 0.16);
             color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            padding: 6px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.32);
+            padding: 7px 14px;
             border-radius: 6px;
             font-size: 9pt;
             font-weight: bold;
-            text-decoration: none;
             cursor: pointer;
+            margin-left: 8px;
         }
         .print-sheet {
-            max-width: 1050px;
+            max-width: 1120px;
             margin: 0 auto;
             background: #ffffff;
-            padding: 28px 32px;
+            padding: 28px 34px 36px 34px;
             border-radius: 8px;
-            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 4px 22px rgba(15, 23, 42, 0.08);
             box-sizing: border-box;
         }
         @endif
+
         @media print {
-            .no-print { display: none !important; }
+            .no-print {
+                display: none !important;
+            }
             body {
                 margin: 0 !important;
                 padding: 0 !important;
@@ -170,119 +277,99 @@
 </head>
 <body>
     @php
-        $kopGambar = $kopGambar ?? null;
-        $pakaiKopGambar = ($pengaturans['kop_tipe'] ?? 'teks') === 'gambar' && !empty($kopGambar);
+        $logoKop = $logoKop ?? null;
+        if (empty($logoKop) && (! empty($isHtmlPrint) || extension_loaded('gd')) && file_exists(public_path('images/logo-psb.png'))) {
+            $logoRaw = @file_get_contents(public_path('images/logo-psb.png'));
+            if ($logoRaw !== false) {
+                $logoKop = 'data:image/png;base64,' . base64_encode($logoRaw);
+            }
+        }
 
-        $statusCalon = $statusCalon ?? 'diterima';
-        $labelStatus = match ($statusCalon) {
-            'diterima' => 'Diterima',
-            'ditolak' => 'Ditolak',
-            'menunggu' => 'Menunggu Verifikasi',
-            'semua' => 'Semua Status',
-            default => ucfirst((string) $statusCalon),
-        };
-
-        $jenjangTeks = !empty($jenjangFilter ?? null)
-            ? $jenjangFilter
-            : (isset($request) && $request->filled('jenjang') ? $request->input('jenjang') : 'Semua Jenjang');
-        $jkTeks = !empty($jenisKelaminFilter ?? null)
-            ? $jenisKelaminFilter
-            : (isset($request) && $request->filled('jenis_kelamin') ? $request->input('jenis_kelamin') : 'Semua Jenis Kelamin');
+        $judulPeriodeTeks = strtoupper((string) ($judulPeriode ?? ($periode ? $periode->nama_periode : 'Semua Periode')));
     @endphp
 
     @if(!empty($isHtmlPrint))
         <div class="print-toolbar no-print">
-            <div>
-                <p class="print-toolbar-title">Pratinjau Cetak Daftar Calon Santri Baru (PSB Online)</p>
-                <p class="print-toolbar-sub">Gunakan tombol Cetak / Simpan PDF atau Ctrl+P pada browser Anda.</p>
-            </div>
-            <div class="print-toolbar-actions">
-                <button type="button" onclick="window.print()" class="btn-print-primary">
-                    Cetak / Simpan PDF
-                </button>
-                <button type="button"
-                        onclick="window.close(); if (!window.closed) { window.location.href = '{{ route('admin.psb.index', ['tab' => 'calon_santri']) }}'; }"
-                        class="btn-print-secondary">
-                    Tutup / Kembali
-                </button>
-            </div>
+            <table class="print-toolbar-table">
+                <tr>
+                    <td>
+                        <p class="print-toolbar-title">Pratinjau Cetak Daftar Calon Santri Baru</p>
+                        <p class="print-toolbar-sub">Tampilan A4 Landscape siap Cetak / Simpan PDF.</p>
+                    </td>
+                    <td class="print-toolbar-actions">
+                        <button type="button" onclick="window.print()" class="btn-print-primary">
+                            Cetak / Simpan PDF
+                        </button>
+                        <button type="button"
+                                onclick="window.close(); if (!window.closed) { window.location.href = '{{ route('admin.psb.index', ['tab' => 'calon_santri']) }}'; }"
+                                class="btn-print-secondary">
+                            Tutup / Kembali
+                        </button>
+                    </td>
+                </tr>
+            </table>
         </div>
         <div class="print-sheet">
     @endif
 
-    @if($pakaiKopGambar)
-        <div class="header" style="border-bottom: none; padding-bottom: 4px;">
-            <img src="{{ $kopGambar }}" alt="Kop Lembaga" style="width: 100%; height: auto; max-height: 110px;">
-        </div>
-    @else
-        <div class="header">
-            <div class="header-yayasan">
-                {{ $pengaturans['kop_yayasan'] ?? 'YAYASAN PONDOK PESANTREN SALAFIYAH AL-FALAH' }}
-            </div>
-            <h1>
-                {{ $pengaturans['kop_nama'] ?? ($pengaturans['nama_lembaga'] ?? 'PONDOK PESANTREN AL-FALAH PUTAK') }}
-            </h1>
-            <p>
-                {{ $pengaturans['kop_alamat'] ?? ($pengaturans['alamat'] ?? 'Dusun II Ds. Putak Kec. Gelumbang Kab. Muara Enim Sumatera Selatan Kode Pos 31171') }}
-            </p>
-            <p>
-                {{ $pengaturans['kop_kontak'] ?? ('Telepon: ' . ($pengaturans['telepon'] ?? '0821-1870-2717')) }}
-            </p>
-        </div>
-    @endif
-
-    <div class="title">DAFTAR CALON SANTRI BARU (PSB ONLINE)</div>
-
-    <table class="meta-table">
+    <!-- Kop Surat Resmi 3 Kolom -->
+    <table class="kop-table">
         <tr>
-            <td style="width: 13%;"><strong>Periode</strong></td>
-            <td style="width: 37%;">: {{ $periode ? $periode->nama_periode : 'Semua Periode' }}</td>
-            <td style="width: 15%;"><strong>Status Filter</strong></td>
-            <td style="width: 35%;">: {{ $labelStatus }}</td>
-        </tr>
-        <tr>
-            <td><strong>Jenjang</strong></td>
-            <td>: {{ $jenjangTeks }}</td>
-            <td><strong>Jenis Kelamin</strong></td>
-            <td>: {{ $jkTeks }}</td>
-        </tr>
-        <tr>
-            <td><strong>Tanggal Cetak</strong></td>
-            <td>: {{ date('d-m-Y H:i') }} WIB</td>
-            <td><strong>Total Data</strong></td>
-            <td>: {{ $calonSantris->count() }} Calon Santri</td>
+            <td class="kop-logo-cell">
+                @if(!empty($logoKop))
+                    <img src="{{ $logoKop }}" style="width: 82px; height: auto; display: block;" alt="Logo">
+                @else
+                    &nbsp;
+                @endif
+            </td>
+            <td class="kop-text-cell">
+                <div class="kop-yayasan">YAYASAN PONDOK PESANTREN SALAFIYAH</div>
+                <div class="kop-nama">AL-FALAH PUTAK</div>
+                <p class="kop-alamat">Desa Putak Kecamatan Gelumbang Kabupaten Muara Enim Sumatera Selatan 31171</p>
+                <p class="kop-kontak">No. Telp/HP: 0821-1870-2717 | Email: ponpesalfalahputak@gmail.com</p>
+            </td>
+            <td class="kop-spacer-cell">&nbsp;</td>
         </tr>
     </table>
+    <div class="kop-line-1"></div>
+    <div class="kop-line-2"></div>
 
+    <!-- Judul Ringkas -->
+    <div class="title-wrap">
+        <span class="doc-title">DAFTAR CALON SANTRI BARU</span>
+        <div class="doc-subtitle">{{ $judulPeriodeTeks }}</div>
+    </div>
+
+    <!-- Tabel Data 9 Kolom -->
     <table class="data">
         <thead>
             <tr>
-                <th style="width: 24px;">No</th>
-                <th style="width: 92px;">Kode PSB</th>
-                <th>Nama Lengkap</th>
-                <th style="width: 62px;">JK</th>
-                <th style="width: 95px;">Jenjang</th>
-                <th style="width: 105px;">NIK</th>
-                <th style="width: 135px;">Tempat, Tanggal Lahir</th>
-                <th>Orang Tua &amp; No. HP</th>
-                <th style="width: 72px;">Status</th>
+                <th style="width: 3.5%;">No</th>
+                <th style="width: 10.5%;">Kode PSB</th>
+                <th style="width: 17.5%;">Nama Lengkap</th>
+                <th style="width: 8.0%;">JK</th>
+                <th style="width: 10.5%;">Jenjang</th>
+                <th style="width: 14.0%;">NIK</th>
+                <th style="width: 13.5%;">Tempat, Tanggal Lahir</th>
+                <th style="width: 12.5%;">Orang Tua</th>
+                <th style="width: 10.0%;">No. HP</th>
             </tr>
         </thead>
         <tbody>
             @forelse($calonSantris as $index => $cs)
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
-                    <td class="text-center mono"><strong>{{ $cs->kode_pendaftaran }}</strong></td>
-                    <td><strong>{{ $cs->nama_lengkap }}</strong></td>
-                    <td class="text-center">{{ $cs->jenis_kelamin }}</td>
-                    <td class="text-center">{{ $cs->jenjang }}</td>
-                    <td class="text-center mono">{{ $cs->nik }}</td>
-                    <td>{{ $cs->tempat_lahir ?: '-' }}, {{ $cs->tanggal_lahir_formatted }}</td>
-                    <td>
-                        {{ $cs->nama_ayah }} / {{ $cs->nama_ibu }}<br>
-                        <span style="color: #444;">HP: {{ $cs->no_hp_ortu }}</span>
+                    <td class="text-center kode-psb">{{ $cs->kode_pendaftaran }}</td>
+                    <td class="text-left nama-santri">{{ $cs->nama_lengkap }}</td>
+                    <td class="text-center nowrap">{{ $cs->jenis_kelamin }}</td>
+                    <td class="jenjang-cell">{{ $cs->jenjang }}</td>
+                    <td class="text-center mono nowrap">{{ $cs->nik }}</td>
+                    <td class="text-left">{{ $cs->tempat_lahir ?: '-' }}, {{ $cs->tanggal_lahir_formatted }}</td>
+                    <td class="text-left">
+                        <div><span class="ortu-label">Ayah:</span> {{ $cs->nama_ayah }}</div>
+                        <div><span class="ortu-label">Ibu:</span> {{ $cs->nama_ibu }}</div>
                     </td>
-                    <td class="text-center badge-status">{{ $cs->statusLabel() }}</td>
+                    <td class="text-center mono nowrap">{{ $cs->no_hp_ortu }}</td>
                 </tr>
             @empty
                 <tr>
@@ -292,20 +379,26 @@
         </tbody>
     </table>
 
-    <div class="footer-ttd">
-        <p>Putak, {{ date('d-m-Y') }}<br>Sekretariat Pondok,</p>
-        <div class="ttd-space"></div>
-        @if(!empty($pengaturans['nama_sekretaris']))
-            <p><strong><u>{{ $pengaturans['nama_sekretaris'] }}</u></strong>
-            @if(!empty($pengaturans['niy_sekretaris']))
-                <br><span style="font-size: 8pt;">NIY. {{ $pengaturans['niy_sekretaris'] }}</span>
-            @endif
-            </p>
-        @else
-            <p><strong>( _______________________ )</strong></p>
-        @endif
-    </div>
-    <div class="clear-float"></div>
+    <!-- Blok Pengesahan Kanan Bawah -->
+    <table class="ttd-table">
+        <tr>
+            <td class="ttd-spacer">&nbsp;</td>
+            <td class="ttd-box">
+                <div>Putak, {{ date('d-m-Y') }}</div>
+                <div>Panitia Penerimaan Santri Baru,</div>
+                <div class="ttd-space"></div>
+                @if(!empty($pengaturans['nama_sekretaris']))
+                    <div class="ttd-name">{{ $pengaturans['nama_sekretaris'] }}</div>
+                    @if(!empty($pengaturans['niy_sekretaris']))
+                        <div class="ttd-sub">NIY. {{ $pengaturans['niy_sekretaris'] }}</div>
+                    @endif
+                @else
+                    <div class="ttd-name">Sekretariat Pondok</div>
+                    <div class="ttd-sub">Pondok Pesantren Al-Falah Putak</div>
+                @endif
+            </td>
+        </tr>
+    </table>
 
     @if(!empty($isHtmlPrint))
         </div>

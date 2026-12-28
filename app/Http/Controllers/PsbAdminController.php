@@ -349,18 +349,27 @@ class PsbAdminController extends Controller
         $periode = $request->filled('psb_periode_id')
             ? PsbPeriode::find($request->input('psb_periode_id'))
             : null;
-        $jenjangFilter = trim((string) $request->input('jenjang', ''));
-        $jenisKelaminFilter = trim((string) $request->input('jenis_kelamin', ''));
-        $kopGambar = $this->resolveKopGambarDataUri($pengaturans);
+
+        $judulPeriode = null;
+        if ($periode) {
+            $judulPeriode = $periode->nama_periode;
+        } else {
+            $uniquePeriodeIds = $calonSantris->pluck('psb_periode_id')->filter()->unique();
+            if ($calonSantris->isNotEmpty() && $uniquePeriodeIds->count() === 1) {
+                $judulPeriode = $calonSantris->first()->periode?->nama_periode;
+            }
+            if (empty($judulPeriode)) {
+                $judulPeriode = PsbPeriode::aktifBerjalan()->latest('id')->first()?->nama_periode ?? 'Semua Periode';
+            }
+        }
 
         $viewData = [
             'calonSantris' => $calonSantris,
             'pengaturans' => $pengaturans,
             'periode' => $periode,
+            'judulPeriode' => $judulPeriode,
             'statusCalon' => $statusCalon,
-            'jenjangFilter' => $jenjangFilter,
-            'jenisKelaminFilter' => $jenisKelaminFilter,
-            'kopGambar' => $kopGambar,
+            'logoKop' => $this->resolveLogoPsbDataUri(true),
             'isHtmlPrint' => false,
         ];
 
@@ -383,12 +392,14 @@ class PsbAdminController extends Controller
                 ], $headersNoCache));
             }
 
+            $viewData['logoKop'] = $this->resolveLogoPsbDataUri(false);
             $viewData['isHtmlPrint'] = true;
 
             return response()->view('psb.pdf-calon-santri', $viewData, 200, $headersNoCache);
         } catch (\Throwable $e) {
             Log::warning('Fallback cetak web Calon Santri PSB: ' . $e->getMessage());
 
+            $viewData['logoKop'] = $this->resolveLogoPsbDataUri(false);
             $viewData['isHtmlPrint'] = true;
 
             return response()->view('psb.pdf-calon-santri', $viewData, 200, $headersNoCache);
@@ -396,59 +407,36 @@ class PsbAdminController extends Controller
     }
 
     /**
-     * Konversi gambar kop dari pengaturan ke Data URI base64 secara aman untuk DomPDF.
+     * Konversi logo resmi PSB (public/images/logo-psb.png atau cadangan logo.png) ke Data URI base64.
      */
-    protected function resolveKopGambarDataUri(array $pengaturans): ?string
+    protected function resolveLogoPsbDataUri(bool $requireGdForPng = true): ?string
     {
-        if (($pengaturans['kop_tipe'] ?? 'teks') !== 'gambar' || empty($pengaturans['kop_gambar'])) {
-            return null;
-        }
-
-        $rel = ltrim(str_replace('\\', '/', trim((string) $pengaturans['kop_gambar'])), '/');
-        if ($rel === '' || str_contains($rel, '..') || str_contains($rel, "\0")) {
+        if ($requireGdForPng && ! extension_loaded('gd')) {
             return null;
         }
 
         $candidates = [
-            storage_path('app/public/' . $rel),
-            public_path('storage/' . $rel),
+            public_path('images/logo-psb.png'),
+            public_path('images/logo.png'),
         ];
 
-        $fullPath = null;
-        foreach ($candidates as $candidate) {
-            if (is_file($candidate) && is_readable($candidate)) {
-                $fullPath = $candidate;
-                break;
+        foreach ($candidates as $path) {
+            if (! is_file($path) || ! is_readable($path)) {
+                continue;
+            }
+
+            $size = @filesize($path);
+            if ($size === false || $size <= 0 || $size > 5 * 1024 * 1024) {
+                continue;
+            }
+
+            $contents = @file_get_contents($path);
+            if ($contents !== false && $contents !== '') {
+                return 'data:image/png;base64,' . base64_encode($contents);
             }
         }
 
-        if ($fullPath === null) {
-            return null;
-        }
-
-        $size = @filesize($fullPath);
-        if ($size === false || $size <= 0 || $size > 5 * 1024 * 1024) {
-            return null;
-        }
-
-        $ext = strtolower((string) pathinfo($fullPath, PATHINFO_EXTENSION));
-        $mime = match ($ext) {
-            'jpg', 'jpeg' => 'image/jpeg',
-            'png' => extension_loaded('gd') ? 'image/png' : null,
-            'webp' => (extension_loaded('gd') && function_exists('imagecreatefromwebp')) ? 'image/webp' : null,
-            default => null,
-        };
-
-        if ($mime === null) {
-            return null;
-        }
-
-        $contents = @file_get_contents($fullPath);
-        if ($contents === false || $contents === '') {
-            return null;
-        }
-
-        return 'data:' . $mime . ';base64,' . base64_encode($contents);
+        return null;
     }
 
     /**

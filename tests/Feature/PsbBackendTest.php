@@ -614,7 +614,7 @@ class PsbBackendTest extends TestCase
     public function test_cetak_calon_santri_pdf_oleh_admin_super(): void
     {
         $admin = User::factory()->create(['role' => 'admin_super', 'is_active' => true]);
-        $this->buatPeriodeAktif();
+        $periode = $this->buatPeriodeAktif();
 
         $this->post(route('publik.psb.store'), $this->payloadPublik());
         $pendaftar = PsbPendaftaran::first();
@@ -629,9 +629,15 @@ class PsbBackendTest extends TestCase
             'nik' => '1608012345670088',
         ]));
 
-        $capturedStatuses = [];
-        \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$capturedStatuses) {
-            $capturedStatuses = $view->getData()['calonSantris']->pluck('status')->all();
+        $captured = [];
+        \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$captured) {
+            $data = $view->getData();
+            $captured = [
+                'statuses' => $data['calonSantris']->pluck('status')->all(),
+                'judulPeriode' => $data['judulPeriode'] ?? null,
+                'logoKop' => $data['logoKop'] ?? null,
+                'hasKopGambar' => array_key_exists('kopGambar', $data),
+            ];
         });
 
         $response = $this->actingAs($admin)
@@ -639,79 +645,98 @@ class PsbBackendTest extends TestCase
 
         $response->assertOk();
         $this->assertNoStoreSecurityHeaders($response);
-        $this->assertSame([PsbPendaftaran::STATUS_DITERIMA], $capturedStatuses);
+        $this->assertSame([PsbPendaftaran::STATUS_DITERIMA], $captured['statuses']);
+        $this->assertSame($periode->nama_periode, $captured['judulPeriode']);
+        $this->assertFalse($captured['hasKopGambar']);
+        if (extension_loaded('gd')) {
+            $this->assertIsString($captured['logoKop']);
+            $this->assertStringStartsWith('data:image/png;base64,', $captured['logoKop']);
+        }
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('Content-Type'));
         $this->assertStringContainsString('inline;', (string) $response->headers->get('Content-Disposition'));
         $this->assertStringStartsWith('%PDF-', $response->getContent());
     }
 
-    public function test_cetak_calon_santri_pdf_dengan_kop_gambar_hilang_dan_valid(): void
+    public function test_cetak_calon_santri_pdf_menentukan_judul_periode_dengan_dan_tanpa_filter(): void
     {
         $admin = User::factory()->create(['role' => 'admin_super', 'is_active' => true]);
-        $this->buatPeriodeAktif();
 
-        $this->post(route('publik.psb.store'), $this->payloadPublik());
-        $pendaftar = PsbPendaftaran::first();
-        $pendaftar->status = PsbPendaftaran::STATUS_DITERIMA;
-        $pendaftar->diverifikasi_oleh = $admin->id;
-        $pendaftar->diverifikasi_at = now();
-        $pendaftar->save();
-
-        // 1. kop_tipe = gambar tetapi berkas kop_gambar tidak ada -> aman fallback kop teks (200 OK + %PDF-)
+        // Pastikan pengaturan kop lama tidak mengganggu cetak PDF baru
         Pengaturan::set('kop_tipe', 'gambar');
-        Pengaturan::set('kop_gambar', 'kop/tidak-ditemukan-' . uniqid() . '.png');
+        Pengaturan::set('kop_gambar', 'kop/tidak-ada.png');
 
-        $capturedKopMissing = 'unset';
-        \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$capturedKopMissing) {
+        $periodeLama = $this->buatPeriodeAktif([
+            'nama_periode' => 'PSB Gelombang Lama 2025/2026',
+            'is_aktif' => true,
+        ]);
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'nama_lengkap' => 'Santri Periode Lama',
+            'nik' => '1608012345670101',
+        ]));
+        $pendaftarLama = PsbPendaftaran::where('nik', '1608012345670101')->first();
+        $pendaftarLama->status = PsbPendaftaran::STATUS_DITERIMA;
+        $pendaftarLama->save();
+
+        // Nonaktifkan periode lama, aktifkan periode baru (belum ada pendaftar di periode baru)
+        $periodeLama->update(['is_aktif' => false]);
+        $periodeBaru = $this->buatPeriodeAktif([
+            'nama_periode' => 'PSB Gelombang Baru 2026/2027',
+            'is_aktif' => true,
+        ]);
+
+        $captured = [];
+        \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$captured) {
             $data = $view->getData();
-            $capturedKopMissing = array_key_exists('kopGambar', $data) ? $data['kopGambar'] : 'missing-key';
+            $captured = [
+                'judulPeriode' => $data['judulPeriode'] ?? null,
+                'count' => $data['calonSantris']->count(),
+                'logoKop' => $data['logoKop'] ?? null,
+            ];
         });
 
-        $missingResp = $this->actingAs($admin)
+        // 1. Tanpa filter psb_periode_id & semua data berasal dari 1 periode unik -> pakai nama periode tsb
+        $respSingle = $this->actingAs($admin)
             ->get(route('admin.psb.calon-santri.cetak'));
+        $respSingle->assertOk();
+        $this->assertNoStoreSecurityHeaders($respSingle);
+        $this->assertSame($periodeLama->nama_periode, $captured['judulPeriode']);
+        $this->assertSame(1, $captured['count']);
+        $this->assertStringStartsWith('%PDF-', $respSingle->getContent());
 
-        $missingResp->assertOk();
-        $this->assertNoStoreSecurityHeaders($missingResp);
-        $this->assertNull($capturedKopMissing);
-        $this->assertStringContainsString('application/pdf', (string) $missingResp->headers->get('Content-Type'));
-        $this->assertStringStartsWith('%PDF-', $missingResp->getContent());
+        // 2. Tambah pendaftar diterima di periode baru -> tanpa filter ada >1 periode unik -> pakai periode aktif
+        $this->post(route('publik.psb.store'), $this->payloadPublik([
+            'nama_lengkap' => 'Santri Periode Baru',
+            'nik' => '1608012345670102',
+        ]));
+        $pendaftarBaru = PsbPendaftaran::where('nik', '1608012345670102')->first();
+        $pendaftarBaru->status = PsbPendaftaran::STATUS_DITERIMA;
+        $pendaftarBaru->save();
 
-        // 2. kop_tipe = gambar dengan berkas PNG valid di storage/app/public -> aman terkonversi ke data URI (200 OK + %PDF-)
-        $relPath = 'kop/test-kop-psb-' . uniqid() . '.png';
-        $fullPath = storage_path('app/public/' . $relPath);
-        $dir = dirname($fullPath);
-        $dirCreated = ! is_dir($dir);
-        if ($dirCreated) {
-            mkdir($dir, 0755, true);
-        }
+        $respMulti = $this->actingAs($admin)
+            ->get(route('admin.psb.calon-santri.cetak'));
+        $respMulti->assertOk();
+        $this->assertNoStoreSecurityHeaders($respMulti);
+        $this->assertSame($periodeBaru->nama_periode, $captured['judulPeriode']);
+        $this->assertSame(2, $captured['count']);
+        $this->assertStringStartsWith('%PDF-', $respMulti->getContent());
 
-        $fakePng = UploadedFile::fake()->image('kop.png', 200, 40);
-        file_put_contents($fullPath, file_get_contents($fakePng->getRealPath()));
+        // 3. Filter eksplisit psb_periode_id => periodeLama -> judulPeriode & data mengikuti periodeLama
+        $respFiltered = $this->actingAs($admin)
+            ->get(route('admin.psb.calon-santri.cetak', ['psb_periode_id' => $periodeLama->id]));
+        $respFiltered->assertOk();
+        $this->assertNoStoreSecurityHeaders($respFiltered);
+        $this->assertSame($periodeLama->nama_periode, $captured['judulPeriode']);
+        $this->assertSame(1, $captured['count']);
+        $this->assertStringStartsWith('%PDF-', $respFiltered->getContent());
 
-        try {
-            Pengaturan::set('kop_gambar', $relPath);
-
-            $capturedKopValid = null;
-            \Illuminate\Support\Facades\View::composer('psb.pdf-calon-santri', function ($view) use (&$capturedKopValid) {
-                $capturedKopValid = $view->getData()['kopGambar'] ?? null;
-            });
-
-            $validResp = $this->actingAs($admin)
-                ->get(route('admin.psb.calon-santri.cetak', ['jenjang' => 'MTs', 'jenis_kelamin' => 'Laki-laki']));
-
-            $validResp->assertOk();
-            $this->assertNoStoreSecurityHeaders($validResp);
-            if (extension_loaded('gd')) {
-                $this->assertIsString($capturedKopValid);
-                $this->assertStringStartsWith('data:image/png;base64,', $capturedKopValid);
-            }
-            $this->assertStringContainsString('application/pdf', (string) $validResp->headers->get('Content-Type'));
-            $this->assertStringStartsWith('%PDF-', $validResp->getContent());
-        } finally {
-            @unlink($fullPath);
-            if ($dirCreated) {
-                @rmdir($dir);
-            }
-        }
+        // 4. Data kosong & tidak ada periode aktif -> fallback 'Semua Periode'
+        $periodeBaru->update(['is_aktif' => false]);
+        $respEmpty = $this->actingAs($admin)
+            ->get(route('admin.psb.calon-santri.cetak', ['jenjang' => 'MA']));
+        $respEmpty->assertOk();
+        $this->assertNoStoreSecurityHeaders($respEmpty);
+        $this->assertSame('Semua Periode', $captured['judulPeriode']);
+        $this->assertSame(0, $captured['count']);
+        $this->assertStringStartsWith('%PDF-', $respEmpty->getContent());
     }
 }
